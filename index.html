@@ -1,0 +1,29 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+  <meta name="theme-color" content="#101b2c"><meta name="description" content="Biblia Interlineal Premium: estudio del griego bíblico, Septuaginta y Nuevo Testamento.">
+  <link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="assets/logo.jpg"><link rel="stylesheet" href="css/style.css">
+  <title>Biblia Interlineal Premium</title>
+</head>
+<body>
+<div class="app-shell">
+  <header class="topbar"><button class="brand" data-page="reader"><img src="assets/logo.jpg" alt=""><span><b>Biblia Interlineal</b><small>PREMIUM · LXX + NT</small></span></button><div class="top-actions"><button id="themeBtn" class="icon-btn" aria-label="Cambiar tema">☼</button><button id="installBtn" class="install-btn" hidden>Instalar</button></div></header>
+  <div class="layout">
+    <aside class="sidebar"><div class="side-label">ESTUDIO BÍBLICO</div>
+      <button class="nav active" data-page="reader">📖 <span>Interlineal</span></button>
+      <button class="nav" data-page="search">⌕ <span>Buscar / Concordancia</span></button>
+      <button class="nav" data-page="dictionary">📚 <span>Diccionario Strong</span></button>
+      <button class="nav" data-page="grammar">αβ <span>Gramática griega</span></button>
+      <button class="nav" data-page="course">🎓 <span>Curso progresivo</span></button>
+      <button class="nav" data-page="notes">✎ <span>Notas de estudio</span></button>
+      <button class="nav" data-page="data">◈ <span>Datos y fuentes</span></button>
+      <div class="side-foot">66 libros · Griego bíblico<br>Lectura y análisis léxico</div>
+    </aside>
+    <main id="main" class="main"><div class="loading">Cargando biblioteca bíblica…</div></main>
+  </div>
+  <nav class="mobile-nav"><button data-page="reader" class="active">📖<small>Leer</small></button><button data-page="search">⌕<small>Buscar</small></button><button data-page="dictionary">📚<small>Strong</small></button><button data-page="notes">✎<small>Notas</small></button><button data-page="grammar">αβ<small>Griego</small></button></nav>
+</div>
+<div id="modal" class="modal" hidden><div class="modal-backdrop" data-close></div><section class="modal-card"><button class="modal-close" data-close>×</button><div id="modalContent"></div></section></div>
+<script src="js/app.js" defer></script>
+</body></html>
