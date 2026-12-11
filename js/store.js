@@ -6,12 +6,10 @@ import {
   loadLemmaIndex,
   loadHebrewLemmaIndex,
   loadGrammarRules,
-  loadCourseModules,
   loadBook,
   getOrBuildBookOccurrences,
   loadMaculaBookAnnotations,
   matchMaculaForVerse,
-  loadTflsjShard,
   loadWordConcordance,
   lookupTegmc
 } from './data-loader.js';
@@ -36,7 +34,6 @@ import { showToast } from './utils.js';
 const THEME_STORAGE_KEY = 'bip-theme';
 const NOTES_STORAGE_KEY = 'bip-study-notes-v1';
 const LEGACY_NOTES_KEY = 'bip-notes';
-const COURSE_ANSWERS_KEY = 'bip-course-answers-v1';
 
 const subscribers = new Set();
 let bookLoadSeq = 0;
@@ -121,15 +118,6 @@ function persistNotes(notes) {
   }
 }
 
-function readCourseAnswers() {
-  try {
-    const raw = localStorage.getItem(COURSE_ANSWERS_KEY);
-    return raw ? JSON.parse(raw) : {};
-  } catch {
-    return {};
-  }
-}
-
 export const state = {
   activeTab: 'home', // 'home' | 'interlinear' | 'search' | 'notes'
   darkMode: readInitialDarkMode(),
@@ -156,7 +144,7 @@ export const state = {
   showMorph: true,
   showBeginnerTags: false,
   showOptionsPanel: false,
-  showVerseSyntaxHelper: false,
+  showVerseSyntaxHelper: true,
   expandedBatchNotes: { 1: true },
 
   // Data Collections
@@ -183,22 +171,19 @@ export const state = {
   activeWordLemmaConcordance: null,
   activeWordConcordance: null,
   loadingConcordance: false,
-  resolvedTflsjKey: null,
-  resolvedTflsjText: null,
   resolvedOpenStrongsKey: null,
   resolvedOpenStrongsEntry: null,
   openStrongsStatus: getStrongsStatus(),
 
-  // Grammar Library & Course
+  // Grammar Library & Glossary
   showGrammarSheet: false,
-  grammarSheetTab: 0, // 0: Reglas, 1: Curso, 2: Glosario
+  grammarSheetTab: 0, // 0: Reglas, 1: Glosario
   grammarSearchQuery: '',
   grammarCategory: 'Todas',
+  glossarySearchQuery: '',
+  glossaryCategory: 'Todas',
   selectedGrammarRuleId: null,
-  selectedCourseModule: 1,
   grammarRules: [],
-  courseModules: [],
-  courseAnswers: readCourseAnswers(),
 
   // Search Screen State
   searchScope: 'GLOBAL', // 'GLOBAL' | 'BOOK' | 'STRONG'
@@ -516,13 +501,11 @@ export async function selectWord(word, verseRefDisplay = '', verseWordsContext =
   state.activeWordLemmaConcordance = findLemmaConcordanceEntry(normalizedWord);
   state.activeWordConcordance = null;
   state.loadingConcordance = true;
-  state.resolvedTflsjKey = null;
-  state.resolvedTflsjText = null;
   state.resolvedOpenStrongsKey = null;
   state.resolvedOpenStrongsEntry = null;
   notify();
 
-  // Asynchronous enrichments in parallel: Strongs, Whole-Bible Concordance, TFLSJ, TEGMC
+  // Asynchronous enrichments in parallel: Strongs, Whole-Bible Concordance, TEGMC
   const targetWordId = normalizedWord.id;
   const isHeb = normalizedWord.corpusSource === 'HEB';
 
@@ -573,55 +556,7 @@ export async function selectWord(word, verseRefDisplay = '', verseWordsContext =
     })
   );
 
-  // 4. TFLSJ full Greek lexicon shard
-  if (!isHeb) {
-    tasks.push(resolveTflsjForWord(normalizedWord, seq));
-  } else {
-    state.resolvedTflsjKey = targetWordId;
-    state.resolvedTflsjText = 'Diccionario Strong Hebreo integrado (español).';
-  }
-
   await Promise.allSettled(tasks);
-}
-
-async function resolveTflsjForWord(word, seq) {
-  const m = /G0*(\d+)/i.exec(String(word.strongsId || '').trim());
-  if (!m) {
-    if (seq === wordSelectSeq && state.selectedWord?.id === word.id) {
-      state.resolvedTflsjKey = word.id;
-      state.resolvedTflsjText = 'sin dato en TFLSJ (código Strong no disponible para este lema)';
-      notify();
-    }
-    return;
-  }
-  const num = parseInt(m[1], 10);
-  const shardId = num % 20;
-  const cleanStrongs = `G${String(num).padStart(4, '0')}`;
-  try {
-    const shard = await loadTflsjShard(shardId);
-    const hit = shard[word.strongsId] || shard[cleanStrongs];
-    let text;
-    if (hit) {
-      const parts = [];
-      if (hit.g) parts.push(`${hit.g}${hit.gl ? ` — [${hit.gl}]` : ''}`);
-      else if (hit.gl) parts.push(`[${hit.gl}]`);
-      if (hit.d) parts.push(hit.d);
-      text = parts.join('\n\n');
-    } else {
-      text = `sin dato en TFLSJ para ${word.strongsId}`;
-    }
-    if (seq === wordSelectSeq && state.selectedWord?.id === word.id) {
-      state.resolvedTflsjKey = word.id;
-      state.resolvedTflsjText = text;
-      notify();
-    }
-  } catch (err) {
-    if (seq === wordSelectSeq && state.selectedWord?.id === word.id) {
-      state.resolvedTflsjKey = word.id;
-      state.resolvedTflsjText = `Error cargando TFLSJ: ${err.message}`;
-      notify();
-    }
-  }
 }
 
 function findLemmaConcordanceEntry(word) {
@@ -678,6 +613,10 @@ export function openLemmaInBookSearch(lemmaQuery, bookId = state.activeBookId) {
   notify();
 }
 
+export function getGrammarRuleById(ruleId) {
+  return state.grammarRules.find((r) => r.id === ruleId) || null;
+}
+
 export function openGrammarLibrary(tab = 0) {
   state.showGrammarSheet = true;
   state.grammarSheetTab = tab;
@@ -687,39 +626,14 @@ export function openGrammarLibrary(tab = 0) {
 export function openGrammarRule(ruleId) {
   state.showGrammarSheet = true;
   state.grammarSheetTab = 0;
+  state.grammarCategory = 'Todas';
+  state.grammarSearchQuery = '';
   state.selectedGrammarRuleId = ruleId;
-  notify();
-}
-
-export function openGrammarCourseModule(moduleNumber) {
-  state.showGrammarSheet = true;
-  state.grammarSheetTab = 1;
-  state.selectedCourseModule = moduleNumber;
   notify();
 }
 
 export function closeGrammarLibrary() {
   state.showGrammarSheet = false;
-  notify();
-}
-
-export function setCourseAnswer(exerciseId, optionIndex) {
-  state.courseAnswers = { ...state.courseAnswers, [exerciseId]: optionIndex };
-  try {
-    localStorage.setItem(COURSE_ANSWERS_KEY, JSON.stringify(state.courseAnswers));
-  } catch {
-    // ignore
-  }
-  notify();
-}
-
-export function resetCourseAnswers() {
-  state.courseAnswers = {};
-  try {
-    localStorage.removeItem(COURSE_ANSWERS_KEY);
-  } catch {
-    // ignore
-  }
   notify();
 }
 
@@ -882,18 +796,16 @@ export async function initializeApp() {
     notify();
   }
 
-  // Phase 2: Background preload dictionaries, gloss maps, grammar, course, and Genesis corpus
+  // Phase 2: Background preload dictionaries, gloss maps, grammar rules, and Genesis corpus
   try {
-    const [tbesg, ntGloss, grammarRules, courseModules] = await Promise.all([
+    const [tbesg, ntGloss, grammarRules] = await Promise.all([
       loadTbesgAll().catch(() => null),
       loadNtGlossMap().catch(() => null),
-      loadGrammarRules().catch(() => []),
-      loadCourseModules().catch(() => [])
+      loadGrammarRules().catch(() => [])
     ]);
     if (tbesg) state.tbesgAll = tbesg;
     if (ntGloss) state.ntGlossMap = ntGloss;
     if (grammarRules?.length) state.grammarRules = grammarRules;
-    if (courseModules?.length) state.courseModules = courseModules;
 
     if (state.selectedWord) {
       state.activeWordRecommendedRules = resolveRecommendedRules(state.selectedWord, [state.selectedWord]);

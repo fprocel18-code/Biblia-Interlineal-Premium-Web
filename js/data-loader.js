@@ -77,7 +77,6 @@ export const loadNtGlossMap = () => loadSingleton('ntGloss', 'nt_gloss_map.json'
 export const loadLemmaIndex = () => loadSingleton('lemmaIndex', 'lemma_index.json');
 export const loadHebrewLemmaIndex = () => loadSingleton('hebrewLemmaIndex', 'hebrew_lemma_index.json.gz');
 export const loadGrammarRules = () => loadSingleton('grammarRules', 'greek_grammar_rules.json');
-export const loadCourseModules = () => loadSingleton('courseModules', 'greek_course_lessons.json');
 export const loadTegmcMap = () => loadSingleton('tegmcMap', 'stepbible_tegmc.json');
 
 export async function lookupTegmc(morphCode) {

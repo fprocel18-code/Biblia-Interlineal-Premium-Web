@@ -77,6 +77,16 @@ function decodeHebrewConjugation(parts) {
   return base + mod;
 }
 
+const BINYAN_DUMMIES = {
+  Qal: 'acción simple normal (ej. «hizo / vio»)',
+  Niphal: 'voz pasiva o reflexiva («fue hecho / se vio»)',
+  Piel: 'acción intensa o que produce un estado («santificó / rompió por completo»)',
+  Pual: 'voz pasiva del Piel («fue santificado»)',
+  Hiphil: 'acción causativa («hizo que otro hiciera / mostró / separó»)',
+  Hophal: 'voz pasiva del Hiphil («fue hecho ver / fue llevado»)',
+  Hithpael: 'acción sobre uno mismo o recíproca («se santificó / caminó de un lado a otro»)'
+};
+
 export function parseHebrewMorph(morphRaw) {
   const trimmed = String(morphRaw || '').trim();
   if (!trimmed) {
@@ -211,8 +221,10 @@ export function buildHebrewPedagogicalGuide(word) {
     else if (m.includes('Prtcpl')) conjTip = 'Participio hebreo: funciona como adjetivo verbal o sustantivado («el que…») e indica acción continua o característica.';
     else if (m.includes('InfAbs')) conjTip = 'Infinitivo absoluto: a menudo refuerza enfáticamente a otro verbo de la misma raíz («ciertamente…»).';
     else if (m.includes('Inf')) conjTip = 'Infinitivo constructo: suele combinarse con preposiciones inseparables como בְּ («cuando») o לְ («para»).';
-    const binyanTip = 'En hebreo, el patrón (binyan) modifica la voz y el sentido de la raíz trilítera (Qal = simple, Piel = intensivo, Hiphil = causativo, Niphal = pasivo/reflexivo).';
-    return { posCategory: 'VERB', posShort: 'Verbo', posLabel: 'Verbo', roleExplanation: conjTip, structureTip: binyanTip, recommendedModule: 4 };
+    const binyanNote = parsed.binyan && BINYAN_DUMMIES[parsed.binyan]
+      ? `Molde (binyan) ${parsed.binyan}: ${BINYAN_DUMMIES[parsed.binyan]}.`
+      : 'El binyan modifica la voz y el matiz de la raíz trilítera (Qal = simple, Piel = intensivo, Hiphil = causativo, Niphal = pasivo/reflexivo).';
+    return { posCategory: 'VERB', posShort: 'Verbo', posLabel: 'Verbo', roleExplanation: conjTip, structureTip: binyanNote, recommendedModule: 4 };
   }
   if (m.startsWith('N-') || m === 'Art') {
     const role = parsed.state && parsed.state.includes('constructo')
@@ -249,6 +261,52 @@ export function buildHebrewPedagogicalGuide(word) {
   };
 }
 
+export function buildHebrewWordDummiesSummary(word, verseWords = []) {
+  const parsed = parseHebrewMorph(word.morphCode);
+  const m = word.morphCode || '';
+  const prev = verseWords.find((w) => w.position === word.position - 1);
+  const next = verseWords.find((w) => w.position === word.position + 1);
+  const gloss = word.glossEs || word.lemma;
+
+  if (m.startsWith('DirObjM')) {
+    return next
+      ? `Esta palabrita («${word.greekForm}») NO se traduce: funciona como una flecha que señala que la palabra siguiente («${next.greekForm}», «${next.glossEs}») es quien recibe la acción del verbo.`
+      : 'Partícula אֵת que señala al objeto directo definido (no se traduce por separado).';
+  }
+  if (m.startsWith('Prep-')) {
+    return `${parsed.prefixNote || 'Es una preposición hebrea'} que conecta la palabra siguiente indicando lugar, dirección, modo o destinatario («${gloss}»).${parsed.suffixPronoun ? ` Lleva pegado al final el sufijo «${parsed.suffixPronoun}».` : ''}`;
+  }
+  if (m.startsWith('Cj-w')) {
+    return `Es el conector «y / pero / entonces» pegado al inicio (lado derecho) de la palabra siguiente para continuar la idea del relato.`;
+  }
+  if (m === 'Art') {
+    return next
+      ? `Es el artículo definido «el / la / los / las» pegado directamente delante de «${next.greekForm}» (${next.glossEs}).`
+      : 'Artículo determinado hebreo הַ («el / la / los / las»).';
+  }
+  if (m.startsWith('V-')) {
+    const bDesc = parsed.binyan && BINYAN_DUMMIES[parsed.binyan]
+      ? `En el molde (binyan) ${parsed.binyan}, significa ${BINYAN_DUMMIES[parsed.binyan]}.`
+      : '';
+    if (m.includes('-CsI-')) {
+      return `Es un verbo narrativo «wayyiqtol» («y ${gloss}»): en hebreo va casi siempre al inicio para hacer avanzar la historia paso a paso. ${bDesc}`.trim();
+    }
+    return `Es el verbo «${gloss}» (${parsed.conjugation || 'forma verbal'}${parsed.personGenderNumber ? `, ${parsed.personGenderNumber}` : ''}). ${bDesc}`.trim();
+  }
+  if (parsed.state && parsed.state.includes('constructo')) {
+    return next
+      ? `Sustantivo en estado constructo: funciona como un imán que pega la palabra «DE» hacia «${next.greekForm}» (${next.glossEs}), para leerse juntos como «${gloss} de ${next.glossEs}».`
+      : `Sustantivo en estado constructo: se enlaza con la palabra siguiente mediante «de…».`;
+  }
+  if (prev && prev.morphCode.startsWith('DirObjM')) {
+    return `Sustantivo («${gloss}») señalado por la partícula אֵת justo antes: recibe directamente la acción del verbo en este versículo.`;
+  }
+  if (parsed.suffixPronoun) {
+    return `Significa «${gloss}» y lleva pegado al final (izquierda) un sufijo pronominal (${parsed.suffixPronoun}) que indica posesión o complemento («mi/tu/su…»).`;
+  }
+  return `Cumple función de ${parsed.posLabel.toLowerCase()} («${gloss}») dentro de la cláusula hebrea (leída de derecha a izquierda).`;
+}
+
 export function buildHebrewMorphDetail(word) {
   const parsed = parseHebrewMorph(word.morphCode);
   const fields = [['Categoría', parsed.posLabel]];
@@ -269,6 +327,7 @@ export function buildHebrewMorphDetail(word) {
 export function buildHebrewSyntaxDetail(word, verseWords) {
   const parsed = parseHebrewMorph(word.morphCode);
   const guide = buildHebrewPedagogicalGuide(word);
+  const dummiesSummary = buildHebrewWordDummiesSummary(word, verseWords);
   const alternatives = [];
   if (parsed.state && parsed.state.includes('constructo')) {
     const next = verseWords.find((w) => w.position === word.position + 1);
@@ -287,65 +346,183 @@ export function buildHebrewSyntaxDetail(word, verseWords) {
     confirmedSourceName: null,
     contextualRole: parsed.summaryEs,
     contextualExplanation: `${guide.roleExplanation} ${guide.structureTip}`,
+    dummiesWordSummary: dummiesSummary,
     alternativeReadings: alternatives,
     isContextualInferenceOnly: false
   };
 }
 
+export function recommendHebrewRulesForWord(word) {
+  const m = String(word.morphCode || '');
+  const parsed = parseHebrewMorph(m);
+  const rec = ['heb_alfabeto_niqqud_rtl'];
+  if (m.startsWith('V-')) {
+    rec.push('heb_qatal_yiqtol_wayyiqtol', 'heb_binyanim_sistema', 'heb_orden_vso_nominal');
+  } else if (m.startsWith('DirObjM')) {
+    rec.push('heb_et_objeto_directo');
+  } else if (m.startsWith('Prep-') || m.startsWith('Cj-w') || m === 'Art') {
+    rec.push('heb_prefijos_inseparables');
+  } else if (parsed.state && parsed.state.includes('constructo')) {
+    rec.push('heb_estado_constructo');
+  } else {
+    rec.push('heb_orden_vso_nominal');
+  }
+  if (parsed.suffixPronoun) {
+    rec.push('heb_sufijos_pronominales');
+  }
+  return [...new Set(rec)];
+}
+
 export function analyzeHebrewVerseSyntax(words) {
   if (!words.length) {
-    return { hasMaculaData: false, clauseSummary: 'Sin palabras en este versículo.', items: [], wordRoleTags: {} };
+    return {
+      hasMaculaData: false,
+      clauseSummary: 'Sin palabras en este versículo.',
+      constructionSkeleton: '',
+      constructionDummies: '',
+      items: [],
+      wordRoleTags: {},
+      appliedRuleIds: []
+    };
   }
+
+  const roleTags = {};
+  for (const w of words) {
+    const p = parseHebrewMorph(w.morphCode);
+    if (w.morphCode.startsWith('V-')) roleTags[w.id] = w.morphCode.includes('-CsI-') ? 'Verbo narrativo (wayyiqtol)' : 'Verbo núcleo';
+    else if (w.morphCode.startsWith('DirObjM')) roleTags[w.id] = 'Marca obj. directo (אֵת)';
+    else if (w.morphCode.startsWith('Prep-')) roleTags[w.id] = 'Preposición inseparable';
+    else if (w.morphCode.startsWith('Cj-w')) roleTags[w.id] = 'Conector «y/pero»';
+    else if (w.morphCode === 'Art') roleTags[w.id] = 'Artículo «el/la»';
+    else if ((p.state || '').includes('constructo')) roleTags[w.id] = 'Estado constructo («de…»)';
+    else roleTags[w.id] = p.posLabel;
+  }
+
   const verbs = words.filter((w) => w.morphCode.startsWith('V-'));
   const wayyiqtols = verbs.filter((w) => w.morphCode.includes('-CsI-'));
   const constructs = words.filter((w) => (parseHebrewMorph(w.morphCode).state || '').includes('constructo'));
   const dirObjs = words.filter((w) => w.morphCode.startsWith('DirObjM'));
+  const preps = words.filter((w) => w.morphCode.startsWith('Prep-'));
+  const suffixed = words.filter((w) => parseHebrewMorph(w.morphCode).suffixPronoun);
+
   const items = [];
+  const appliedRuleIds = new Set(['heb_alfabeto_niqqud_rtl', 'heb_orden_vso_nominal']);
+
+  // 1. Skeleton / Clause order
+  const firstWord = words[0];
+  let skeleton = '';
+  let dummies = '';
+  if (verbs.length && firstWord.position === verbs[0].position) {
+    skeleton = `Cláusula verbal narrativa (orden VSO): empieza por el verbo «${verbs[0].greekForm}» (${verbs[0].glossEs}).`;
+    dummies = 'En español solemos decir primero quién hizo algo y luego el verbo («Dios creó...»). Este versículo hebreo empieza directamente por la ACCIÓN y después nombra a los participantes (de derecha a izquierda).';
+  } else if (verbs.length) {
+    skeleton = `Cláusula con elemento adelantado antes del verbo («${firstWord.greekForm}» = ${firstWord.glossEs}) + verbo «${verbs[0].greekForm}».`;
+    dummies = `Al empezar por «${firstWord.greekForm}» (${firstWord.glossEs}) en lugar del verbo, el versículo pone primero el escenario, el tiempo o el tema destacado antes de contar la acción («${verbs[0].glossEs}»).`;
+  } else {
+    skeleton = 'Cláusula nominal hebrea (sin verbo finito explícito en presente).';
+    dummies = 'En hebreo el verbo «ser/estar» en presente no se escribe: se unen directamente el sujeto y lo que se dice de él.';
+  }
+
+  // 2. Verbs & Binyanim
   if (verbs.length) {
-    const v = verbs[0];
-    items.push({
-      title: wayyiqtols.length ? 'Verbo narrativo wayyiqtol (vav consecutiva)' : 'Verbo hebreo y sistema binyan',
-      description: wayyiqtols.length
-        ? `«${v.greekForm}» (${v.glossEs}) usa la forma narrativa wayyiqtol para encadenar la acción en pasado. El hebreo suele abrir la cláusula con el verbo (orden VSO).`
-        : `«${v.greekForm}» (${v.morphAnalysisEs}) funciona como núcleo verbal de la cláusula.`,
-      greekSnippet: v.greekForm,
-      isConfirmedSource: true,
-      ruleId: null,
-      parallelRefs: []
-    });
+    for (const v of verbs.slice(0, 2)) {
+      const p = parseHebrewMorph(v.morphCode);
+      const isWayy = v.morphCode.includes('-CsI-');
+      const rId = isWayy || v.morphCode.includes('-P-') || v.morphCode.includes('-I-')
+        ? 'heb_qatal_yiqtol_wayyiqtol'
+        : 'heb_binyanim_sistema';
+      appliedRuleIds.add('heb_qatal_yiqtol_wayyiqtol');
+      appliedRuleIds.add('heb_binyanim_sistema');
+      items.push({
+        title: isWayy ? `Verbo narrativo wayyiqtol («${v.greekForm}»)` : `Verbo núcleo en binyan ${p.binyan || 'verbal'} («${v.greekForm}»)`,
+        description: isWayy
+          ? `«${v.greekForm}» (${v.glossEs}) usa la secuencia wayyiqtol para encadenar la narración («y…»). ${p.binyan && BINYAN_DUMMIES[p.binyan] ? `Su binyan ${p.binyan} expresa ${BINYAN_DUMMIES[p.binyan]}.` : ''}`
+          : `«${v.greekForm}» (${p.summaryEs}) articula la acción. ${p.binyan && BINYAN_DUMMIES[p.binyan] ? `Su molde ${p.binyan} indica ${BINYAN_DUMMIES[p.binyan]}.` : ''}`,
+        dummiesTip: isWayy
+          ? 'Piensa en un wayyiqtol como un «y luego…» que mueve la historia hacia adelante.'
+          : 'El verbo hebreo combina cuándo/cómo ocurre la acción (conjugación) y con qué fuerza o voz se hace (binyan).',
+        greekSnippet: v.greekForm,
+        isConfirmedSource: true,
+        ruleId: rId,
+        parallelRefs: []
+      });
+    }
   }
+
+  // 3. Direct Object Marker אֵת
   if (dirObjs.length) {
-    const d = dirObjs[0];
-    const target = words.find((w) => w.position === d.position + 1);
+    appliedRuleIds.add('heb_et_objeto_directo');
+    const pairs = dirObjs.map((d) => {
+      const target = words.find((w) => w.position === d.position + 1);
+      return target ? `«${d.greekForm} ${target.greekForm}» (${target.glossEs})` : `«${d.greekForm}»`;
+    });
     items.push({
-      title: 'Marcador de objeto directo definido (אֵת)',
-      description: target
-        ? `«${d.greekForm}» señala que «${target.greekForm}» (${target.glossEs}) recibe directamente la acción del verbo (no se traduce por separado al español).`
-        : 'La partícula אֵת marca el objeto directo definido.',
-      greekSnippet: target ? `${d.greekForm} ${target.greekForm}` : d.greekForm,
+      title: `Marcador de objeto directo definido אֵת (${dirObjs.length})`,
+      description: `Señala sin traducirse por separado qué elemento recibe directamente la acción: ${pairs.join(', ')}.`,
+      dummiesTip: 'La palabra אֵת no se traduce al español; es solo un semáforo que avisa «lo que sigue es quien recibe la acción del verbo».',
+      greekSnippet: dirObjs[0].greekForm,
       isConfirmedSource: true,
-      ruleId: null,
+      ruleId: 'heb_et_objeto_directo',
       parallelRefs: []
     });
   }
+
+  // 4. Construct Chains
   if (constructs.length) {
-    const c = constructs[0];
-    const abs = words.find((w) => w.position === c.position + 1);
+    appliedRuleIds.add('heb_estado_constructo');
+    const chains = constructs.map((c) => {
+      const abs = words.find((w) => w.position === c.position + 1);
+      return abs ? `«${c.greekForm} ${abs.greekForm}» -> «${c.glossEs} de ${abs.glossEs}»` : `«${c.greekForm}»`;
+    });
     items.push({
-      title: 'Cadena en estado constructo (relación genitiva)',
-      description: abs
-        ? `«${c.greekForm}» está en estado constructo unido a «${abs.greekForm}»: equivale a «${c.glossEs} de ${abs.glossEs}».`
-        : `«${c.greekForm}» está en estado constructo («de…»).`,
-      greekSnippet: abs ? `${c.greekForm} ${abs.greekForm}` : c.greekForm,
+      title: `Cadena en estado constructo («X de Y»)`,
+      description: `El hebreo enlaza sustantivos sin usar una palabra aparte para «de»: ${chains.join('; ')}.`,
+      dummiesTip: 'Cuando ves dos sustantivos unidos así en hebreo, inserta mentalmente «DE» entre el primero y el segundo.',
+      greekSnippet: constructs[0].greekForm,
       isConfirmedSource: true,
-      ruleId: null,
+      ruleId: 'heb_estado_constructo',
       parallelRefs: []
     });
   }
+
+  // 5. Prefixes & Suffixes
+  if (preps.length) {
+    appliedRuleIds.add('heb_prefijos_inseparables');
+    const pSample = preps[0];
+    const target = words.find((w) => w.position === pSample.position + 1);
+    items.push({
+      title: 'Preposiciones y prefijos inseparables',
+      description: `El hebreo une preposiciones cortas (בְּ en, לְ a/para, כְּ como, מִ de) directamente delante de las palabras: ${target ? `«${pSample.greekForm}» + «${target.greekForm}» (${pSample.glossEs} ${target.glossEs})` : pSample.glossEs}.`,
+      dummiesTip: 'En hebreo ahorran espacio pegando las preposiciones cortas como prefijos en el lado derecho.',
+      greekSnippet: target ? `${pSample.greekForm} ${target.greekForm}` : pSample.greekForm,
+      isConfirmedSource: true,
+      ruleId: 'heb_prefijos_inseparables',
+      parallelRefs: []
+    });
+  }
+
+  if (suffixed.length) {
+    appliedRuleIds.add('heb_sufijos_pronominales');
+    const s = suffixed[0];
+    const sp = parseHebrewMorph(s.morphCode);
+    items.push({
+      title: `Sufijos pronominales («${s.greekForm}»)`,
+      description: `«${s.greekForm}» (${s.glossEs}) lleva unido al final un sufijo pronominal (${sp.suffixPronoun}).`,
+      dummiesTip: 'Las terminaciones pegadas al lado izquierdo añaden el pronombre («mi / tu / su / le / lo») dentro de la misma palabra.',
+      greekSnippet: s.greekForm,
+      isConfirmedSource: true,
+      ruleId: 'heb_sufijos_pronominales',
+      parallelRefs: []
+    });
+  }
+
   return {
     hasMaculaData: false,
-    clauseSummary: `${words.length} unidades hebreas (de derecha a izquierda): ${verbs.length} verbo(s), ${constructs.length} término(s) en estado constructo, ${dirObjs.length} marcador(es) אֵת.`,
+    clauseSummary: `${words.length} unidades hebreas (RTL): ${verbs.length} verbo(s), ${constructs.length} constructo(s), ${dirObjs.length} marcador(es) אֵת.`,
+    constructionSkeleton: skeleton,
+    constructionDummies: dummies,
     items,
-    wordRoleTags: {}
+    wordRoleTags: roleTags,
+    appliedRuleIds: [...appliedRuleIds]
   };
 }

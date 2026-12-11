@@ -6,7 +6,6 @@ import {
   jumpToBookVerse,
   jumpFromRefString,
   openGrammarRule,
-  openGrammarCourseModule,
   openLemmaInBookSearch,
   retryStrongsLoad
 } from './store.js';
@@ -58,7 +57,7 @@ export function renderWordInspector(container, { isSidebar = false } = {}) {
     container.innerHTML = `
       <div class="scholar-card">
         <strong style="font-size:16px">Inspector filológico</strong>
-        <p class="muted" style="margin:0">Toca cualquier palabra en el texto interlineal para ver (A) información léxica, (B) análisis morfológico griego o hebreo, (C) análisis sintáctico y (D) explicación pedagógica directa.</p>
+        <p class="muted" style="margin:0">Toca cualquier palabra en el texto interlineal para ver (A) información léxica Strong en español, (B) análisis morfológico griego o hebreo, (C) análisis sintáctico y (D) explicación sencilla «con peras y manzanas» y reglas gramaticales aplicadas.</p>
       </div>
     `;
     return;
@@ -73,9 +72,6 @@ export function renderWordInspector(container, { isSidebar = false } = {}) {
   const syntaxDetail = state.activeWordSyntaxDetail;
   const concReport = state.activeWordConcordance;
   const strongEntry = state.resolvedOpenStrongsKey === word.id ? state.resolvedOpenStrongsEntry : null;
-  const tflsjText = state.resolvedTflsjKey === word.id && state.resolvedTflsjText
-    ? state.resolvedTflsjText
-    : (word.lexiconTFLSJ?.entry || 'Cargando entrada TFLSJ…');
 
   const occTotal = concReport
     ? concReport.otVerseCount + concReport.ntVerseCount
@@ -109,6 +105,13 @@ export function renderWordInspector(container, { isSidebar = false } = {}) {
         ${morphDetail ? `<div class="muted" style="font-size:12px">${esc(morphDetail.posLabel)} · ${esc(word.morphAnalysisEs)}</div>` : ''}
       </div>
 
+      ${syntaxDetail?.dummiesWordSummary ? `
+        <div class="scholar-card compact" style="background:var(--secondary-container);border-color:var(--secondary)">
+          <strong style="font-size:12px;color:var(--on-secondary-container)">¿Qué hace esta palabra aquí? (con peras y manzanas)</strong>
+          <div style="font-size:13px;line-height:19px;color:var(--text-primary)">${esc(syntaxDetail.dummiesWordSummary)}</div>
+        </div>
+      ` : ''}
+
       ${word.isLoadedTerm && word.loadedTermNote ? `
         <div class="alert-tertiary-box">
           <div style="display:flex;align-items:center;gap:6px;font-weight:700;margin-bottom:4px">
@@ -119,7 +122,7 @@ export function renderWordInspector(container, { isSidebar = false } = {}) {
       ` : ''}
 
       <!-- Section A: Lexicon & Concordance -->
-      ${renderAccordionHeader('lexicon', 'A. Información léxica', `Strong ${word.strongsId} · ${occTotal > 0 ? `${formatIntEs(occTotal)} versículos en la Biblia` : 'Definición y concordancia'}`, panelLocal.expandLexicon)}
+      ${renderAccordionHeader('lexicon', 'A. Información léxica (Español)', `Strong ${word.strongsId} · ${occTotal > 0 ? `${formatIntEs(occTotal)} versículos en la Biblia` : 'Definición y concordancia'}`, panelLocal.expandLexicon)}
       ${panelLocal.expandLexicon ? `
         <div class="accordion-body">
           <!-- Integrated Strong Dictionary Card -->
@@ -144,21 +147,6 @@ export function renderWordInspector(container, { isSidebar = false } = {}) {
               <div class="muted" style="font-size:12px">No se encontró entrada directa en el diccionario Strong para ${esc(word.strongsId)}.</div>
             `}
           </div>
-
-          <!-- TBESG / TFLSJ (Greek) -->
-          ${!isHeb ? `
-            <div class="scholar-card compact">
-              <div style="font-size:12px;font-weight:700">TBESG · STEPBible (léxico breve)</div>
-              <div style="font-size:12px;color:var(--text-secondary)">Glosa base: <strong>${esc(word.lexiconTBESG?.briefEnglishGloss || word.glossEs)}</strong></div>
-              ${word.lexiconTBESG?.entry && word.lexiconTBESG.entry !== 'sin dato' ? `
-                <div style="font-size:12px;line-height:17px;white-space:pre-line;max-height:160px;overflow-y:auto">${esc(word.lexiconTBESG.entry)}</div>
-              ` : ''}
-            </div>
-            <div class="scholar-card compact">
-              <div style="font-size:12px;font-weight:700">TFLSJ · Liddell-Scott-Jones (griego clásico y koiné)</div>
-              <div style="font-size:12px;line-height:17px;white-space:pre-line;max-height:190px;overflow-y:auto">${esc(tflsjText)}</div>
-            </div>
-          ` : ''}
 
           <!-- Whole-Bible Concordance -->
           <div class="scholar-card compact">
@@ -253,8 +241,8 @@ export function renderWordInspector(container, { isSidebar = false } = {}) {
         </div>
       ` : ''}
 
-      <!-- Section D: Pedagogical guide & grammar rules -->
-      ${renderAccordionHeader('pedagogy', 'D. Explicación pedagógica y reglas', `Módulo ${guide.recommendedModule} · ${guide.posLabel}`, panelLocal.expandPedagogy)}
+      <!-- Section D: Pedagogical guide & rules with Dummies explanations -->
+      ${renderAccordionHeader('pedagogy', 'D. Reglas gramaticales y explicación fácil', `${guide.posLabel} · ${(state.activeWordRecommendedRules || []).length} regla(s) aplicables`, panelLocal.expandPedagogy)}
       ${panelLocal.expandPedagogy ? `
         <div class="accordion-body">
           <div class="subtle-box">
@@ -265,16 +253,17 @@ export function renderWordInspector(container, { isSidebar = false } = {}) {
             <div class="scholar-card compact">
               <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
                 <strong style="font-size:12px;flex:1">${esc(rule.title)}</strong>
-                <button type="button" class="pill-btn" data-insp-rule="${esc(rule.id)}">Aprender</button>
+                <button type="button" class="pill-btn" data-insp-rule="${esc(rule.id)}">Ver regla</button>
               </div>
               <div class="muted" style="font-size:12px">${esc(rule.simpleSummary)}</div>
+              ${rule.dummiesExplanation ? `
+                <div class="subtle-box" style="background:var(--secondary-container);border-color:var(--secondary)">
+                  <strong style="font-size:11px;color:var(--on-secondary-container)">Con peras y manzanas</strong>
+                  <div style="font-size:12px;line-height:18px;color:var(--text-primary)">${esc(rule.dummiesExplanation)}</div>
+                </div>
+              ` : ''}
             </div>
           `).join('')}
-          ${!isHeb ? `
-            <button type="button" class="btn-outlined" id="inspOpenCourseMod">
-              ${ICONS.school}<span>Abrir lección completa (Módulo ${guide.recommendedModule})</span>
-            </button>
-          ` : ''}
         </div>
       ` : ''}
 
@@ -357,10 +346,6 @@ export function renderWordInspector(container, { isSidebar = false } = {}) {
   container.querySelector('#inspToggleTegmc')?.addEventListener('click', () => {
     panelLocal.showTegmcEn = !panelLocal.showTegmcEn;
     renderWordInspector(container, { isSidebar });
-  });
-  container.querySelector('#inspOpenCourseMod')?.addEventListener('click', () => {
-    setState({ showInspectorSheet: false });
-    openGrammarCourseModule(guide.recommendedModule);
   });
   container.querySelectorAll('[data-insp-rule]').forEach((btn) => {
     btn.addEventListener('click', () => {

@@ -136,12 +136,13 @@ function decodeHgibVerb(rest, extra) {
   return `Verbo, ${t}, ${v}, ${m}`;
 }
 
-function isLikelyHgibVerb(rest) {
+function isLikelyHgibVerb(rest, extra = '') {
   if (rest.includes('M/P')) return true;
   if (rest.length === 2 && rest[1] === 'N') return false;
   if (rest.length >= 3) {
     const second = rest[1];
     const third = rest[2];
+    if (second === 'N' && extra && extra.length >= 3) return false;
     if ('ISO'.includes(second)) return true;
     if (second === 'P' && 'AM'.includes(third)) return true;
     if (second === 'N' && 'AMP'.includes(third)) return true;
@@ -165,7 +166,7 @@ function decodeTagntMorph(raw, preferHgibOrder = false) {
     return 'Adverbio';
   }
   if (pos === 'V' && rest) {
-    if (preferHgibOrder || isLikelyHgibVerb(rest)) {
+    if (preferHgibOrder || isLikelyHgibVerb(rest, extra)) {
       const hgib = decodeHgibVerb(rest, extra);
       if (hgib) return hgib;
     }

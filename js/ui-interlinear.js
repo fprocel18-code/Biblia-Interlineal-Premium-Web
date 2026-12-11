@@ -1,8 +1,9 @@
-import { esc, formatIntEs, ICONS } from './utils.js';
+import { esc, formatIntEs, ICONS, showToast } from './utils.js';
 import {
   state,
   setState,
   getBookMeta,
+  getGrammarRuleById,
   setOtEdition,
   setNtFilterMode,
   setInterlinearMode,
@@ -13,12 +14,11 @@ import {
   computeActiveVerseDisplayRef,
   openGrammarLibrary,
   openGrammarRule,
-  openGrammarCourseModule
+  addStudyNote
 } from './store.js';
 import { buildPedagogicalGuide } from './ccat-parser.js';
+import { analyzeVerseSyntax } from './syntax-analyzer.js';
 import { openBookPickerDialog, openNumberPickerDialog, openNoteEditorDialog } from './ui-dialogs.js';
-import { addStudyNote } from './store.js';
-import { showToast } from './utils.js';
 
 function getFilteredCatalog() {
   if (state.testamentFilter === 'LXX') return state.catalog.filter((b) => b.testament === 'LXX');
@@ -56,6 +56,85 @@ function renderWordTile(word, isSelected) {
   `;
 }
 
+function renderConstructionBreakdown(syntaxReport, words, isHeb) {
+  if (!syntaxReport) return '';
+  const appliedRules = (syntaxReport.appliedRuleIds || [])
+    .map((id) => getGrammarRuleById(id))
+    .filter(Boolean);
+
+  return `
+    <div class="accordion-body">
+      ${syntaxReport.constructionSkeleton ? `
+        <div class="primary-box">
+          <strong style="font-size:12px;color:var(--on-primary-container)">Estructura de la oración</strong>
+          <div style="font-size:13px;font-weight:600;color:var(--text-primary)">${esc(syntaxReport.constructionSkeleton)}</div>
+          ${syntaxReport.constructionDummies ? `
+            <div style="font-size:12px;line-height:18px;color:var(--text-secondary)">
+              <strong>Con peras y manzanas:</strong> ${esc(syntaxReport.constructionDummies)}
+            </div>
+          ` : ''}
+        </div>
+      ` : ''}
+
+      ${(syntaxReport.items || []).map((item) => {
+        const linkedRule = item.ruleId ? getGrammarRuleById(item.ruleId) : null;
+        return `
+          <div class="scholar-card compact" style="background:${item.isConfirmedSource ? 'var(--surface-variant)' : 'var(--surface)'}">
+            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+              <strong style="font-size:13px">${esc(item.title)}</strong>
+              <span class="mono-font" style="font-size:10px;color:${item.isConfirmedSource ? 'var(--secondary)' : 'var(--tertiary)'}">
+                ${item.isConfirmedSource ? 'Biblioteca + Morfología' : 'Inferencia contextual'}
+              </span>
+            </div>
+            ${item.greekSnippet ? `<div class="${isHeb ? 'hebrew-font' : 'greek-font'} text-primary" style="font-size:15px;font-weight:700">${esc(item.greekSnippet)}</div>` : ''}
+            <div style="font-size:12px;line-height:18px">${esc(item.description)}</div>
+            ${item.dummiesTip ? `
+              <div class="subtle-box" style="background:var(--secondary-container);border-color:var(--secondary)">
+                <strong style="font-size:11px;color:var(--on-secondary-container)">Explicación sencilla</strong>
+                <div style="font-size:12px;color:var(--text-primary)">${esc(item.dummiesTip)}</div>
+              </div>
+            ` : ''}
+            <div class="flow-row">
+              ${item.ruleId ? `<button type="button" class="pill-btn" data-open-rule="${esc(item.ruleId)}">${linkedRule ? esc(linkedRule.title) : 'Ver regla gramatical'}</button>` : ''}
+              ${(item.parallelRefs || []).map((p) => `
+                <button type="button" class="pill-btn" data-jump-parallel="${esc(p.bookId)}|${esc(p.chapterKey)}|${esc(p.verseKey)}">${esc(p.label)}</button>
+              `).join('')}
+            </div>
+          </div>
+        `;
+      }).join('')}
+
+      ${words?.length ? `
+        <div class="scholar-card compact">
+          <strong style="font-size:12px">Mapa palabra por palabra en esta oración (toca para inspeccionar)</strong>
+          <div class="flow-row ${isHeb ? 'rtl' : ''}" style="direction:${isHeb ? 'rtl' : 'ltr'}">
+            ${words.map((w) => {
+              const roleTag = syntaxReport.wordRoleTags?.[w.id] || '';
+              return `
+                <button type="button" class="pill-btn" style="direction:ltr;flex-direction:column;align-items:flex-start;gap:1px;padding:5px 8px" data-word-id="${esc(w.id)}">
+                  <span class="${isHeb ? 'hebrew-font' : 'greek-font'}" style="font-size:14px;font-weight:700;color:var(--text-primary)">${esc(w.greekForm)}</span>
+                  <span class="muted" style="font-size:10px">${esc(w.glossEs)} · ${esc(roleTag)}</span>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      ` : ''}
+
+      ${appliedRules.length ? `
+        <div class="subtle-box">
+          <strong style="font-size:11px;color:var(--primary)">Reglas de la biblioteca detectadas en este versículo</strong>
+          <div class="flow-row">
+            ${appliedRules.map((r) => `
+              <button type="button" class="pill-btn" data-open-rule="${esc(r.id)}">${esc(r.title)}</button>
+            `).join('')}
+          </div>
+        </div>
+      ` : ''}
+    </div>
+  `;
+}
+
 function renderBatch1Verses() {
   const verses = state.batch1?.verses || [];
   if (!verses.length) {
@@ -63,7 +142,8 @@ function renderBatch1Verses() {
   }
   return verses.map((v) => {
     const notesOpen = Boolean(state.expandedBatchNotes[v.verseGreek]);
-    const hasArabic = (v.hebrewComparison?.hebrewSegment || '').length > 0;
+    const hasHebrew = (v.hebrewComparison?.hebrewSegment || '').length > 0;
+    const batchSyntax = analyzeVerseSyntax(v.words || []);
     return `
       <article class="scholar-card">
         <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap">
@@ -86,14 +166,18 @@ function renderBatch1Verses() {
 
         <div class="accordion-section">
           <button type="button" class="accordion-trigger" data-toggle-batch-note="${v.verseGreek}">
-            <span class="accordion-title" style="font-size:12px">Sintaxis, rasgos de la LXX, paralelo hebreo (TM) y síntesis textual</span>
+            <div>
+              <div class="accordion-title" style="font-size:12px">Construcción gramatical, sintaxis, rasgos LXX, paralelo hebreo y crítica textual</div>
+              <div class="accordion-subtitle">${esc(batchSyntax.clauseSummary)}</div>
+            </div>
             <span>${notesOpen ? ICONS.expandLess : ICONS.expandMore}</span>
           </button>
           ${notesOpen ? `
             <div class="accordion-body">
+              ${renderConstructionBreakdown(batchSyntax, v.words || [], false)}
               ${(v.syntaxNotes || []).length ? `
                 <div>
-                  <div style="font-size:12px;font-weight:700;margin-bottom:3px">Sintaxis griega</div>
+                  <div style="font-size:12px;font-weight:700;margin-bottom:3px">Notas filológicas del versículo</div>
                   ${v.syntaxNotes.map((s) => `<div style="font-size:13px;margin-bottom:2px">• ${esc(s)}</div>`).join('')}
                 </div>
               ` : ''}
@@ -103,7 +187,7 @@ function renderBatch1Verses() {
                   ${v.lxxFeatures.map((s) => `<div style="font-size:13px;margin-bottom:2px">• ${esc(s)}</div>`).join('')}
                 </div>
               ` : ''}
-              ${hasArabic ? `
+              ${hasHebrew ? `
                 <div class="scholar-card compact" style="background:var(--surface)">
                   <div style="font-size:12px;font-weight:700">Comparación con el Texto Masorético (información aparte, sin juicio)</div>
                   <div class="muted" style="font-size:12px">${esc(v.hebrewComparison.parallelSource)}</div>
@@ -186,43 +270,15 @@ function renderCorpusVerse(activeBook, currentChapterObj, currentVerseRaw) {
 
       ${syntaxReport ? `
         <div class="accordion-section">
-          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
-            <button type="button" class="accordion-trigger" id="btnToggleVerseSyntax" style="flex:1">
-              <div>
-                <div class="accordion-title">Analizador de estructura y sintaxis del versículo</div>
-                <div class="accordion-subtitle">${esc(syntaxReport.clauseSummary)}</div>
-              </div>
-              <span>${state.showVerseSyntaxHelper ? ICONS.expandLess : ICONS.expandMore}</span>
-            </button>
-            ${!isHeb ? `
-              <button type="button" class="toggle-chip" id="btnOpenSyntaxCourse" style="flex-shrink:0">
-                ${ICONS.school}<span>Curso (Mód. 5)</span>
-              </button>
-            ` : ''}
-          </div>
-
-          ${state.showVerseSyntaxHelper ? `
-            <div class="accordion-body">
-              ${(syntaxReport.items || []).map((item) => `
-                <div class="scholar-card compact" style="background:${item.isConfirmedSource ? 'var(--secondary-container)' : 'var(--surface-variant)'}">
-                  <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
-                    <strong style="font-size:13px">${esc(item.title)}</strong>
-                    <span class="mono-font" style="font-size:10px;color:${item.isConfirmedSource ? 'var(--secondary)' : 'var(--tertiary)'}">
-                      ${item.isConfirmedSource ? 'Dato verificado' : 'Inferencia contextual'}
-                    </span>
-                  </div>
-                  ${item.greekSnippet ? `<div class="${isHeb ? 'hebrew-font' : 'greek-font'} text-primary" style="font-size:15px;font-weight:700">${esc(item.greekSnippet)}</div>` : ''}
-                  <div style="font-size:12px;line-height:18px">${esc(item.description)}</div>
-                  <div class="flow-row">
-                    ${item.ruleId ? `<button type="button" class="pill-btn" data-open-rule="${esc(item.ruleId)}">Ver regla gramatical</button>` : ''}
-                    ${(item.parallelRefs || []).map((p) => `
-                      <button type="button" class="pill-btn" data-jump-parallel="${esc(p.bookId)}|${esc(p.chapterKey)}|${esc(p.verseKey)}">${esc(p.label)}</button>
-                    `).join('')}
-                  </div>
-                </div>
-              `).join('')}
+          <button type="button" class="accordion-trigger" id="btnToggleVerseSyntax">
+            <div>
+              <div class="accordion-title">Construcción gramatical del versículo (paso a paso)</div>
+              <div class="accordion-subtitle">${esc(syntaxReport.clauseSummary)}</div>
             </div>
-          ` : ''}
+            <span>${state.showVerseSyntaxHelper ? ICONS.expandLess : ICONS.expandMore}</span>
+          </button>
+
+          ${state.showVerseSyntaxHelper ? renderConstructionBreakdown(syntaxReport, words, isHeb) : ''}
         </div>
       ` : ''}
     </article>
@@ -286,7 +342,7 @@ export function renderInterlinearScreen(container) {
           ` : ''}
         </div>
 
-        <!-- Row 2: Display toggles + Grammar + Options -->
+        <!-- Row 2: Display toggles + Grammar Library + Options -->
         <div class="flow-row">
           <button type="button" class="toggle-chip ${state.showTranslit ? 'active' : ''}" id="tglTranslit">Translit.</button>
           <button type="button" class="toggle-chip ${state.showGloss ? 'active' : ''}" id="tglGloss">Glosa</button>
@@ -294,7 +350,7 @@ export function renderInterlinearScreen(container) {
           <button type="button" class="toggle-chip secondary-accent ${state.showBeginnerTags ? 'active' : ''}" id="tglBeginner">Guía</button>
           <button type="button" class="toggle-chip" id="btnOpenGrammar">
             <span style="color:var(--primary);display:inline-flex">${ICONS.school}</span>
-            <span>Gramática</span>
+            <span>Reglas y Glosario</span>
           </button>
           <button type="button" class="toggle-chip ${state.showOptionsPanel ? 'active' : ''}" id="tglOptions">
             ${state.showOptionsPanel ? 'Opciones ▲' : 'Opciones ▾'}
@@ -448,7 +504,7 @@ export function renderInterlinearScreen(container) {
     });
   });
 
-  // Word clicks
+  // Word clicks (tiles or construction map)
   container.querySelectorAll('[data-word-id]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const wId = btn.getAttribute('data-word-id');
@@ -481,10 +537,8 @@ export function renderInterlinearScreen(container) {
     });
   });
 
-  // Switch to Batch1 banner button
   container.querySelector('#btnSwitchBatch1')?.addEventListener('click', () => setInterlinearMode('BATCH1'));
 
-  // Add verse note
   container.querySelector('#btnAddVerseNote')?.addEventListener('click', () => {
     const ref = computeActiveVerseDisplayRef();
     openNoteEditorDialog({
@@ -497,11 +551,9 @@ export function renderInterlinearScreen(container) {
     });
   });
 
-  // Verse syntax helper
   container.querySelector('#btnToggleVerseSyntax')?.addEventListener('click', () => {
     setState({ showVerseSyntaxHelper: !state.showVerseSyntaxHelper });
   });
-  container.querySelector('#btnOpenSyntaxCourse')?.addEventListener('click', () => openGrammarCourseModule(5));
   container.querySelectorAll('[data-open-rule]').forEach((btn) => {
     btn.addEventListener('click', () => openGrammarRule(btn.getAttribute('data-open-rule')));
   });

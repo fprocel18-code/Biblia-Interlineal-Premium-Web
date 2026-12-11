@@ -1,4 +1,4 @@
-const CACHE = 'bip-web-v2';
+const CACHE = 'bip-web-v3';
 
 const CORE_ASSETS = [
   './',
