@@ -1,0 +1,514 @@
+import { esc, formatIntEs, ICONS } from './utils.js';
+import {
+  state,
+  setState,
+  getBookMeta,
+  setOtEdition,
+  setNtFilterMode,
+  setInterlinearMode,
+  loadBookById,
+  navigateInBook,
+  jumpToBookVerse,
+  selectWord,
+  computeActiveVerseDisplayRef,
+  openGrammarLibrary,
+  openGrammarRule,
+  openGrammarCourseModule
+} from './store.js';
+import { buildPedagogicalGuide } from './ccat-parser.js';
+import { openBookPickerDialog, openNumberPickerDialog, openNoteEditorDialog } from './ui-dialogs.js';
+import { addStudyNote } from './store.js';
+import { showToast } from './utils.js';
+
+function getFilteredCatalog() {
+  if (state.testamentFilter === 'LXX') return state.catalog.filter((b) => b.testament === 'LXX');
+  if (state.testamentFilter === 'NT') return state.catalog.filter((b) => b.testament === 'NT');
+  return state.catalog;
+}
+
+function posTagInfo(guide) {
+  if (guide.posCategory === 'VERB') return ['Verbo', 'verb'];
+  if (guide.posCategory === 'NOUN') return ['Sust·Art', 'noun'];
+  if (guide.posCategory === 'ADJ') return ['Adj·Pron', 'adj'];
+  return ['Conector', 'conn'];
+}
+
+function renderWordTile(word, isSelected) {
+  const isHeb = word.corpusSource === 'HEB';
+  const guide = buildPedagogicalGuide(word);
+  const [tagLabel, tagCls] = posTagInfo(guide);
+  const mark = word.editionTag && !word.editionTag.includes('NKO') && !word.editionTag.includes('HGIB')
+    ? (word.editionTag === 'NA28' ? ' *' : word.editionTag === 'TR' ? ' +' : ' †')
+    : '';
+  const markColor = word.editionTag === 'NA28' ? 'var(--primary)' : word.editionTag === 'TR' ? 'var(--tertiary)' : 'var(--text-secondary)';
+  const formHtml = isHeb
+    ? `<span class="word-hebrew">${esc(word.greekForm)}</span>`
+    : `<span class="word-greek">${esc(word.greekForm)}</span>${mark ? `<span class="word-mark" style="color:${markColor}">${esc(mark)}</span>` : ''}`;
+
+  return `
+    <button type="button" class="word-tile ${isSelected ? 'selected' : ''}" data-word-id="${esc(word.id)}">
+      ${state.showBeginnerTags ? `<span class="word-pos-tag ${tagCls}">${esc(tagLabel)}</span>` : ''}
+      <span class="word-form-row">${formHtml}</span>
+      ${state.showTranslit && word.transliteration ? `<span class="word-translit">${esc(word.transliteration)}</span>` : ''}
+      ${state.showGloss ? `<span class="word-gloss" style="color:${word.isLoadedTerm ? 'var(--tertiary)' : 'var(--text-primary)'}">${esc(word.glossEs || 'sin dato')}</span>` : ''}
+      ${state.showMorph && word.morphCode ? `<span class="word-morph">${esc(word.morphCode)}</span>` : ''}
+    </button>
+  `;
+}
+
+function renderBatch1Verses() {
+  const verses = state.batch1?.verses || [];
+  if (!verses.length) {
+    return `<div class="scholar-card"><p class="muted">Cargando Tanda 1 (Génesis 1:1–5)…</p></div>`;
+  }
+  return verses.map((v) => {
+    const notesOpen = Boolean(state.expandedBatchNotes[v.verseGreek]);
+    const hasArabic = (v.hebrewComparison?.hebrewSegment || '').length > 0;
+    return `
+      <article class="scholar-card">
+        <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap">
+          <div style="display:flex;align-items:baseline;gap:6px;flex-wrap:wrap">
+            <strong style="font-size:16px">${esc(v.refDisplay)}</strong>
+            <span class="greek-font muted" style="font-size:13px">${esc(v.bookGreek)} · Rahlfs LXX</span>
+          </div>
+          <span class="mono-font muted" style="font-size:11px">${(v.words || []).length} palabras</span>
+        </div>
+        <div class="muted" style="font-size:11px">${esc(v.tvtmsNote)}</div>
+
+        <div class="word-flow">
+          ${(v.words || []).map((w) => renderWordTile(w, state.selectedWord?.id === w.id)).join('')}
+        </div>
+
+        <div class="subtle-box">
+          <div class="muted" style="font-size:12px;font-weight:600">Traducción continua literal (desde el griego)</div>
+          <div style="font-size:16px;line-height:23px">${esc(v.continuousTranslationEs)}</div>
+        </div>
+
+        <div class="accordion-section">
+          <button type="button" class="accordion-trigger" data-toggle-batch-note="${v.verseGreek}">
+            <span class="accordion-title" style="font-size:12px">Sintaxis, rasgos de la LXX, paralelo hebreo (TM) y síntesis textual</span>
+            <span>${notesOpen ? ICONS.expandLess : ICONS.expandMore}</span>
+          </button>
+          ${notesOpen ? `
+            <div class="accordion-body">
+              ${(v.syntaxNotes || []).length ? `
+                <div>
+                  <div style="font-size:12px;font-weight:700;margin-bottom:3px">Sintaxis griega</div>
+                  ${v.syntaxNotes.map((s) => `<div style="font-size:13px;margin-bottom:2px">• ${esc(s)}</div>`).join('')}
+                </div>
+              ` : ''}
+              ${(v.lxxFeatures || []).length ? `
+                <div>
+                  <div style="font-size:12px;font-weight:700;margin-bottom:3px">Rasgos propios de la Septuaginta</div>
+                  ${v.lxxFeatures.map((s) => `<div style="font-size:13px;margin-bottom:2px">• ${esc(s)}</div>`).join('')}
+                </div>
+              ` : ''}
+              ${hasArabic ? `
+                <div class="scholar-card compact" style="background:var(--surface)">
+                  <div style="font-size:12px;font-weight:700">Comparación con el Texto Masorético (información aparte, sin juicio)</div>
+                  <div class="muted" style="font-size:12px">${esc(v.hebrewComparison.parallelSource)}</div>
+                  <div class="hebrew-font" style="font-size:19px;line-height:28px;font-weight:600">${esc(v.hebrewComparison.hebrewSegment)}</div>
+                  <div class="muted" style="font-size:12px;font-style:italic">${esc(v.hebrewComparison.hebrewTranslit)}</div>
+                  <div style="font-size:12px">${esc(v.hebrewComparison.notes)}</div>
+                </div>
+              ` : ''}
+              <div>
+                <div style="font-size:12px;font-weight:700;margin-bottom:2px">Crítica textual (testigos principales)</div>
+                <div class="muted" style="font-size:12px">${esc(v.textualCriticismSummary)}</div>
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      </article>
+    `;
+  }).join('');
+}
+
+function renderCorpusVerse(activeBook, currentChapterObj, currentVerseRaw) {
+  const activeMeta = getBookMeta(state.activeBookId);
+  if (state.loadingBook || !activeBook || !currentVerseRaw) {
+    return `
+      <article class="scholar-card">
+        <div class="progress-bar"><div></div></div>
+        <p class="muted" style="margin:0">Cargando texto morfológico y léxico de ${esc(activeMeta?.nameEs || state.activeBookId)}…</p>
+      </article>
+    `;
+  }
+
+  const words = state.activeCorpusWords || [];
+  const isHeb = activeBook.testament === 'HEB';
+  const verseDisplayRef = computeActiveVerseDisplayRef(activeBook, currentChapterObj?.c, currentVerseRaw.v);
+  const isBatch1Eligible = state.activeBookId === 'lxx_gen' &&
+    state.otTextEdition !== 'HEBREW' &&
+    state.activeChapterKey === '1' &&
+    ['1', '2', '3', '4', '5'].includes(state.activeVerseKey);
+
+  const verbs = words.filter((w) => buildPedagogicalGuide(w).posCategory === 'VERB');
+  const nounsCount = words.filter((w) => buildPedagogicalGuide(w).posCategory === 'NOUN').length;
+  const connCount = words.filter((w) => buildPedagogicalGuide(w).posCategory === 'CONN').length;
+  const syntaxReport = state.activeVerseSyntaxReport;
+
+  return `
+    <article class="scholar-card">
+      <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap">
+        <div>
+          <div style="display:flex;align-items:baseline;gap:6px;flex-wrap:wrap">
+            <strong style="font-size:17px">${esc(verseDisplayRef)}</strong>
+            <span class="greek-font muted" style="font-size:13px">${esc(activeBook.nameGreek)} · ${esc(activeBook.source)}</span>
+          </div>
+          ${currentVerseRaw.sp && currentVerseRaw.gr && currentVerseRaw.sp !== currentVerseRaw.gr ? `
+            <div class="text-primary" style="font-size:11px">TVTMS: Biblia ES ${esc(currentVerseRaw.sp)} ↔ LXX ${esc(currentVerseRaw.gr)}</div>
+          ` : ''}
+        </div>
+        <button type="button" class="btn-text" id="btnAddVerseNote">+ Nota</button>
+      </div>
+
+      ${isBatch1Eligible ? `
+        <div class="info-banner">
+          <span>Génesis 1:1–5 tiene aparato filológico completo en «Tanda 1».</span>
+          <button type="button" class="btn-text" id="btnSwitchBatch1" style="padding:2px 6px">Ver Tanda 1</button>
+        </div>
+      ` : ''}
+
+      <div class="word-flow ${isHeb ? 'rtl' : ''}">
+        ${words.map((w) => renderWordTile(w, state.selectedWord?.id === w.id)).join('')}
+      </div>
+
+      ${state.showBeginnerTags && words.length ? `
+        <div class="subtle-box">
+          <div class="text-secondary" style="font-size:12px;font-weight:700">Mapa rápido del versículo (para principiantes)</div>
+          <div style="font-size:12px;color:var(--text-secondary)">
+            • ${verbs.length} verbo(s) · ${nounsCount} sustantivos/artículos · ${connCount} conectores/partículas.
+            ${verbs.length ? `<br>• Verbos clave: ${verbs.slice(0, 4).map((v) => `«${esc(v.greekForm)}» (${esc(v.glossEs)})`).join(', ')}` : ''}
+          </div>
+        </div>
+      ` : ''}
+
+      ${syntaxReport ? `
+        <div class="accordion-section">
+          <div style="display:flex;align-items:center;justify-content:space-between;gap:8px">
+            <button type="button" class="accordion-trigger" id="btnToggleVerseSyntax" style="flex:1">
+              <div>
+                <div class="accordion-title">Analizador de estructura y sintaxis del versículo</div>
+                <div class="accordion-subtitle">${esc(syntaxReport.clauseSummary)}</div>
+              </div>
+              <span>${state.showVerseSyntaxHelper ? ICONS.expandLess : ICONS.expandMore}</span>
+            </button>
+            ${!isHeb ? `
+              <button type="button" class="toggle-chip" id="btnOpenSyntaxCourse" style="flex-shrink:0">
+                ${ICONS.school}<span>Curso (Mód. 5)</span>
+              </button>
+            ` : ''}
+          </div>
+
+          ${state.showVerseSyntaxHelper ? `
+            <div class="accordion-body">
+              ${(syntaxReport.items || []).map((item) => `
+                <div class="scholar-card compact" style="background:${item.isConfirmedSource ? 'var(--secondary-container)' : 'var(--surface-variant)'}">
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+                    <strong style="font-size:13px">${esc(item.title)}</strong>
+                    <span class="mono-font" style="font-size:10px;color:${item.isConfirmedSource ? 'var(--secondary)' : 'var(--tertiary)'}">
+                      ${item.isConfirmedSource ? 'Dato verificado' : 'Inferencia contextual'}
+                    </span>
+                  </div>
+                  ${item.greekSnippet ? `<div class="${isHeb ? 'hebrew-font' : 'greek-font'} text-primary" style="font-size:15px;font-weight:700">${esc(item.greekSnippet)}</div>` : ''}
+                  <div style="font-size:12px;line-height:18px">${esc(item.description)}</div>
+                  <div class="flow-row">
+                    ${item.ruleId ? `<button type="button" class="pill-btn" data-open-rule="${esc(item.ruleId)}">Ver regla gramatical</button>` : ''}
+                    ${(item.parallelRefs || []).map((p) => `
+                      <button type="button" class="pill-btn" data-jump-parallel="${esc(p.bookId)}|${esc(p.chapterKey)}|${esc(p.verseKey)}">${esc(p.label)}</button>
+                    `).join('')}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+        </div>
+      ` : ''}
+    </article>
+  `;
+}
+
+export function renderInterlinearScreen(container) {
+  const filteredCatalog = getFilteredCatalog();
+  const activeBookMeta = getBookMeta(state.activeBookId);
+  const activeBook = state.activeBook;
+  const chapters = activeBook?.chapters || [];
+  const safeChIdx = Math.max(0, chapters.findIndex((c) => c.c === state.activeChapterKey));
+  const currentChapterObj = chapters[safeChIdx] || null;
+  const versesInChapter = currentChapterObj?.vs || [];
+  const safeVsIdx = Math.max(0, versesInChapter.findIndex((v) => v.v === state.activeVerseKey));
+  const currentVerseRaw = versesInChapter[safeVsIdx] || null;
+  const isAtFirstVerse = safeChIdx === 0 && safeVsIdx === 0;
+  const isAtLastVerse = safeChIdx === chapters.length - 1 && safeVsIdx === versesInChapter.length - 1;
+
+  const isOtContext = activeBookMeta?.testament === 'LXX' || state.interlinearMode === 'BATCH1';
+  const isNtContext = activeBookMeta?.testament === 'NT';
+
+  const ntModeLabels = [
+    ['NA28', 'Crítico (NA28)'],
+    ['TR', 'Textus Receptus (TR)'],
+    ['TAGNT', 'Combinado (TAGNT)'],
+    ['HGIB', 'Interlineal Español (hgib)']
+  ];
+
+  container.innerHTML = `
+    <div style="display:flex;flex-direction:column;gap:8px;padding-bottom:24px">
+      <!-- Toolbar Card -->
+      <section class="scholar-card compact">
+        <!-- Row 1: Book / Chapter / Verse Selectors + Prev/Next -->
+        <div class="flow-row">
+          <button type="button" class="selector-btn" id="btnPickBook">
+            <span>${esc(activeBookMeta?.nameEs || state.activeBookId)}</span>
+            ${ICONS.dropdown}
+          </button>
+
+          ${state.interlinearMode === 'CORPUS' && currentChapterObj ? `
+            <button type="button" class="selector-btn" id="btnPickChapter">
+              <span>${currentChapterObj.c === 'Prolog' ? 'Pról.' : `Cap. ${esc(currentChapterObj.c)}`}</span>
+              ${ICONS.dropdown}
+            </button>
+          ` : ''}
+
+          ${state.interlinearMode === 'CORPUS' && currentVerseRaw ? `
+            <button type="button" class="selector-btn" id="btnPickVerse">
+              <span>v. ${esc(currentVerseRaw.v)}</span>
+              ${ICONS.dropdown}
+            </button>
+            <button type="button" class="nav-arrow-btn" id="btnPrevVerse" ${isAtFirstVerse ? 'disabled' : ''} aria-label="Versículo anterior">${ICONS.prev}</button>
+            <button type="button" class="nav-arrow-btn" id="btnNextVerse" ${isAtLastVerse ? 'disabled' : ''} aria-label="Versículo siguiente">${ICONS.next}</button>
+          ` : ''}
+
+          ${state.interlinearMode === 'BATCH1' ? `
+            <button type="button" class="selector-btn" id="btnExitBatch1">
+              <span>Tanda 1: Gn 1:1–5</span>
+            </button>
+          ` : ''}
+        </div>
+
+        <!-- Row 2: Display toggles + Grammar + Options -->
+        <div class="flow-row">
+          <button type="button" class="toggle-chip ${state.showTranslit ? 'active' : ''}" id="tglTranslit">Translit.</button>
+          <button type="button" class="toggle-chip ${state.showGloss ? 'active' : ''}" id="tglGloss">Glosa</button>
+          <button type="button" class="toggle-chip ${state.showMorph ? 'active' : ''}" id="tglMorph">Morf.</button>
+          <button type="button" class="toggle-chip secondary-accent ${state.showBeginnerTags ? 'active' : ''}" id="tglBeginner">Guía</button>
+          <button type="button" class="toggle-chip" id="btnOpenGrammar">
+            <span style="color:var(--primary);display:inline-flex">${ICONS.school}</span>
+            <span>Gramática</span>
+          </button>
+          <button type="button" class="toggle-chip ${state.showOptionsPanel ? 'active' : ''}" id="tglOptions">
+            ${state.showOptionsPanel ? 'Opciones ▲' : 'Opciones ▾'}
+          </button>
+        </div>
+
+        <!-- Quick OT Edition Switcher -->
+        ${isOtContext ? `
+          <div class="edition-switcher-row">
+            <button type="button" class="edition-btn ${state.otTextEdition === 'LXX' ? 'active' : ''}" data-ot-ed="LXX">
+              AT: Septuaginta LXX
+            </button>
+            <button type="button" class="edition-btn ${state.otTextEdition === 'HEBREW' ? 'active' : ''}" data-ot-ed="HEBREW">
+              AT: Hebreo (Interlineal)
+            </button>
+          </div>
+        ` : ''}
+
+        <!-- Quick NT Edition Switcher (visible when Options is closed) -->
+        ${isNtContext && !state.showOptionsPanel ? `
+          <div class="edition-switcher-row">
+            <button type="button" class="edition-btn ${state.ntTextFilterMode === 'HGIB' ? 'active' : ''}" data-nt-quick="HGIB">
+              NT: Interlineal ES (HGIB)
+            </button>
+            <button type="button" class="edition-btn ${state.ntTextFilterMode === 'NA28' ? 'active' : ''}" data-nt-quick="NA28">
+              NT: Crítico NA28
+            </button>
+          </div>
+        ` : ''}
+
+        <!-- Collapsible Options Panel -->
+        ${state.showOptionsPanel ? `
+          <div class="options-box">
+            <div class="flow-row">
+              <span class="muted" style="font-size:12px;font-weight:600">Modo:</span>
+              <button type="button" class="control-chip ${state.interlinearMode === 'BATCH1' ? 'active-dark' : ''}" data-set-mode="BATCH1">Tanda 1 (Gn 1:1–5)</button>
+              <button type="button" class="control-chip ${state.interlinearMode === 'CORPUS' ? 'active-dark' : ''}" data-set-mode="CORPUS">Corpus (${formatIntEs(state.catalog.length || 66)} libros)</button>
+            </div>
+            <div class="flow-row">
+              <span class="muted" style="font-size:12px;font-weight:600">Texto:</span>
+              <button type="button" class="control-chip ${state.testamentFilter === 'ALL' ? 'active-primary' : ''}" data-test-filter="ALL">Todo</button>
+              <button type="button" class="control-chip ${state.testamentFilter === 'LXX' ? 'active-primary' : ''}" data-test-filter="LXX">AT Septuaginta (39)</button>
+              <button type="button" class="control-chip ${state.testamentFilter === 'NT' ? 'active-primary' : ''}" data-test-filter="NT">NT Griego (27)</button>
+            </div>
+            ${isNtContext ? `
+              <div class="flow-row">
+                <span class="muted" style="font-size:12px;font-weight:600">NT:</span>
+                ${ntModeLabels.map(([code, lbl]) => `
+                  <button type="button" class="control-chip ${state.ntTextFilterMode === code ? 'active-primary' : ''}" data-nt-mode="${code}">${esc(lbl)}</button>
+                `).join('')}
+              </div>
+              <div class="muted" style="font-size:11px">
+                ${state.ntTextFilterMode === 'HGIB'
+                  ? 'Interlineal español completo palabra por palabra (fuente hgib).'
+                  : 'Leyenda TAGNT: * solo NA28 · + solo Textus Receptus · † variantes bizantinas / WH.'}
+              </div>
+            ` : ''}
+          </div>
+        ` : ''}
+      </section>
+
+      <!-- Reading Content -->
+      ${state.interlinearMode === 'BATCH1'
+        ? renderBatch1Verses()
+        : renderCorpusVerse(activeBook, currentChapterObj, currentVerseRaw)}
+    </div>
+  `;
+
+  // Bind Toolbar events
+  container.querySelector('#btnPickBook')?.addEventListener('click', () => {
+    openBookPickerDialog({
+      books: filteredCatalog,
+      selectedBookId: state.activeBookId,
+      onSelect: (bookId, chKey) => {
+        state.interlinearMode = 'CORPUS';
+        loadBookById(bookId, { chapterKey: chKey, verseKey: '1' });
+      }
+    });
+  });
+
+  container.querySelector('#btnPickChapter')?.addEventListener('click', () => {
+    openNumberPickerDialog({
+      title: `${activeBook?.nameEs || ''} · Capítulos`,
+      items: chapters.map((c) => c.c),
+      selectedItem: currentChapterObj?.c,
+      labelFormatter: (c) => (c === 'Prolog' ? 'Pról.' : c),
+      onSelect: (ch) => navigateInBook(ch, '1')
+    });
+  });
+
+  container.querySelector('#btnPickVerse')?.addEventListener('click', () => {
+    openNumberPickerDialog({
+      title: `${activeBook?.nameEs || ''} ${currentChapterObj?.c || ''} · Versículos`,
+      items: versesInChapter.map((v) => v.v),
+      selectedItem: currentVerseRaw?.v,
+      onSelect: (v) => navigateInBook(currentChapterObj.c, v)
+    });
+  });
+
+  container.querySelector('#btnPrevVerse')?.addEventListener('click', () => {
+    if (safeVsIdx > 0) {
+      navigateInBook(currentChapterObj.c, versesInChapter[safeVsIdx - 1].v);
+    } else if (safeChIdx > 0) {
+      const prevCh = chapters[safeChIdx - 1];
+      const lastV = prevCh.vs?.[prevCh.vs.length - 1];
+      if (lastV) navigateInBook(prevCh.c, lastV.v);
+    }
+  });
+
+  container.querySelector('#btnNextVerse')?.addEventListener('click', () => {
+    if (safeVsIdx < versesInChapter.length - 1) {
+      navigateInBook(currentChapterObj.c, versesInChapter[safeVsIdx + 1].v);
+    } else if (safeChIdx < chapters.length - 1) {
+      const nextCh = chapters[safeChIdx + 1];
+      const firstV = nextCh.vs?.[0];
+      if (firstV) navigateInBook(nextCh.c, firstV.v);
+    }
+  });
+
+  container.querySelector('#btnExitBatch1')?.addEventListener('click', () => setInterlinearMode('CORPUS'));
+  container.querySelector('#tglTranslit')?.addEventListener('click', () => setState({ showTranslit: !state.showTranslit }));
+  container.querySelector('#tglGloss')?.addEventListener('click', () => setState({ showGloss: !state.showGloss }));
+  container.querySelector('#tglMorph')?.addEventListener('click', () => setState({ showMorph: !state.showMorph }));
+  container.querySelector('#tglBeginner')?.addEventListener('click', () => setState({ showBeginnerTags: !state.showBeginnerTags }));
+  container.querySelector('#tglOptions')?.addEventListener('click', () => setState({ showOptionsPanel: !state.showOptionsPanel }));
+  container.querySelector('#btnOpenGrammar')?.addEventListener('click', () => openGrammarLibrary(0));
+
+  container.querySelectorAll('[data-ot-ed]').forEach((btn) => {
+    btn.addEventListener('click', () => setOtEdition(btn.getAttribute('data-ot-ed')));
+  });
+  container.querySelectorAll('[data-nt-quick]').forEach((btn) => {
+    btn.addEventListener('click', () => setNtFilterMode(btn.getAttribute('data-nt-quick')));
+  });
+  container.querySelectorAll('[data-nt-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => setNtFilterMode(btn.getAttribute('data-nt-mode')));
+  });
+  container.querySelectorAll('[data-set-mode]').forEach((btn) => {
+    btn.addEventListener('click', () => setInterlinearMode(btn.getAttribute('data-set-mode')));
+  });
+  container.querySelectorAll('[data-test-filter]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const next = btn.getAttribute('data-test-filter');
+      state.testamentFilter = next;
+      const list = getFilteredCatalog();
+      if (list.length && !list.some((b) => b.id === state.activeBookId)) {
+        state.interlinearMode = 'CORPUS';
+        loadBookById(list[0].id);
+      } else {
+        setState({});
+      }
+    });
+  });
+
+  // Word clicks
+  container.querySelectorAll('[data-word-id]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const wId = btn.getAttribute('data-word-id');
+      if (state.interlinearMode === 'BATCH1') {
+        for (const v of state.batch1?.verses || []) {
+          const hit = (v.words || []).find((w) => w.id === wId);
+          if (hit) {
+            selectWord(hit, v.refDisplay, v.words, true);
+            return;
+          }
+        }
+      } else {
+        const hit = (state.activeCorpusWords || []).find((w) => w.id === wId);
+        if (hit) {
+          selectWord(hit, computeActiveVerseDisplayRef(), state.activeCorpusWords, true);
+        }
+      }
+    });
+  });
+
+  // Batch1 expandable notes
+  container.querySelectorAll('[data-toggle-batch-note]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const vg = Number(btn.getAttribute('data-toggle-batch-note'));
+      state.expandedBatchNotes = {
+        ...state.expandedBatchNotes,
+        [vg]: !state.expandedBatchNotes[vg]
+      };
+      setState({});
+    });
+  });
+
+  // Switch to Batch1 banner button
+  container.querySelector('#btnSwitchBatch1')?.addEventListener('click', () => setInterlinearMode('BATCH1'));
+
+  // Add verse note
+  container.querySelector('#btnAddVerseNote')?.addEventListener('click', () => {
+    const ref = computeActiveVerseDisplayRef();
+    openNoteEditorDialog({
+      catalog: state.catalog,
+      initialNote: { bookId: state.activeBookId, verseRef: ref },
+      onSave: (payload) => {
+        addStudyNote(payload);
+        showToast('Nota de estudio guardada');
+      }
+    });
+  });
+
+  // Verse syntax helper
+  container.querySelector('#btnToggleVerseSyntax')?.addEventListener('click', () => {
+    setState({ showVerseSyntaxHelper: !state.showVerseSyntaxHelper });
+  });
+  container.querySelector('#btnOpenSyntaxCourse')?.addEventListener('click', () => openGrammarCourseModule(5));
+  container.querySelectorAll('[data-open-rule]').forEach((btn) => {
+    btn.addEventListener('click', () => openGrammarRule(btn.getAttribute('data-open-rule')));
+  });
+  container.querySelectorAll('[data-jump-parallel]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const [bId, ch, vs] = btn.getAttribute('data-jump-parallel').split('|');
+      jumpToBookVerse(bId, ch, vs);
+    });
+  });
+}
