@@ -408,6 +408,13 @@ export async function fetchParallelVerseVersions(bookId, chapterKey, verseKey, s
     };
   });
 
+  const priorityRank = { TNM1987: 0, TNM2019: 1 };
+  versions.sort((a, b) => {
+    const ra = priorityRank[a.id] ?? 99;
+    const rb = priorityRank[b.id] ?? 99;
+    return ra - rb;
+  });
+
   return {
     bookId: cleanBook,
     chapter: cleanCh,

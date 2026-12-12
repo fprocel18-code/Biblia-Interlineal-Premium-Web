@@ -1,4 +1,4 @@
-const CACHE = 'bip-web-v6';
+const CACHE = 'bip-web-v7';
 
 const CORE_ASSETS = [
   './assets/logo.jpg',
