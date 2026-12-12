@@ -1,11 +1,14 @@
 
-name: Generar APK Android
+name: Generar APK Android compatible
 
 on:
   workflow_dispatch:
   push:
     branches:
       - main
+
+permissions:
+  contents: read
 
 jobs:
   build:
@@ -20,44 +23,45 @@ jobs:
         with:
           node-version: 24
 
-      - name: Configurar Java
+      - name: Configurar Java 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: 21
 
-      - name: Instalar dependencias de Capacitor
+      - name: Instalar Capacitor
         run: |
           npm install --no-save --package-lock=false @capacitor/core@latest @capacitor/cli@latest @capacitor/android@latest
 
-      - name: Preparar archivos web
+      - name: Comprobar archivos web
+        run: |
+          npm run build
+
+          test -f index.html
+          test -d css
+          test -d js
+          test -d data
+          test -d assets
+
+      - name: Preparar aplicación web
         run: |
           mkdir -p www
 
-          if [ -f index.html ]; then
-            cp index.html www/
-          else
-            echo "ERROR: No se encontró index.html en la raíz"
-            exit 1
+          cp index.html www/
+          cp -a css js data assets www/
+
+          cp manifest.webmanifest www/
+          cp sw.js www/
+
+          if [ -f metadata.json ]; then
+            cp metadata.json www/
           fi
 
-          for folder in css js data assets images fonts; do
-            if [ -d "$folder" ]; then
-              cp -r "$folder" www/
-            fi
-          done
-
-          for file in manifest.webmanifest manifest.json sw.js service-worker.js; do
-            if [ -f "$file" ]; then
-              cp "$file" www/
-            fi
-          done
-
-      - name: Crear configuración de Capacitor
+      - name: Crear configuración Android
         run: |
           cat > capacitor.config.json <<'EOF'
           {
-            "appId": "com.fprocel18.biblia",
+            "appId": "com.fprocel18.biblia.interlineal",
             "appName": "Biblia Interlineal Premium",
             "webDir": "www",
             "bundledWebRuntime": false
@@ -67,20 +71,36 @@ jobs:
       - name: Crear proyecto Android
         run: npx cap add android
 
-      - name: Sincronizar proyecto Android
+      - name: Sincronizar aplicación
         run: npx cap sync android
-
-      - name: Dar permisos a Gradle
-        run: chmod +x android/gradlew
 
       - name: Compilar APK
         run: |
+          chmod +x android/gradlew
           cd android
           ./gradlew assembleDebug --no-daemon
+
+      - name: Verificar APK y firma
+        run: |
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+
+          test -s "$APK"
+
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
+
+          if [ -z "$APKSIGNER" ]; then
+            echo "No se encontró apksigner"
+            exit 1
+          fi
+
+          "$APKSIGNER" verify --verbose "$APK"
+
+          echo "APK generado y firma verificada correctamente."
 
       - name: Guardar APK
         uses: actions/upload-artifact@v4
         with:
-          name: Biblia-Interlineal-Premium-APK
+          name: Biblia-Interlineal-Premium-Android
           path: android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
+          retention-days: 7
