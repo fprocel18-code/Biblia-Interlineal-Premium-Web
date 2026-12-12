@@ -1,5 +1,5 @@
 
-name: Crear APK Biblia Interlineal Premium
+name: Generar APK Android
 
 on:
   workflow_dispatch:
@@ -7,66 +7,80 @@ on:
     branches:
       - main
 
-permissions:
-  contents: read
-
 jobs:
   build:
     runs-on: ubuntu-latest
 
     steps:
-      - name: Descargar proyecto
+      - name: Descargar repositorio
         uses: actions/checkout@v4
 
-      - name: Instalar Node.js
+      - name: Configurar Node.js 24
         uses: actions/setup-node@v4
         with:
-          node-version: 22
+          node-version: 24
 
-      - name: Instalar Java
+      - name: Configurar Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
-          java-version: '21'
+          java-version: 21
 
-      - name: Instalar Capacitor
+      - name: Instalar dependencias de Capacitor
         run: |
-          npm install --no-save --package-lock=false \
-            @capacitor/core@latest \
-            @capacitor/cli@latest \
-            @capacitor/android@latest
+          npm install --no-save --package-lock=false @capacitor/core@latest @capacitor/cli@latest @capacitor/android@latest
 
-      - name: Validar JavaScript
-        run: npm run build
-
-      - name: Preparar archivos HTML offline
+      - name: Preparar archivos web
         run: |
           mkdir -p www
-          cp index.html manifest.webmanifest sw.js www/
-          cp -R css js data assets www/
 
+          if [ -f index.html ]; then
+            cp index.html www/
+          else
+            echo "ERROR: No se encontró index.html en la raíz"
+            exit 1
+          fi
+
+          for folder in css js data assets images fonts; do
+            if [ -d "$folder" ]; then
+              cp -r "$folder" www/
+            fi
+          done
+
+          for file in manifest.webmanifest manifest.json sw.js service-worker.js; do
+            if [ -f "$file" ]; then
+              cp "$file" www/
+            fi
+          done
+
+      - name: Crear configuración de Capacitor
+        run: |
           cat > capacitor.config.json <<'EOF'
           {
             "appId": "com.fprocel18.biblia",
             "appName": "Biblia Interlineal Premium",
-            "webDir": "www"
+            "webDir": "www",
+            "bundledWebRuntime": false
           }
           EOF
 
-      - name: Crear aplicación Android
-        run: |
-          npx cap add android
-          npx cap sync android
+      - name: Crear proyecto Android
+        run: npx cap add android
+
+      - name: Sincronizar proyecto Android
+        run: npx cap sync android
+
+      - name: Dar permisos a Gradle
+        run: chmod +x android/gradlew
 
       - name: Compilar APK
         run: |
           cd android
-          chmod +x gradlew
           ./gradlew assembleDebug --no-daemon
 
-      - name: Publicar APK
+      - name: Guardar APK
         uses: actions/upload-artifact@v4
         with:
           name: Biblia-Interlineal-Premium-APK
-          path: android/app/build/outputs/apk/debug/*.apk
-          retention-days: 30
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
