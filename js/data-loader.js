@@ -329,34 +329,40 @@ export async function loadWordConcordance(word, catalog) {
   };
 }
 
-export async function fetchParallelVerseVersions(bookId, chapterKey, verseKey, spRef = '') {
-  const cleanBook = String(bookId || '').trim();
-  const cleanCh = String(chapterKey || '').trim();
-  const cleanVs = String(verseKey || '').trim();
-  const cleanSp = String(spRef || '').trim();
-  if (!cleanBook || !cleanCh || !cleanVs) return null;
+function resolveVerseCandidates(chapter, verse, sp) {
+  const candidates = [];
+  const addCandidate = (c, v) => {
+    if (!c || !v) return;
+    candidates.push([c, v]);
+    const numMatch = /^(\d+)[a-z]+$/i.exec(String(v).trim());
+    if (numMatch) {
+      candidates.push([c, numMatch[1]]);
+    }
+  };
 
-  const cacheKey = `${cleanBook}|${cleanCh}|${cleanVs}|${cleanSp}`;
-  const cached = lruGet(parallelVerseCache, cacheKey);
+  if (sp) {
+    const spMatch = /^(\d+):(.+)$/.exec(String(sp).trim());
+    if (spMatch) {
+      addCandidate(spMatch[1], spMatch[2]);
+    }
+  }
+  addCandidate(String(chapter || '').trim(), String(verse || '').trim());
+  return candidates;
+}
+
+export async function loadParallelBook(bookId) {
+  const cleanBook = String(bookId || '').trim();
+  if (!cleanBook) return null;
+
+  const cached = lruGet(parallelVerseCache, cleanBook);
   if (cached) return cached;
 
-  const flightKey = `parallel:${cacheKey}`;
+  const flightKey = `parallelBook:${cleanBook}`;
   if (inFlight.has(flightKey)) return inFlight.get(flightKey);
 
-  const params = new URLSearchParams({
-    bookId: cleanBook,
-    chapter: cleanCh,
-    verse: cleanVs
-  });
-  if (cleanSp) params.set('sp', cleanSp);
-
-  const promise = fetch(`/api/parallel-verses?${params.toString()}`)
-    .then(async (res) => {
-      if (!res.ok) {
-        throw new Error(`HTTP ${res.status}`);
-      }
-      const data = await res.json();
-      lruSet(parallelVerseCache, cacheKey, data, 60);
+  const promise = fetchJsonOrGz(`parallel_books/${cleanBook}.json.gz`)
+    .then((data) => {
+      lruSet(parallelVerseCache, cleanBook, data, 6);
       inFlight.delete(flightKey);
       return data;
     })
@@ -367,4 +373,45 @@ export async function fetchParallelVerseVersions(bookId, chapterKey, verseKey, s
 
   inFlight.set(flightKey, promise);
   return promise;
+}
+
+export async function fetchParallelVerseVersions(bookId, chapterKey, verseKey, spRef = '') {
+  const cleanBook = String(bookId || '').trim();
+  const cleanCh = String(chapterKey || '').trim();
+  const cleanVs = String(verseKey || '').trim();
+  const cleanSp = String(spRef || '').trim();
+  if (!cleanBook || !cleanCh || !cleanVs) return null;
+
+  const bookData = await loadParallelBook(cleanBook);
+  if (!bookData) return null;
+
+  const candidates = resolveVerseCandidates(cleanCh, cleanVs, cleanSp);
+  let row = null;
+  for (const [c, v] of candidates) {
+    const hit = bookData.chapters?.[c]?.[v];
+    if (hit) {
+      row = hit;
+      break;
+    }
+  }
+
+  const versions = (bookData.versions || []).map((ver, idx) => {
+    const cell = row ? row[idx] : null;
+    const text = Array.isArray(cell) ? cell[0] : (cell || null);
+    const span = Array.isArray(cell) ? cell[1] : null;
+    return {
+      id: ver.id,
+      abbr: ver.abbr,
+      title: ver.title,
+      text,
+      span
+    };
+  });
+
+  return {
+    bookId: cleanBook,
+    chapter: cleanCh,
+    verse: cleanVs,
+    versions
+  };
 }
