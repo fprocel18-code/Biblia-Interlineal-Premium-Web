@@ -1246,3 +1246,90 @@ button, input, textarea, select {
   0% { transform: translateX(-100%); }
   100% { transform: translateX(260%); }
 }
+
+/* Parallel Bible Versions Accordion */
+.parallel-count-pill {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+}
+
+.parallel-subtitle-clamp {
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.parallel-versions-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 8px;
+}
+
+@media (min-width: 680px) {
+  .parallel-versions-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+.parallel-version-card {
+  background: var(--surface-variant);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 9px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.parallel-version-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  min-width: 0;
+}
+
+.parallel-version-abbr {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  flex-shrink: 0;
+}
+
+.parallel-version-title {
+  font-size: 11px;
+  color: var(--text-secondary);
+  flex: 1;
+  min-width: 0;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.parallel-version-span {
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 600;
+  color: var(--tertiary);
+  flex-shrink: 0;
+}
+
+.parallel-version-text {
+  font-size: 14px;
+  line-height: 21px;
+  color: var(--text-primary);
+}
+
+.parallel-version-empty {
+  font-size: 12px;
+  font-style: italic;
+  color: var(--text-muted);
+}

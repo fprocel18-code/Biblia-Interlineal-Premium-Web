@@ -14,7 +14,9 @@ import {
   computeActiveVerseDisplayRef,
   openGrammarLibrary,
   openGrammarRule,
-  addStudyNote
+  addStudyNote,
+  loadParallelVersionsForActiveVerse,
+  loadBatch1ParallelForVerse
 } from './store.js';
 import { buildPedagogicalGuide } from './ccat-parser.js';
 import { analyzeVerseSyntax } from './syntax-analyzer.js';
@@ -135,6 +137,77 @@ function renderConstructionBreakdown(syntaxReport, words, isHeb) {
   `;
 }
 
+function renderParallelVersionsAccordion({
+  isOpen,
+  parallelState,
+  refLabel,
+  triggerAttr,
+  retryAttr
+}) {
+  const versions = parallelState?.versions || [];
+  const loading = Boolean(parallelState?.loading);
+  const error = parallelState?.error || null;
+  const availableVersions = versions.filter((v) => v.text);
+  const preview = availableVersions[0];
+
+  let subtitle = `Comparación paralela de ${refLabel}`;
+  if (loading) {
+    subtitle = 'Cargando traducciones disponibles…';
+  } else if (error) {
+    subtitle = 'No se pudieron cargar las traducciones.';
+  } else if (!isOpen && preview) {
+    subtitle = `${preview.abbr}: «${preview.text}»`;
+  } else if (versions.length) {
+    subtitle = `${availableVersions.length} de ${versions.length} traducciones disponibles para ${refLabel}`;
+  }
+
+  return `
+    <div class="accordion-section parallel-accordion-section">
+      <button type="button" class="accordion-trigger" ${triggerAttr}>
+        <div style="min-width:0;flex:1">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <span class="accordion-title">Versiones bíblicas en paralelo</span>
+            ${versions.length ? `<span class="parallel-count-pill">${availableVersions.length} versiones</span>` : ''}
+          </div>
+          <div class="accordion-subtitle parallel-subtitle-clamp">${esc(subtitle)}</div>
+        </div>
+        <span>${isOpen ? ICONS.expandLess : ICONS.expandMore}</span>
+      </button>
+
+      ${isOpen ? `
+        <div class="accordion-body">
+          ${loading ? `
+            <div class="progress-bar"><div></div></div>
+            <div class="muted" style="font-size:12px">Consultando traducciones paralelas para ${esc(refLabel)}…</div>
+          ` : error ? `
+            <div class="error-banner" style="margin-top:0;display:flex;align-items:center;justify-content:space-between;gap:8px">
+              <span>${esc(error)}</span>
+              <button type="button" class="pill-btn" ${retryAttr}>Reintentar</button>
+            </div>
+          ` : versions.length ? `
+            <div class="parallel-versions-grid">
+              ${versions.map((ver) => `
+                <div class="parallel-version-card">
+                  <div class="parallel-version-head">
+                    <span class="parallel-version-abbr">${esc(ver.abbr)}</span>
+                    <span class="parallel-version-title" title="${esc(ver.title)}">${esc(ver.title)}</span>
+                    ${ver.span ? `<span class="parallel-version-span">vv. ${esc(ver.span)}</span>` : ''}
+                  </div>
+                  ${ver.text
+                    ? `<div class="parallel-version-text">${esc(ver.text)}</div>`
+                    : `<div class="parallel-version-empty">Versículo no incluido en esta edición.</div>`}
+                </div>
+              `).join('')}
+            </div>
+          ` : `
+            <div class="muted" style="font-size:12px">No hay traducciones paralelas disponibles para esta referencia.</div>
+          `}
+        </div>
+      ` : ''}
+    </div>
+  `;
+}
+
 function renderBatch1Verses() {
   const verses = state.batch1?.verses || [];
   if (!verses.length) {
@@ -142,6 +215,8 @@ function renderBatch1Verses() {
   }
   return verses.map((v) => {
     const notesOpen = Boolean(state.expandedBatchNotes[v.verseGreek]);
+    const parallelOpen = Boolean(state.expandedBatchParallel[v.verseGreek]);
+    const parallelState = state.batchParallelStates[String(v.verseGreek)] || null;
     const hasHebrew = (v.hebrewComparison?.hebrewSegment || '').length > 0;
     const batchSyntax = analyzeVerseSyntax(v.words || []);
     return `
@@ -163,6 +238,14 @@ function renderBatch1Verses() {
           <div class="muted" style="font-size:12px;font-weight:600">Traducción continua literal (desde el griego)</div>
           <div style="font-size:16px;line-height:23px">${esc(v.continuousTranslationEs)}</div>
         </div>
+
+        ${renderParallelVersionsAccordion({
+          isOpen: parallelOpen,
+          parallelState,
+          refLabel: v.refDisplay || `Génesis 1:${v.verseGreek}`,
+          triggerAttr: `data-toggle-batch-parallel="${v.verseGreek}"`,
+          retryAttr: `data-retry-batch-parallel="${v.verseGreek}"`
+        })}
 
         <div class="accordion-section">
           <button type="button" class="accordion-trigger" data-toggle-batch-note="${v.verseGreek}">
@@ -267,6 +350,14 @@ function renderCorpusVerse(activeBook, currentChapterObj, currentVerseRaw) {
           </div>
         </div>
       ` : ''}
+
+      ${renderParallelVersionsAccordion({
+        isOpen: state.showParallelVersions,
+        parallelState: state.parallelVerseState,
+        refLabel: verseDisplayRef,
+        triggerAttr: 'id="btnToggleParallelVersions"',
+        retryAttr: 'id="btnRetryParallelVersions"'
+      })}
 
       ${syntaxReport ? `
         <div class="accordion-section">
@@ -523,6 +614,41 @@ export function renderInterlinearScreen(container) {
         }
       }
     });
+  });
+
+  // Batch1 expandable parallel versions
+  container.querySelectorAll('[data-toggle-batch-parallel]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const vg = Number(btn.getAttribute('data-toggle-batch-parallel'));
+      const nextOpen = !state.expandedBatchParallel[vg];
+      state.expandedBatchParallel = {
+        ...state.expandedBatchParallel,
+        [vg]: nextOpen
+      };
+      if (nextOpen) {
+        loadBatch1ParallelForVerse(vg);
+      }
+      setState({});
+    });
+  });
+
+  container.querySelectorAll('[data-retry-batch-parallel]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const vg = Number(btn.getAttribute('data-retry-batch-parallel'));
+      const copy = { ...state.batchParallelStates };
+      delete copy[String(vg)];
+      state.batchParallelStates = copy;
+      loadBatch1ParallelForVerse(vg);
+    });
+  });
+
+  container.querySelector('#btnToggleParallelVersions')?.addEventListener('click', () => {
+    const next = !state.showParallelVersions;
+    setState({ showParallelVersions: next });
+  });
+
+  container.querySelector('#btnRetryParallelVersions')?.addEventListener('click', () => {
+    loadParallelVersionsForActiveVerse();
   });
 
   // Batch1 expandable notes

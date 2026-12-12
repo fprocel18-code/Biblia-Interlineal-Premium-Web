@@ -14,6 +14,7 @@ const bookOccCache = new Map();
 const maculaCache = new Map();
 const tflsjCache = new Map();
 const concCache = new Map();
+const parallelVerseCache = new Map();
 
 function lruGet(map, key) {
   if (!map.has(key)) return undefined;
@@ -326,4 +327,44 @@ export async function loadWordConcordance(word, catalog) {
     bookCounts,
     references: refs
   };
+}
+
+export async function fetchParallelVerseVersions(bookId, chapterKey, verseKey, spRef = '') {
+  const cleanBook = String(bookId || '').trim();
+  const cleanCh = String(chapterKey || '').trim();
+  const cleanVs = String(verseKey || '').trim();
+  const cleanSp = String(spRef || '').trim();
+  if (!cleanBook || !cleanCh || !cleanVs) return null;
+
+  const cacheKey = `${cleanBook}|${cleanCh}|${cleanVs}|${cleanSp}`;
+  const cached = lruGet(parallelVerseCache, cacheKey);
+  if (cached) return cached;
+
+  const flightKey = `parallel:${cacheKey}`;
+  if (inFlight.has(flightKey)) return inFlight.get(flightKey);
+
+  const params = new URLSearchParams({
+    bookId: cleanBook,
+    chapter: cleanCh,
+    verse: cleanVs
+  });
+  if (cleanSp) params.set('sp', cleanSp);
+
+  const promise = fetch(`/api/parallel-verses?${params.toString()}`)
+    .then(async (res) => {
+      if (!res.ok) {
+        throw new Error(`HTTP ${res.status}`);
+      }
+      const data = await res.json();
+      lruSet(parallelVerseCache, cacheKey, data, 60);
+      inFlight.delete(flightKey);
+      return data;
+    })
+    .catch((err) => {
+      inFlight.delete(flightKey);
+      throw err;
+    });
+
+  inFlight.set(flightKey, promise);
+  return promise;
 }

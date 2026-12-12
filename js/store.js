@@ -11,7 +11,8 @@ import {
   loadMaculaBookAnnotations,
   matchMaculaForVerse,
   loadWordConcordance,
-  lookupTegmc
+  lookupTegmc,
+  fetchParallelVerseVersions
 } from './data-loader.js';
 import {
   ensureStrongsLoaded,
@@ -38,6 +39,7 @@ const LEGACY_NOTES_KEY = 'bip-notes';
 const subscribers = new Set();
 let bookLoadSeq = 0;
 let wordSelectSeq = 0;
+let parallelLoadSeq = 0;
 
 function readInitialDarkMode() {
   try {
@@ -145,7 +147,12 @@ export const state = {
   showBeginnerTags: false,
   showOptionsPanel: false,
   showVerseSyntaxHelper: true,
+  showParallelVersions: true,
+  parallelVersionsFilter: '',
   expandedBatchNotes: { 1: true },
+  expandedBatchParallel: { 1: true },
+  parallelVerseState: { key: null, loading: false, error: null, versions: [] },
+  batchParallelStates: {},
 
   // Data Collections
   catalog: [],
@@ -400,15 +407,84 @@ export async function loadBookById(bookId, jumpTarget = null) {
     if (built.words.length) {
       const firstWord = built.words[0];
       const refStr = computeActiveVerseDisplayRef(book, built.chapterKey, built.verseKey);
+      loadParallelVersionsForActiveVerse(book, built.chapterKey, built.verseKey);
       await selectWord(firstWord, refStr, built.words, false);
     } else {
       state.selectedWord = null;
+      loadParallelVersionsForActiveVerse(book, built.chapterKey, built.verseKey);
       notify();
     }
   } catch (err) {
     if (seq !== bookLoadSeq) return;
     state.loadingBook = false;
     state.corpusError = `Error cargando ${bookId}: ${err.message}`;
+    notify();
+  }
+}
+
+export async function loadParallelVersionsForActiveVerse(
+  book = state.activeBook,
+  chKey = state.activeChapterKey,
+  vKey = state.activeVerseKey
+) {
+  if (!book || !book.chapters?.length) return;
+  const ch = book.chapters.find((c) => c.c === chKey) || book.chapters[0];
+  const vs = (ch?.vs || []).find((v) => v.v === vKey) || ch?.vs?.[0];
+  if (!ch || !vs) return;
+
+  const sp = vs.sp ? String(vs.sp) : '';
+  const reqKey = `${book.id}|${ch.c}|${vs.v}|${sp}`;
+  const seq = ++parallelLoadSeq;
+
+  state.parallelVerseState = { key: reqKey, loading: true, error: null, versions: [] };
+  notify();
+
+  try {
+    const data = await fetchParallelVerseVersions(book.id, ch.c, vs.v, sp);
+    if (seq !== parallelLoadSeq) return;
+    state.parallelVerseState = {
+      key: reqKey,
+      loading: false,
+      error: null,
+      versions: data?.versions || []
+    };
+    notify();
+  } catch (err) {
+    if (seq !== parallelLoadSeq) return;
+    state.parallelVerseState = {
+      key: reqKey,
+      loading: false,
+      error: err?.message || 'No se pudieron cargar las versiones paralelas.',
+      versions: []
+    };
+    notify();
+  }
+}
+
+export async function loadBatch1ParallelForVerse(verseGreekNum) {
+  const vNum = String(verseGreekNum || '').trim();
+  if (!vNum) return;
+  const current = state.batchParallelStates[vNum];
+  if (current && (current.loading || current.versions?.length)) return;
+
+  state.batchParallelStates = {
+    ...state.batchParallelStates,
+    [vNum]: { loading: true, error: null, versions: [] }
+  };
+  notify();
+
+  try {
+    const data = await fetchParallelVerseVersions('lxx_gen', '1', vNum, `1:${vNum}`);
+    state.batchParallelStates = {
+      ...state.batchParallelStates,
+      [vNum]: { loading: false, error: null, versions: data?.versions || [] }
+    };
+    notify();
+  } catch (err) {
+    state.batchParallelStates = {
+      ...state.batchParallelStates,
+      [vNum]: { loading: false, error: err?.message || 'Error al cargar versiones.', versions: [] }
+    };
     notify();
   }
 }
@@ -427,6 +503,7 @@ export function navigateInBook(chapterKey, verseKey) {
   state.activeVerseSyntaxReport = analyzeVerseSyntax(built.words, activeMaculaVerseMap);
 
   const refStr = computeActiveVerseDisplayRef(book, built.chapterKey, built.verseKey);
+  loadParallelVersionsForActiveVerse(book, built.chapterKey, built.verseKey);
   if (built.words.length) {
     selectWord(built.words[0], refStr, built.words, false);
   } else {
@@ -785,6 +862,7 @@ export async function initializeApp() {
     ]);
     state.catalog = catalog;
     state.batch1 = batch1;
+    loadBatch1ParallelForVerse(1);
     if (batch1?.verses?.[0]?.words?.[0]) {
       const v1 = batch1.verses[0];
       await selectWord(v1.words[0], v1.refDisplay, v1.words, false);

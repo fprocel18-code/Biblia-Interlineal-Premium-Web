@@ -1,4 +1,4 @@
-const CACHE = 'bip-web-v3';
+const CACHE = 'bip-web-v4';
 
 const CORE_ASSETS = [
   './',
@@ -45,6 +45,7 @@ self.addEventListener('fetch', (event) => {
   if (event.request.method !== 'GET') return;
   const reqUrl = new URL(event.request.url);
   if (reqUrl.origin !== self.location.origin) return;
+  if (reqUrl.pathname.startsWith('/api/')) return;
 
   event.respondWith(
     caches.match(event.request).then((cached) => {
