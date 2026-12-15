@@ -60,7 +60,7 @@ jobs:
             "description": "Biblia Interlineal Premium Offline",
             "main": "main.cjs",
             "scripts": {
-              "dist": "electron-builder --win nsis --x64"
+              "dist": "electron-builder --win nsis --x64 --publish never"
             },
             "devDependencies": {
               "electron": "41.0.0",
