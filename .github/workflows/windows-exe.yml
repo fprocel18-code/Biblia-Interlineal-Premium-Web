@@ -1,4 +1,3 @@
-
 name: Generar instalador EXE para Windows
 
 on:
@@ -219,6 +218,8 @@ jobs:
 
       - name: Compilar instalador EXE
         run: npm run dist
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"
 
       - name: Comprobar instalador
         shell: bash
