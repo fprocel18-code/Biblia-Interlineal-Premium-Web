@@ -1,0 +1,235 @@
+
+name: Generar instalador EXE para Windows
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+    paths:
+      - 'index.html'
+      - 'css/**'
+      - 'js/**'
+      - 'data/**'
+      - 'assets/**'
+      - '.github/workflows/windows-exe.yml'
+
+permissions:
+  contents: read
+
+jobs:
+  build-windows:
+    runs-on: windows-latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Comprobar archivos
+        shell: bash
+        run: |
+          test -f index.html
+          test -d css
+          test -d js
+          test -d data
+          test -d assets
+
+      - name: Preparar aplicación
+        shell: bash
+        run: |
+          mkdir -p web
+          cp index.html web/
+          cp -a css js data assets web/
+
+          if [ -f manifest.webmanifest ]; then
+            cp manifest.webmanifest web/
+          fi
+
+          if [ -f metadata.json ]; then
+            cp metadata.json web/
+          fi
+
+          cat > package.json <<'EOF'
+          {
+            "name": "biblia-interlineal-premium",
+            "version": "1.0.0",
+            "description": "Biblia Interlineal Premium Offline",
+            "main": "main.cjs",
+            "scripts": {
+              "dist": "electron-builder --win nsis --x64"
+            },
+            "devDependencies": {
+              "electron": "41.0.0",
+              "electron-builder": "26.0.12"
+            },
+            "build": {
+              "appId": "com.fprocel18.biblia.interlineal",
+              "productName": "Biblia Interlineal Premium",
+              "asar": true,
+              "files": [
+                "main.cjs",
+                "web/**/*",
+                "package.json"
+              ],
+              "directories": {
+                "output": "dist"
+              },
+              "win": {
+                "target": "nsis",
+                "artifactName": "Biblia-Interlineal-Premium-Setup-${version}.${ext}"
+              },
+              "nsis": {
+                "oneClick": false,
+                "perMachine": false,
+                "allowToChangeInstallationDirectory": true,
+                "createDesktopShortcut": true,
+                "createStartMenuShortcut": true,
+                "shortcutName": "Biblia Interlineal Premium"
+              }
+            }
+          }
+          EOF
+
+          cat > main.cjs <<'EOF'
+          const { app, BrowserWindow } = require('electron');
+          const http = require('node:http');
+          const fs = require('node:fs');
+          const path = require('node:path');
+
+          let server;
+
+          const mime = {
+            '.html': 'text/html; charset=utf-8',
+            '.js': 'text/javascript; charset=utf-8',
+            '.mjs': 'text/javascript; charset=utf-8',
+            '.css': 'text/css; charset=utf-8',
+            '.json': 'application/json; charset=utf-8',
+            '.webmanifest': 'application/manifest+json',
+            '.svg': 'image/svg+xml',
+            '.png': 'image/png',
+            '.jpg': 'image/jpeg',
+            '.jpeg': 'image/jpeg',
+            '.webp': 'image/webp',
+            '.ttf': 'font/ttf',
+            '.woff': 'font/woff',
+            '.woff2': 'font/woff2',
+            '.ico': 'image/x-icon'
+          };
+
+          function startLocalServer() {
+            const root = path.join(__dirname, 'web');
+
+            server = http.createServer((req, res) => {
+              let pathname;
+
+              try {
+                pathname = decodeURIComponent(
+                  new URL(req.url, 'http://127.0.0.1').pathname
+                );
+              } catch {
+                res.writeHead(400).end('Solicitud no válida');
+                return;
+              }
+
+              if (pathname === '/') pathname = '/index.html';
+
+              const filePath = path.resolve(root, '.' + pathname);
+
+              if (
+                !filePath.startsWith(root + path.sep) &&
+                filePath !== path.join(root, 'index.html')
+              ) {
+                res.writeHead(403).end('Acceso denegado');
+                return;
+              }
+
+              fs.stat(filePath, (error, stat) => {
+                if (error || !stat.isFile()) {
+                  res.writeHead(404).end('No encontrado');
+                  return;
+                }
+
+                res.writeHead(200, {
+                  'Content-Type':
+                    mime[path.extname(filePath).toLowerCase()] ||
+                    'application/octet-stream',
+                  'X-Content-Type-Options': 'nosniff',
+                  'Cache-Control': 'no-store'
+                });
+
+                fs.createReadStream(filePath).pipe(res);
+              });
+            });
+
+            return new Promise((resolve, reject) => {
+              server.once('error', reject);
+
+              server.listen(0, '127.0.0.1', () => {
+                const address = server.address();
+                resolve(
+                  'http://127.0.0.1:' + address.port + '/'
+                );
+              });
+            });
+          }
+
+          async function createWindow() {
+            const url = await startLocalServer();
+
+            const win = new BrowserWindow({
+              width: 1440,
+              height: 900,
+              minWidth: 900,
+              minHeight: 650,
+              autoHideMenuBar: true,
+              backgroundColor: '#101b2c',
+              webPreferences: {
+                contextIsolation: true,
+                nodeIntegration: false,
+                sandbox: true
+              }
+            });
+
+            await win.loadURL(url);
+          }
+
+          app.whenReady()
+            .then(createWindow)
+            .catch(error => {
+              console.error(error);
+              app.quit();
+            });
+
+          app.on('window-all-closed', () => {
+            app.quit();
+          });
+
+          app.on('before-quit', () => {
+            if (server) server.close();
+          });
+          EOF
+
+      - name: Instalar dependencias
+        run: npm install
+
+      - name: Compilar instalador EXE
+        run: npm run dist
+
+      - name: Comprobar instalador
+        shell: bash
+        run: |
+          test -n "$(find dist -maxdepth 1 -iname '*.exe' -print -quit)"
+          ls -lh dist/*.exe
+
+      - name: Subir instalador
+        uses: actions/upload-artifact@v4
+        with:
+          name: Biblia-Interlineal-Premium-Windows
+          path: dist/*.exe
+          if-no-files-found: error
+          retention-days: 14
