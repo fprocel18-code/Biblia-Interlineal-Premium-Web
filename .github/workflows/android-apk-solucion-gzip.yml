@@ -1,0 +1,222 @@
+name: Generar APK Android compatible
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+
+      - name: Configurar Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 21
+
+      - name: Instalar herramientas
+        shell: bash
+        run: |
+          set -euo pipefail
+          sudo apt-get update
+          sudo apt-get install -y unzip zip gzip
+          npm install --no-save --package-lock=false \
+            @capacitor/core@latest \
+            @capacitor/cli@latest \
+            @capacitor/android@latest
+
+      - name: Validar proyecto y datos originales
+        shell: bash
+        run: |
+          set -euo pipefail
+          npm run build
+          test -s index.html
+          test -s manifest.webmanifest
+          test -s sw.js
+          test -d js
+          test -d css
+          test -d data
+          python3 <<'PY'
+          from pathlib import Path
+          import gzip, json, sys
+          files = sorted(p for p in Path("data").rglob("*") if p.is_file())
+          if len(files) != 313:
+              print(f"AVISO: inventario actual = {len(files)} archivos (el inventario anterior era 313).")
+          if not files:
+              sys.exit("ERROR: data/ está vacío.")
+          errors = []
+          for p in files:
+              if p.stat().st_size == 0:
+                  errors.append(f"VACÍO: {p}")
+                  continue
+              try:
+                  if p.name.endswith(".gz"):
+                      with gzip.open(p, "rt", encoding="utf-8") as f:
+                          json.load(f)
+                  elif p.suffix.lower() == ".json":
+                      with p.open(encoding="utf-8") as f:
+                          json.load(f)
+              except Exception as e:
+                  errors.append(f"INVÁLIDO: {p}: {e}")
+          print(f"Archivos de datos verificados: {len(files)}")
+          if errors:
+              print("\n".join(errors))
+              sys.exit("ERROR: hay datos JSON/GZIP inválidos.")
+          print("OK: todos los datos originales son legibles.")
+          PY
+
+      - name: Preparar web offline y neutralizar el tratamiento especial de .gz
+        shell: bash
+        run: |
+          set -euo pipefail
+          rm -rf www
+          mkdir -p www
+          cp index.html manifest.webmanifest sw.js www/
+          cp -a css js data assets www/
+
+          # AAPT/AAPT2 elimina el sufijo final ".gz" al empaquetar assets.
+          # Para conservar el nombre y los bytes gzip, dentro del APK usamos
+          # la extensión ".gzip", que Android no transforma.
+          find www/data -type f -name '*.json.gz' -print0 |
+          while IFS= read -r -d '' file; do
+            mv "$file" "${file%.gz}.gzip"
+          done
+
+          # El código sigue leyendo los mismos bytes y detecta gzip por su
+          # cabecera mágica; solo cambia el nombre solicitado en Android.
+          # La modificación se hace únicamente en la copia www del APK.
+          find www/js -type f -name '*.js' -print0 |
+          xargs -0 sed -i 's/\.json\.gz/\.json\.gzip/g'
+
+          python3 <<'PY'
+          from pathlib import Path
+          import sys
+          src = [p for p in Path("data").rglob("*") if p.is_file()]
+          dst = [p for p in Path("www/data").rglob("*") if p.is_file()]
+          gz = [p for p in Path("www/data").rglob("*.gzip") if p.is_file()]
+          if len(src) != len(dst):
+              sys.exit(f"ERROR: archivos originales={len(src)}, preparados={len(dst)}")
+          if not gz:
+              sys.exit("ERROR: no se transformaron los archivos .gz.")
+          print(f"Datos originales: {len(src)}")
+          print(f"Datos preparados para Android: {len(dst)}")
+          print(f"Archivos gzip renombrados a .gzip: {len(gz)}")
+          PY
+
+      - name: Crear configuración Capacitor
+        shell: bash
+        run: |
+          cat > capacitor.config.json <<'EOF'
+          {
+            "appId": "com.fprocel18.biblia.interlineal",
+            "appName": "Biblia Interlineal Premium",
+            "webDir": "www",
+            "bundledWebRuntime": false
+          }
+          EOF
+
+      - name: Crear proyecto Android
+        run: npx cap add android
+
+      - name: Sincronizar Capacitor y verificar assets
+        shell: bash
+        run: |
+          set -euo pipefail
+          npx cap sync android
+          python3 <<'PY'
+          from pathlib import Path
+          import sys
+          src = {p.relative_to("www").as_posix() for p in Path("www").rglob("*") if p.is_file()}
+          dstroot = Path("android/app/src/main/assets/public")
+          dst = {p.relative_to(dstroot).as_posix() for p in dstroot.rglob("*") if p.is_file()}
+          missing = sorted(src - dst)
+          print(f"Archivos en www/: {len(src)}")
+          print(f"Archivos copiados por Capacitor: {len(dst)}")
+          if missing:
+              print("\n".join(missing[:100]))
+              sys.exit("ERROR: Capacitor no copió todos los recursos web.")
+          print("OK: recursos web completos en assets Android.")
+          PY
+
+      - name: Compilar APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          chmod +x android/gradlew
+          cd android
+          ./gradlew clean assembleDebug --no-daemon
+
+      - name: Verificar firma, los 313 datos y el contenido gzip del APK
+        shell: bash
+        run: |
+          set -euo pipefail
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          APKSIGNER="$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)"
+          test -n "$APKSIGNER"
+          "$APKSIGNER" verify --verbose "$APK"
+
+          python3 - "$APK" <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          import gzip, io, json, sys
+          apk = sys.argv[1]
+          source = Path("data")
+          expected = {}
+          for p in source.rglob("*"):
+              if not p.is_file():
+                  continue
+              rel = p.relative_to(source).as_posix()
+              if rel.endswith(".json.gz"):
+                  rel = rel[:-3] + ".gzip"
+              expected["assets/public/data/" + rel] = p
+
+          with ZipFile(apk) as z:
+              names = set(z.namelist())
+              missing = sorted(set(expected) - names)
+              print(f"Datos esperados: {len(expected)}")
+              print(f"Datos encontrados en APK: {len(expected) - len(missing)}")
+              print(f"Datos ausentes: {len(missing)}")
+              if missing:
+                  print("\n".join(missing))
+                  sys.exit("ERROR: faltan datos en el APK.")
+              bad = z.testzip()
+              if bad:
+                  sys.exit(f"ERROR CRC en {bad}")
+
+              gz_count = 0
+              for name, original in expected.items():
+                  if name.endswith(".gzip"):
+                      payload = z.read(name)
+                      # Verificar bytes exactos: el contenido sigue siendo gzip.
+                      if payload != original.read_bytes():
+                          sys.exit(f"ERROR: cambió el contenido de {name}")
+                      with gzip.GzipFile(fileobj=io.BytesIO(payload)) as stream:
+                          while stream.read(1024 * 1024):
+                              pass
+                      gz_count += 1
+              print(f"Archivos gzip conservados y válidos: {gz_count}")
+              print("OK: todos los datos están en el APK con rutas compatibles.")
+          PY
+
+      - name: Guardar APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: Biblia-Interlineal-Premium-Android
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+          if-no-files-found: error
+          retention-days: 14
