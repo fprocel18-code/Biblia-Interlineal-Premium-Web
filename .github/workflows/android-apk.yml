@@ -1,0 +1,110 @@
+name: Generar APK Android (Biblia Interlineal Premium)
+
+on:
+  workflow_dispatch:
+  push:
+    branches:
+      - main
+
+permissions:
+  contents: read
+
+concurrency:
+  group: android-apk-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js 22
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Configurar Java 21 (Temurin)
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - name: Configurar caché de Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Instalar dependencias reproducibles
+        run: npm ci
+
+      - name: Validar proyecto, sintaxis y datos originales
+        run: |
+          npm run validate
+          npm run build
+
+      - name: Preparar directorio web de producción (www/)
+        run: npm run prepare:web
+
+      - name: Generar proyecto Android con Capacitor 8
+        run: |
+          rm -rf android
+          npx cap add android
+
+      - name: Generar iconos Android desde assets/logo.jpg
+        run: |
+          if ! command -v convert >/dev/null 2>&1; then
+            sudo apt-get update -qq
+            sudo apt-get install -y --no-install-recommends imagemagick
+          fi
+          SRC="assets/logo.jpg"
+          test -f "$SRC"
+          for spec in "mipmap-mdpi:48:108" "mipmap-hdpi:72:162" "mipmap-xhdpi:96:216" "mipmap-xxhdpi:144:324" "mipmap-xxxhdpi:192:432"; do
+            IFS=':' read -r dir icon_px fg_px <<< "$spec"
+            mkdir -p "android/app/src/main/res/$dir"
+            convert "$SRC" -resize "${icon_px}x${icon_px}^" -gravity center -extent "${icon_px}x${icon_px}" "android/app/src/main/res/$dir/ic_launcher.png"
+            convert "$SRC" -resize "${icon_px}x${icon_px}^" -gravity center -extent "${icon_px}x${icon_px}" "android/app/src/main/res/$dir/ic_launcher_round.png"
+            convert "$SRC" -resize "${fg_px}x${fg_px}^" -gravity center -extent "${fg_px}x${fg_px}" "android/app/src/main/res/$dir/ic_launcher_foreground.png"
+          done
+
+      - name: Sincronizar recursos web y plugins en Android
+        run: npx cap sync android
+
+      - name: Aplicar ajustes Gradle (noCompress gz) y verificar assets/public
+        env:
+          ANDROID_VERSION_CODE: ${{ github.run_number }}
+        run: npm run android:patch
+
+      - name: Compilar APK Debug con Gradle
+        run: |
+          chmod +x android/gradlew
+          cd android
+          ./gradlew assembleDebug --no-daemon --stacktrace
+
+      - name: Verificar firma del APK con apksigner
+        run: |
+          APK="android/app/build/outputs/apk/debug/app-debug.apk"
+          test -s "$APK"
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner -type f | sort -V | tail -n 1)
+          if [ -z "$APKSIGNER" ]; then
+            echo "No se encontró apksigner en $ANDROID_HOME/build-tools"
+            exit 1
+          fi
+          "$APKSIGNER" verify --verbose "$APK"
+
+      - name: Verificar inventario y contenido real del APK final
+        run: npm run validate:apk -- android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Publicar APK e informes de verificación
+        uses: actions/upload-artifact@v4
+        with:
+          name: Biblia-Interlineal-Premium-APK
+          path: |
+            android/app/build/outputs/apk/debug/app-debug.apk
+            build-manifests/project-inventory.json
+            build-manifests/www-inventory.json
+            build-manifests/apk-verification.json
+          if-no-files-found: error
+          retention-days: 14

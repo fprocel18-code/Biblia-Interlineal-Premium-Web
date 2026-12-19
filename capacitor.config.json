@@ -1,0 +1,8 @@
+{
+  "appId": "com.fprocel18.biblia.interlineal",
+  "appName": "Biblia Interlineal Premium",
+  "webDir": "www",
+  "android": {
+    "allowMixedContent": false
+  }
+}

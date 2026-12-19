@@ -3,9 +3,7 @@ import {
   stripGreekDiacritics
 } from './ccat-parser.js';
 
-// Resolver los datos desde la ubicación de este módulo.
-// En la app, este módulo está en /js y los datos están en /data.
-const DATA_BASE = new URL('../data/', import.meta.url);
+const DATA_BASE = 'data/';
 const MAX_BOOK_CACHE = 8;
 const MAX_SHARD_CACHE = 12;
 
@@ -36,7 +34,7 @@ function lruSet(map, key, val, limit) {
 }
 
 export async function fetchJsonOrGz(relPath) {
-  const url = new URL(relPath, DATA_BASE);
+  const url = DATA_BASE + relPath;
   const res = await fetch(url);
   if (!res.ok) {
     throw new Error(`No se pudo cargar ${relPath} (${res.status})`);

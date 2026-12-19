@@ -171,7 +171,8 @@ function bindShellEvents() {
     installBtn.hidden = true;
   });
 
-  if ('serviceWorker' in navigator) {
+  const isNativeCapacitor = Boolean(window.Capacitor?.isNativePlatform?.());
+  if ('serviceWorker' in navigator && !isNativeCapacitor) {
     const hadController = Boolean(navigator.serviceWorker.controller);
     let reloadedForSw = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {

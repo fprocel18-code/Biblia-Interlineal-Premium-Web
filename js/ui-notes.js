@@ -199,13 +199,41 @@ export function renderNotesScreen(container) {
     });
   });
 
-  container.querySelector('#btnExportNotes')?.addEventListener('click', () => {
+  container.querySelector('#btnExportNotes')?.addEventListener('click', async () => {
     const json = formatNotesBackupJson();
+    const fileName = `notas_biblia_interlineal_${formatFileDateStamp()}.json`;
+    const isNative = Boolean(window.Capacitor?.isNativePlatform?.());
+    const capPlugins = window.Capacitor?.Plugins;
+
+    if (isNative && capPlugins?.Filesystem && capPlugins?.Share) {
+      try {
+        const writeResult = await capPlugins.Filesystem.writeFile({
+          path: fileName,
+          data: json,
+          directory: 'CACHE',
+          encoding: 'utf8'
+        });
+        await capPlugins.Share.share({
+          title: fileName,
+          text: `Copia de seguridad de notas (${allNotes.length})`,
+          url: writeResult.uri,
+          dialogTitle: 'Exportar respaldo de notas'
+        });
+        showToast(`Copia de seguridad lista (${allNotes.length} notas)`);
+      } catch (err) {
+        const msg = String(err?.message || '').toLowerCase();
+        if (!msg.includes('cancel')) {
+          showToast('No se pudo exportar el respaldo en Android');
+        }
+      }
+      return;
+    }
+
     const blob = new Blob([json], { type: 'application/json;charset=utf-8' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `notas_biblia_interlineal_${formatFileDateStamp()}.json`;
+    a.download = fileName;
     document.body.appendChild(a);
     a.click();
     a.remove();

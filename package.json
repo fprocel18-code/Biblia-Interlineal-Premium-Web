@@ -8,9 +8,20 @@
     "dev": "node server.js",
     "start": "node server.js",
     "build": "node --check server.js js/utils.js js/hebrew-morph.js js/ccat-parser.js js/syntax-analyzer.js js/data-loader.js js/strongs-repo.js js/store.js js/ui-dialogs.js js/ui-home.js js/ui-interlinear.js js/ui-inspector.js js/ui-search.js js/ui-grammar.js js/ui-notes.js js/main.js sw.js",
-    "lint": "node --check server.js js/utils.js js/hebrew-morph.js js/ccat-parser.js js/syntax-analyzer.js js/data-loader.js js/strongs-repo.js js/store.js js/ui-dialogs.js js/ui-home.js js/ui-interlinear.js js/ui-inspector.js js/ui-search.js js/ui-grammar.js js/ui-notes.js js/main.js sw.js"
+    "lint": "node --check server.js js/utils.js js/hebrew-morph.js js/ccat-parser.js js/syntax-analyzer.js js/data-loader.js js/strongs-repo.js js/store.js js/ui-dialogs.js js/ui-home.js js/ui-interlinear.js js/ui-inspector.js js/ui-search.js js/ui-grammar.js js/ui-notes.js js/main.js sw.js",
+    "validate": "node scripts/validate-project.mjs",
+    "prepare:web": "node scripts/prepare-web.mjs",
+    "prepare:web:slim": "node scripts/prepare-web.mjs --slim",
+    "cap:sync": "npx cap sync android",
+    "android:patch": "node scripts/patch-android.mjs",
+    "validate:apk": "node scripts/validate-apk.mjs"
   },
   "dependencies": {
+    "@capacitor/android": "8.7.1",
+    "@capacitor/cli": "8.7.1",
+    "@capacitor/core": "8.7.1",
+    "@capacitor/filesystem": "8.1.6",
+    "@capacitor/share": "8.0.3",
     "express": "^5.3.0"
   }
 }
