@@ -72,7 +72,7 @@ jobs:
       - name: Sincronizar recursos web y plugins en Android
         run: npx cap sync android
 
-      - name: Aplicar ajustes Gradle (noCompress gz) y verificar assets/public
+      - name: Aplicar ajustes Gradle (noCompress gz/bin) y verificar assets/public
         env:
           ANDROID_VERSION_CODE: ${{ github.run_number }}
         run: npm run android:patch

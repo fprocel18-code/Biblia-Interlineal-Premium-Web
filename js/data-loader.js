@@ -34,10 +34,14 @@ function lruSet(map, key, val, limit) {
 }
 
 export async function fetchJsonOrGz(relPath) {
-  const url = DATA_BASE + relPath;
+  const isNativeCapacitor = typeof window !== 'undefined' && Boolean(window.Capacitor?.isNativePlatform?.());
+  const effectivePath = isNativeCapacitor && relPath.endsWith('.json.gz')
+    ? `${relPath.slice(0, -3)}.bin`
+    : relPath;
+  const url = DATA_BASE + effectivePath;
   const res = await fetch(url);
   if (!res.ok) {
-    throw new Error(`No se pudo cargar ${relPath} (${res.status})`);
+    throw new Error(`No se pudo cargar ${effectivePath} (${res.status})`);
   }
   const buf = await res.arrayBuffer();
   const bytes = new Uint8Array(buf);

@@ -79,12 +79,12 @@ for (const file of wwwInventory.files) {
   if (apkEntry.size !== file.size) {
     sizeMismatches.push({ path: apkEntryName, expected: file.size, actual: apkEntry.size });
   }
-  if (file.path.endsWith('.json.gz') && apkEntry.compress_type !== 0) {
+  if ((file.path.endsWith('.json.gz') || file.path.endsWith('.json.bin')) && apkEntry.compress_type !== 0) {
     compressedGz.push(apkEntryName);
   }
 }
 
-// Verify ALL .json.gz entries inside the APK can actually be gunzipped and parsed as JSON
+// Verify ALL .json.bin / .json.gz entries inside the APK can actually be gunzipped and parsed as JSON
 let gzChecked = 0;
 const corruptGz = [];
 try {
@@ -98,7 +98,7 @@ bad = []
 ok = 0
 with zipfile.ZipFile(sys.argv[1], 'r') as z:
     for name in z.namelist():
-        if name.startswith('assets/public/data/') and name.endswith('.json.gz'):
+        if name.startswith('assets/public/data/') and (name.endswith('.json.gz') or name.endswith('.json.bin')):
             data = z.read(name)
             if len(data) < 2 or data[0] != 0x1f or data[1] != 0x8b:
                 bad.append({"path": name, "error": "Sin cabecera gzip 1F 8B"})
@@ -121,6 +121,8 @@ print(json.dumps({"ok": ok, "bad": bad}))
 } catch (err) {
   fail(`Error verificando integridad gzip dentro del APK: ${err.message}`);
 }
+
+const dataEntriesInApk = entries.filter((e) => e.name.startsWith('assets/public/data/')).length;
 
 // Verify applicationId via aapt2 / aapt when ANDROID_HOME is set
 let detectedAppId = null;
@@ -152,6 +154,7 @@ const report = {
   expectedAppId: capConfig.appId,
   detectedAppId,
   totalZipEntries: entries.length,
+  dataEntriesInApk,
   expectedWebFiles: wwwInventory.files.length,
   duplicatesCount: duplicates.length,
   duplicates,
@@ -170,11 +173,11 @@ fs.mkdirSync(path.dirname(OUT_REPORT), { recursive: true });
 fs.writeFileSync(OUT_REPORT, JSON.stringify(report, null, 2));
 
 console.log(`APK: ${report.apkPath} (${report.apkSizeMB} MB, ${report.totalZipEntries} entradas ZIP)`);
-console.log(`Web empaquetada esperada: ${report.expectedWebFiles} archivos`);
-console.log(`Archivos .json.gz verificados (descompresión + JSON válido): ${gzChecked}`);
+console.log(`Web empaquetada esperada: ${report.expectedWebFiles} archivos (datos en APK: ${dataEntriesInApk})`);
+console.log(`Archivos comprimidos (.json.bin/.json.gz) verificados (descompresión + JSON válido): ${gzChecked}`);
 if (detectedAppId) console.log(`applicationId detectado: ${detectedAppId}`);
 if (compressedGz.length > 0) {
-  console.warn(`AVISO: ${compressedGz.length} archivo(s) .json.gz fueron recomprimidos por ZIP (esperado compress_type=0).`);
+  console.warn(`AVISO: ${compressedGz.length} archivo(s) gzip fueron recomprimidos por ZIP (esperado compress_type=0).`);
 }
 
 const failed =
@@ -190,7 +193,7 @@ if (failed) {
   if (missingCore.length) console.error(`ERROR: Faltan archivos críticos Android: ${missingCore.join(', ')}`);
   if (missingWeb.length) console.error(`ERROR: Faltan ${missingWeb.length} archivo(s) web en APK. Primeros: ${missingWeb.slice(0, 20).join(', ')}`);
   if (sizeMismatches.length) console.error(`ERROR: ${sizeMismatches.length} archivo(s) con tamaño alterado en APK.`);
-  if (corruptGz.length) console.error(`ERROR: ${corruptGz.length} archivo(s) .json.gz corruptos dentro del APK.`);
+  if (corruptGz.length) console.error(`ERROR: ${corruptGz.length} archivo(s) gzip corruptos dentro del APK.`);
   if (appIdMismatch) console.error(`ERROR: applicationId (${detectedAppId}) != capacitor.config.json (${capConfig.appId})`);
   process.exit(1);
 }

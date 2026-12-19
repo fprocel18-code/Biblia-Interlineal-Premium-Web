@@ -54,7 +54,7 @@ function shouldExcludeDataPath(relFromData) {
   return null;
 }
 
-function copyAndVerify(src, dest, relPath, copied, excludedList) {
+function copyAndVerify(src, dest, relPath, copied, sourcePath = relPath, transform = null) {
   const srcBuf = fs.readFileSync(src);
   fs.mkdirSync(path.dirname(dest), { recursive: true });
   fs.copyFileSync(src, dest);
@@ -66,11 +66,18 @@ function copyAndVerify(src, dest, relPath, copied, excludedList) {
     throw new Error(`Fallo de integridad al copiar ${relPath} (SHA-256 o tamaño no coinciden)`);
   }
 
-  copied.push({
+  const record = {
     path: relPath.replace(/\\/g, '/'),
     size: destBuf.length,
     sha256: destHash
-  });
+  };
+  if (sourcePath !== relPath) {
+    record.sourcePath = sourcePath.replace(/\\/g, '/');
+  }
+  if (transform) {
+    record.transform = transform;
+  }
+  copied.push(record);
 }
 
 function walkDir(dir, base = '') {
@@ -90,6 +97,7 @@ fs.mkdirSync(OUT_DIR, { recursive: true });
 
 const copied = [];
 const excluded = [];
+let renamedGzCount = 0;
 
 // 1. Copy root web files
 for (const file of ROOT_FILES) {
@@ -97,7 +105,7 @@ for (const file of ROOT_FILES) {
   if (!fs.existsSync(src)) {
     throw new Error(`Falta archivo raíz requerido para www/: ${file}`);
   }
-  copyAndVerify(src, path.join(OUT_DIR, file), file, copied, excluded);
+  copyAndVerify(src, path.join(OUT_DIR, file), file, copied);
 }
 
 // 2. Copy static asset/code dirs
@@ -108,11 +116,11 @@ for (const dir of WEB_DIRS) {
   }
   for (const item of walkDir(srcDir)) {
     const rel = `${dir}/${item.rel}`;
-    copyAndVerify(item.full, path.join(OUT_DIR, rel), rel, copied, excluded);
+    copyAndVerify(item.full, path.join(OUT_DIR, rel), rel, copied);
   }
 }
 
-// 3. Copy runtime data/ (excluding raw source Bibles already compiled in parallel_books/*.json.gz)
+// 3. Copy runtime data/ (excluding raw source Bibles; copying *.json.gz as *.json.bin for Android aapt2 safety)
 const dataDir = path.join(ROOT, 'data');
 if (!fs.existsSync(dataDir)) {
   throw new Error('Falta directorio requerido: data/');
@@ -123,19 +131,25 @@ for (const item of walkDir(dataDir)) {
     excluded.push({ path: `data/${item.rel}`, size: item.size, reason });
     continue;
   }
-  const rel = `data/${item.rel}`;
-  copyAndVerify(item.full, path.join(OUT_DIR, rel), rel, copied, excluded);
+  const sourceRel = `data/${item.rel}`;
+  if (item.rel.endsWith('.json.gz')) {
+    const targetRel = `data/${item.rel.slice(0, -3)}.bin`;
+    copyAndVerify(item.full, path.join(OUT_DIR, targetRel), targetRel, copied, sourceRel, 'gzip_extension_renamed_to_bin_for_aapt2');
+    renamedGzCount++;
+  } else {
+    copyAndVerify(item.full, path.join(OUT_DIR, sourceRel), sourceRel, copied);
+  }
 }
 
 copied.sort((a, b) => a.path.localeCompare(b.path));
 excluded.sort((a, b) => a.path.localeCompare(b.path));
 
-// 4. Sanity check: verify all 66 parallel_books exist in www/
+// 4. Sanity check: verify all 66 parallel_books exist in www/ as .json.bin
 const catalog = JSON.parse(fs.readFileSync(path.join(OUT_DIR, 'data/bible_catalog.json'), 'utf8'));
 for (const book of catalog) {
-  const p = path.join(OUT_DIR, `data/parallel_books/${book.id}.json.gz`);
+  const p = path.join(OUT_DIR, `data/parallel_books/${book.id}.json.bin`);
   if (!fs.existsSync(p)) {
-    throw new Error(`Falta archivo paralelo en www/: data/parallel_books/${book.id}.json.gz`);
+    throw new Error(`Falta archivo paralelo en www/: data/parallel_books/${book.id}.json.bin`);
   }
 }
 
@@ -151,6 +165,7 @@ fs.writeFileSync(
       mode: slimMode ? 'slim' : 'full-runtime',
       totalFiles: copied.length,
       totalBytes,
+      renamedGzToBinCount: renamedGzCount,
       excludedCount: excluded.length,
       excludedBytes,
       excluded,
@@ -162,5 +177,6 @@ fs.writeFileSync(
 );
 
 console.log(`www/ preparado (${slimMode ? 'slim' : 'full-runtime'}): ${copied.length} archivos (${(totalBytes / 1024 / 1024).toFixed(2)} MB).`);
+console.log(`Archivos gzip copiados como .json.bin (mismos bytes SHA-256, evita omisión de aapt2): ${renamedGzCount}.`);
 console.log(`Excluidos de www/ (conservados intactos en el repo): ${excluded.length} archivos (${(excludedBytes / 1024 / 1024).toFixed(2)} MB).`);
 console.log(`Manifiesto guardado en ${path.relative(ROOT, OUT_MANIFEST)}.`);

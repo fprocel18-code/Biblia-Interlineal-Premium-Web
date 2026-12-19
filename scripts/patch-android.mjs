@@ -45,7 +45,7 @@ const MARKER_START = '// [BIP-ANDROID-RESOURCES-START]';
 const MARKER_END = '// [BIP-ANDROID-RESOURCES-END]';
 const resourcesBlock = `    ${MARKER_START}
     androidResources {
-        noCompress += ['gz']
+        noCompress += ['gz', 'bin']
     }
     ${MARKER_END}`;
 
@@ -58,14 +58,14 @@ if (gradle.includes(MARKER_START) && gradle.includes(MARKER_END)) {
   fail('No se encontró el bloque "android {" en android/app/build.gradle');
 }
 
-// Keep safe ignoreAssetsPattern (do NOT ignore *.gz or data files)
+// Keep safe ignoreAssetsPattern (do NOT ignore *.gz, *.bin, or data files)
 gradle = gradle.replace(
   /ignoreAssetsPattern\s*=\s*['"][^'"]*['"]/,
   `ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:!CVS:!thumbs.db:!picasa.ini:!*~'`
 );
 
 fs.writeFileSync(APP_GRADLE, gradle, 'utf8');
-console.log(`android/app/build.gradle actualizado: versionCode=${versionCode}, versionName="${versionName}", noCompress+=['gz'].`);
+console.log(`android/app/build.gradle actualizado: versionCode=${versionCode}, versionName="${versionName}", noCompress+=['gz', 'bin'].`);
 
 // 2. Inspect AndroidManifest.xml permissions (report transparently)
 if (fs.existsSync(MANIFEST_XML)) {
