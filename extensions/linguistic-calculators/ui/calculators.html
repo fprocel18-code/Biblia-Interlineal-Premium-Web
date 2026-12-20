@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Calculadoras Lingüísticas — Biblia Interlineal Premium</title>
+  <meta name="description" content="Conjunto integrado y 100 % offline de 9 calculadoras lingüísticas y árbol sintáctico interactivo para griego koiné y hebreo bíblico, construido en solo lectura sobre Biblia Interlineal Premium Web.">
+  <link rel="stylesheet" href="../../../css/style.css">
+  <link rel="stylesheet" href="../../studio.css">
+  <link rel="stylesheet" href="calculators.css">
+</head>
+<body class="ext-body">
+  <header class="ext-header">
+    <div class="ext-header-row">
+      <div class="ext-brand">
+        <span class="ext-brand-mark" aria-hidden="true">Σ</span>
+        <div>
+          <h1>Calculadoras Lingüísticas Avanzadas</h1>
+          <p>9 calculadoras · Árbol sintáctico interactivo · Griego Koiné y Hebreo Bíblico · 100 % offline</p>
+        </div>
+      </div>
+      <div class="ext-header-actions">
+        <a href="../../../index.html" class="ext-btn" title="Volver al lector principal original">← Lector</a>
+        <a href="../../studio.html" class="ext-btn" title="Abrir Estudio Gramatical Extendido">Estudio Extendido</a>
+        <button type="button" id="lc-theme-toggle" class="ext-btn" aria-label="Cambiar tema claro u oscuro">Tema</button>
+      </div>
+    </div>
+  </header>
+
+  <main class="ext-container">
+    <section class="ext-controls-bar" aria-label="Selector de pasaje y nivel explicativo">
+      <div class="ext-field">
+        <label for="lc-book-select">Libro</label>
+        <select id="lc-book-select" class="ext-select"></select>
+      </div>
+      <div class="ext-field">
+        <label for="lc-edition-select">Edición / Corpus</label>
+        <select id="lc-edition-select" class="ext-select"></select>
+      </div>
+      <div class="ext-field">
+        <label for="lc-chapter-select">Capítulo</label>
+        <select id="lc-chapter-select" class="ext-select"></select>
+      </div>
+      <div class="ext-field">
+        <label for="lc-verse-select">Versículo</label>
+        <select id="lc-verse-select" class="ext-select"></select>
+      </div>
+      <div class="ext-field">
+        <label>Nivel explicativo</label>
+        <div class="ext-level-group" role="group" aria-label="Nivel de explicación pedagógica">
+          <button type="button" class="ext-level-btn active" data-level="SIMPLE">Sencillo</button>
+          <button type="button" class="ext-level-btn" data-level="INTERMEDIATE">Intermedio</button>
+          <button type="button" class="ext-level-btn" data-level="TECHNICAL">Técnico</button>
+        </div>
+      </div>
+    </section>
+
+    <div id="lc-status-bar" class="ext-banner" role="status">
+      Cargando catálogo local, motores de solo lectura y diccionarios Strong…
+    </div>
+
+    <nav class="lc-nav-groups" aria-label="Grupos de calculadoras lingüísticas">
+      <div class="lc-group">
+        <p class="lc-group-title">A. Analizar</p>
+        <div class="lc-group-btns">
+          <button type="button" class="lc-tool-btn active" data-tool="morph">Morfología (1)</button>
+          <button type="button" class="lc-tool-btn" data-tool="verbs">Verbos (2)</button>
+          <button type="button" class="lc-tool-btn" data-tool="relations">Casos / Rel. (3)</button>
+          <button type="button" class="lc-tool-btn" data-tool="structure">Estructura (4)</button>
+          <button type="button" class="lc-tool-btn" data-tool="tree">Árbol sintáctico</button>
+        </div>
+      </div>
+      <div class="lc-group">
+        <p class="lc-group-title">B. Investigar</p>
+        <div class="lc-group-btns">
+          <button type="button" class="lc-tool-btn" data-tool="roots">Raíces / Lemas (5)</button>
+          <button type="button" class="lc-tool-btn" data-tool="concordance">Frec. / Concord. (6)</button>
+        </div>
+      </div>
+      <div class="lc-group">
+        <p class="lc-group-title">C. Comparar</p>
+        <div class="lc-group-btns">
+          <button type="button" class="lc-tool-btn" data-tool="similarity">Estructuras (7)</button>
+          <button type="button" class="lc-tool-btn" data-tool="context_compare">Construc. / Contexto (8)</button>
+          <button type="button" class="lc-tool-btn" data-tool="translations">Traducciones (9)</button>
+        </div>
+      </div>
+      <div class="lc-group">
+        <p class="lc-group-title">D. Profundizar</p>
+        <div class="lc-group-btns">
+          <button type="button" class="lc-tool-btn" data-tool="guided">Estudio 12 pasos</button>
+          <button type="button" class="lc-tool-btn" data-tool="rules_evidence">Reglas / Evidencias</button>
+          <button type="button" class="lc-tool-btn" data-tool="practice">Práctica opcional</button>
+        </div>
+      </div>
+    </nav>
+
+    <section id="lc-verse-hero" class="ext-verse-hero" aria-live="polite"></section>
+    <section id="lc-panel" aria-live="polite"></section>
+  </main>
+
+  <footer class="ext-footer">
+    <span>100 % local, offline y determinístico · Sin IA externa, sin APIs remotas, sin modificación de originales.</span>
+    <span id="lc-progress-footer">Progreso local: 0 ejercicios</span>
+  </footer>
+
+  <script type="module" src="calculators.js"></script>
+</body>
+</html>

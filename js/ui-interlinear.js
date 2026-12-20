@@ -23,6 +23,323 @@ import { analyzeVerseSyntax } from './syntax-analyzer.js';
 import { analyzeVerseExpert } from './grammar-engine/core/grammar-engine.js';
 import { renderExpertAnalysisSection } from './ui-expert-panel.js';
 import { openBookPickerDialog, openNumberPickerDialog, openNoteEditorDialog } from './ui-dialogs.js';
+import { loadBook } from './data-loader.js';
+import {
+  BUILTIN_PATTERNS,
+  buildMorphToken,
+  searchPatternsInBooks
+} from '../extensions/engine/grammar-pattern-search.js';
+
+const SAME_STRUCT_SAMPLES = {
+  NT: { label: 'Muestra NT (Jn, Tit, Mt, Rom)', ids: ['nt_jhn', 'nt_tit', 'nt_mat', 'nt_rom'] },
+  LXX: { label: 'Muestra LXX (Gn, Éx, Rut)', ids: ['lxx_gen', 'lxx_exod', 'lxx_ruth'] },
+  HEBREW: { label: 'Muestra AT hebreo (Gn, Éx, Rut)', ids: ['lxx_gen', 'lxx_exod', 'lxx_ruth'] }
+};
+
+const MATCH_CLASS_META = {
+  COINCIDENCIA_EXACTA: { label: 'Exacta', color: 'var(--secondary)' },
+  COINCIDENCIA_ALTA: { label: 'Alta', color: 'var(--primary)' },
+  COINCIDENCIA_PARCIAL: { label: 'Parcial', color: 'var(--tertiary)' },
+  PARALELO_CONTEXTUAL: { label: 'Contextual', color: 'var(--text-secondary)' }
+};
+
+const sameStructureStates = new Map();
+const sameStructureMeta = new Map();
+
+function getSameStructureState(structKey) {
+  if (!sameStructureStates.has(structKey)) {
+    sameStructureStates.set(structKey, {
+      open: false,
+      patternId: null,
+      scope: 'CURRENT', // 'CURRENT' | 'SAMPLE'
+      loading: false,
+      error: null,
+      result: null,
+      searchedPatternId: null,
+      searchedScope: null
+    });
+  }
+  return sameStructureStates.get(structKey);
+}
+
+function detectPatternsForVerse(words, isHeb) {
+  const lang = isHeb ? 'hebrew' : 'greek';
+  const tokens = (words || []).map((w) => buildMorphToken(w, lang));
+  const detected = [];
+  for (const pat of BUILTIN_PATTERNS) {
+    if (pat.language !== lang) continue;
+    let hits = [];
+    try {
+      hits = pat.matcher(tokens) || [];
+    } catch {
+      hits = [];
+    }
+    if (hits.length) {
+      detected.push({
+        pattern: pat,
+        count: hits.length,
+        sampleLabel: hits[0].structureLabel || ''
+      });
+    }
+  }
+  return detected;
+}
+
+function getSampleConfig(bookId, isHeb) {
+  if (isHeb) return SAME_STRUCT_SAMPLES.HEBREW;
+  if (String(bookId || '').startsWith('nt_')) return SAME_STRUCT_SAMPLES.NT;
+  return SAME_STRUCT_SAMPLES.LXX;
+}
+
+function renderSameStructureSection({
+  structKey,
+  bookId,
+  chapterKey,
+  verseKey,
+  words,
+  isHeb,
+  refLabel
+}) {
+  const lang = isHeb ? 'hebrew' : 'greek';
+  const detected = detectPatternsForVerse(words, isHeb);
+  const detectedIds = new Set(detected.map((d) => d.pattern.id));
+  const allLangPatterns = BUILTIN_PATTERNS.filter((p) => p.language === lang);
+  const otherPatterns = allLangPatterns.filter((p) => !detectedIds.has(p.id));
+  const ss = getSameStructureState(structKey);
+
+  const defaultPatternId = detected[0]?.pattern.id || allLangPatterns[0]?.id || '';
+  const selectedPatternId = ss.patternId && allLangPatterns.some((p) => p.id === ss.patternId)
+    ? ss.patternId
+    : defaultPatternId;
+  ss.patternId = selectedPatternId;
+
+  sameStructureMeta.set(structKey, {
+    bookId,
+    chapterKey: String(chapterKey),
+    verseKey: String(verseKey),
+    isHeb,
+    lang,
+    refLabel,
+    patternId: selectedPatternId
+  });
+
+  const sampleCfg = getSampleConfig(bookId, isHeb);
+  const selectedPattern = allLangPatterns.find((p) => p.id === selectedPatternId) || null;
+  const currentBookName = getBookMeta(bookId)?.nameEs || bookId;
+  const subtitle = detected.length
+    ? `${detected.length} estructura(s) detectada(s) en ${refLabel}: ${detected[0].pattern.label}`
+    : `Sin patrón predefinido automático en ${refLabel}; puedes elegir uno manualmente.`;
+
+  const res = ss.result;
+  const displayResults = res?.filteredResults || [];
+  const counts = res?.countsByClass || {};
+
+  return `
+    <div class="accordion-section" data-same-struct-box="${esc(structKey)}">
+      <button type="button" class="accordion-trigger" data-toggle-same-struct="${esc(structKey)}">
+        <div style="min-width:0;flex:1">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <span class="accordion-title">Buscar textos con la misma estructura gramatical</span>
+            ${detected.length ? `<span class="parallel-count-pill">${detected.length} detectada${detected.length === 1 ? '' : 's'}</span>` : ''}
+          </div>
+          <div class="accordion-subtitle parallel-subtitle-clamp">${esc(subtitle)}</div>
+        </div>
+        <span>${ss.open ? ICONS.expandLess : ICONS.expandMore}</span>
+      </button>
+
+      ${!ss.open ? `
+        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:0 12px 10px 12px">
+          ${detected.slice(0, 3).map((d) => `
+            <button type="button" class="pill-btn" data-quick-same-struct="${esc(structKey)}" data-pattern-id="${esc(d.pattern.id)}" title="${esc(d.pattern.description)}">
+              ${esc(d.pattern.label)}
+            </button>
+          `).join('')}
+          ${!detected.length && selectedPattern ? `
+            <button type="button" class="pill-btn" data-quick-same-struct="${esc(structKey)}" data-pattern-id="${esc(selectedPattern.id)}">
+              Explorar patrones (${lang === 'hebrew' ? 'hebreo' : 'griego'})
+            </button>
+          ` : ''}
+          <a class="pill-btn" href="extensions/studio.html" style="text-decoration:none">Estudio extendido</a>
+          <a class="pill-btn" href="extensions/linguistic-calculators/ui/calculators.html" style="text-decoration:none">Calculadoras</a>
+        </div>
+      ` : ''}
+
+      ${ss.open ? `
+        <div class="accordion-body">
+          <div class="flow-row" style="align-items:center;gap:8px;flex-wrap:wrap">
+            <label style="display:flex;flex-direction:column;gap:3px;min-width:210px;flex:2">
+              <span class="muted" style="font-size:11px;font-weight:600">Estructura gramatical (${lang === 'hebrew' ? 'Hebreo AT' : 'Griego'})</span>
+              <select data-struct-pattern="${esc(structKey)}" style="padding:7px 8px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text-primary);font-size:12px">
+                ${detected.length ? `
+                  <optgroup label="Detectadas en este versículo">
+                    ${detected.map((d) => `
+                      <option value="${esc(d.pattern.id)}" ${d.pattern.id === selectedPatternId ? 'selected' : ''}>
+                        ${esc(d.pattern.label)} (${d.count})
+                      </option>
+                    `).join('')}
+                  </optgroup>
+                ` : ''}
+                ${otherPatterns.length ? `
+                  <optgroup label="Otros patrones disponibles (${lang === 'hebrew' ? 'hebreo' : 'griego'})">
+                    ${otherPatterns.map((p) => `
+                      <option value="${esc(p.id)}" ${p.id === selectedPatternId ? 'selected' : ''}>
+                        ${esc(p.label)}
+                      </option>
+                    `).join('')}
+                  </optgroup>
+                ` : ''}
+              </select>
+            </label>
+
+            <label style="display:flex;flex-direction:column;gap:3px;min-width:170px;flex:1">
+              <span class="muted" style="font-size:11px;font-weight:600">Alcance de búsqueda</span>
+              <select data-struct-scope="${esc(structKey)}" style="padding:7px 8px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text-primary);font-size:12px">
+                <option value="CURRENT" ${ss.scope === 'CURRENT' ? 'selected' : ''}>Libro actual (${esc(currentBookName)})</option>
+                <option value="SAMPLE" ${ss.scope === 'SAMPLE' ? 'selected' : ''}>${esc(sampleCfg.label)}</option>
+              </select>
+            </label>
+
+            <button type="button" class="control-chip active-primary" data-run-same-struct="${esc(structKey)}" ${ss.loading ? 'disabled' : ''} style="align-self:flex-end;padding:8px 14px">
+              ${ss.loading ? 'Buscando…' : 'Buscar paralelos'}
+            </button>
+          </div>
+
+          ${selectedPattern ? `
+            <div class="muted" style="font-size:11px;line-height:16px">
+              ${esc(selectedPattern.description)}
+            </div>
+          ` : ''}
+
+          ${ss.loading ? `
+            <div class="progress-bar"><div></div></div>
+            <div class="muted" style="font-size:12px">Analizando morfología y sintaxis de los versículos seleccionados…</div>
+          ` : ss.error ? `
+            <div class="error-banner" style="margin-top:0">${esc(ss.error)}</div>
+          ` : res ? `
+            <div class="subtle-box" style="display:flex;flex-direction:column;gap:6px">
+              <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                <strong style="font-size:12px">${displayResults.length} coincidencia(s) en otros versículos (${res.totalScannedVerses} analizados)</strong>
+                <div class="flow-row" style="gap:4px">
+                  ${Object.entries(counts).map(([cls, n]) => {
+                    const meta = MATCH_CLASS_META[cls] || { label: cls, color: 'var(--text-secondary)' };
+                    return `<span class="mono-font" style="font-size:10px;padding:2px 6px;border-radius:999px;border:1px solid ${meta.color};color:${meta.color}">${esc(meta.label)}: ${n}</span>`;
+                  }).join('')}
+                </div>
+              </div>
+              <div class="muted" style="font-size:11px">
+                Nota: Una semejanza estructural no garantiza idéntico significado contextual; verifica siempre el contexto.
+              </div>
+            </div>
+
+            ${displayResults.length ? `
+              <div style="display:flex;flex-direction:column;gap:6px;max-height:320px;overflow-y:auto;padding-right:2px">
+                ${displayResults.slice(0, 40).map((r) => {
+                  const meta = MATCH_CLASS_META[r.matchClass] || { label: r.matchClass, color: 'var(--text-secondary)' };
+                  return `
+                    <button type="button" class="scholar-card compact" data-jump-struct="${esc(r.bookId)}|${esc(r.chapterKey)}|${esc(r.verseKey)}|${esc(r.language)}" style="text-align:left;cursor:pointer;width:100%;display:flex;flex-direction:column;gap:3px">
+                      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+                        <strong style="font-size:13px;color:var(--primary)">${esc(r.ref)}</strong>
+                        <span class="mono-font" style="font-size:10px;color:${meta.color}">${esc(meta.label)}</span>
+                      </div>
+                      <div class="${r.language === 'hebrew' ? 'hebrew-font' : 'greek-font'}" style="font-size:14px;font-weight:600;color:var(--text-primary);direction:${r.language === 'hebrew' ? 'rtl' : 'ltr'}">${esc(r.structureLabel)}</div>
+                      ${(r.sharedFeatures || []).length ? `<div class="muted" style="font-size:11px">Coincide: ${esc(r.sharedFeatures.join(' · '))}</div>` : ''}
+                      ${(r.differences || []).length ? `<div style="font-size:11px;color:var(--tertiary)">Diferencia: ${esc(r.differences.join(' · '))}</div>` : ''}
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+              ${displayResults.length > 40 ? `<div class="muted" style="font-size:11px">Mostrando los primeros 40 de ${displayResults.length} resultados ordenados por cercanía estructural.</div>` : ''}
+            ` : `
+              <div class="muted" style="font-size:12px">No se encontraron otros versículos con este patrón en el alcance seleccionado. Prueba con «${esc(sampleCfg.label)}».</div>
+            `}
+          ` : `
+            <div class="muted" style="font-size:12px">Selecciona una estructura y pulsa «Buscar paralelos» para localizar otros versículos con la misma construcción.</div>
+          `}
+
+          <div class="flow-row" style="gap:6px;padding-top:2px">
+            <a class="pill-btn" href="extensions/studio.html" style="text-decoration:none">Abrir Estudio Extendido</a>
+            <a class="pill-btn" href="extensions/linguistic-calculators/ui/calculators.html" style="text-decoration:none">Abrir Calculadoras Lingüísticas</a>
+          </div>
+        </div>
+      ` : ''}
+    </div>
+  `;
+}
+
+async function runSameStructureSearch(structKey) {
+  const meta = sameStructureMeta.get(structKey);
+  if (!meta) return;
+  const ss = getSameStructureState(structKey);
+  const patternId = ss.patternId;
+  if (!patternId) return;
+
+  ss.open = true;
+  ss.loading = true;
+  ss.error = null;
+  setState({});
+
+  try {
+    let books = [];
+    const expectedTestament = meta.isHeb ? 'HEB' : (meta.bookId.startsWith('nt_') ? 'NT' : 'LXX');
+    const reuseActiveBook = (bId, expTest) => (
+      state.activeBook && state.activeBook.id === bId && state.activeBook.testament === expTest
+        ? state.activeBook
+        : null
+    );
+
+    if (ss.scope === 'CURRENT') {
+      const reused = reuseActiveBook(meta.bookId, expectedTestament);
+      if (reused) {
+        books = [reused];
+      } else {
+        const otEd = meta.isHeb ? 'HEBREW' : 'LXX';
+        const ntMode = meta.bookId.startsWith('nt_') ? (state.ntTextFilterMode || 'HGIB') : 'TAGNT';
+        const loaded = await loadBook(meta.bookId, ntMode, otEd);
+        books = [loaded];
+      }
+    } else {
+      const sampleCfg = getSampleConfig(meta.bookId, meta.isHeb);
+      const isNtSample = sampleCfg === SAME_STRUCT_SAMPLES.NT;
+      const otEd = meta.isHeb ? 'HEBREW' : 'LXX';
+      const ntMode = state.ntTextFilterMode || 'HGIB';
+      books = await Promise.all(
+        sampleCfg.ids.map((bId) => {
+          const exp = meta.isHeb ? 'HEB' : (isNtSample ? 'NT' : 'LXX');
+          return reuseActiveBook(bId, exp) || loadBook(bId, ntMode, otEd);
+        })
+      );
+    }
+
+    const raw = searchPatternsInBooks({
+      books,
+      patternId,
+      maxResults: 150,
+      sortBy: 'SCORE'
+    });
+
+    const filteredResults = (raw.results || []).filter(
+      (r) => !(r.bookId === meta.bookId && String(r.chapterKey) === meta.chapterKey && String(r.verseKey) === meta.verseKey)
+    );
+    const countsByClass = {};
+    for (const r of filteredResults) {
+      countsByClass[r.matchClass] = (countsByClass[r.matchClass] || 0) + 1;
+    }
+
+    ss.loading = false;
+    ss.searchedPatternId = patternId;
+    ss.searchedScope = ss.scope;
+    ss.result = {
+      ...raw,
+      filteredResults,
+      countsByClass
+    };
+    setState({});
+  } catch (err) {
+    ss.loading = false;
+    ss.error = `Error al buscar estructuras: ${err?.message || err}`;
+    setState({});
+  }
+}
 
 function getFilteredCatalog() {
   if (state.testamentFilter === 'LXX') return state.catalog.filter((b) => b.testament === 'LXX');
@@ -261,6 +578,16 @@ function renderBatch1Verses() {
           retryAttr: `data-retry-batch-parallel="${v.verseGreek}"`
         })}
 
+        ${renderSameStructureSection({
+          structKey: `batch1:lxx_gen:1:${v.verseGreek}`,
+          bookId: 'lxx_gen',
+          chapterKey: '1',
+          verseKey: String(v.verseGreek),
+          words: v.words || [],
+          isHeb: false,
+          refLabel: v.refDisplay || `Génesis 1:${v.verseGreek}`
+        })}
+
         <div class="accordion-section">
           <button type="button" class="accordion-trigger" data-toggle-batch-note="${v.verseGreek}">
             <div>
@@ -371,6 +698,16 @@ function renderCorpusVerse(activeBook, currentChapterObj, currentVerseRaw) {
         refLabel: verseDisplayRef,
         triggerAttr: 'id="btnToggleParallelVersions"',
         retryAttr: 'id="btnRetryParallelVersions"'
+      })}
+
+      ${renderSameStructureSection({
+        structKey: `corpus:${activeBook.id}:${isHeb ? 'HEB' : 'GR'}:${currentChapterObj?.c || state.activeChapterKey}:${currentVerseRaw.v}`,
+        bookId: activeBook.id,
+        chapterKey: currentChapterObj?.c || state.activeChapterKey,
+        verseKey: currentVerseRaw.v,
+        words,
+        isHeb,
+        refLabel: verseDisplayRef
       })}
 
       ${syntaxReport ? `
@@ -709,6 +1046,62 @@ export function renderInterlinearScreen(container) {
   container.querySelectorAll('[data-jump-parallel]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const [bId, ch, vs] = btn.getAttribute('data-jump-parallel').split('|');
+      jumpToBookVerse(bId, ch, vs);
+    });
+  });
+
+  // Same grammatical structure search bindings
+  container.querySelectorAll('[data-toggle-same-struct]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const key = btn.getAttribute('data-toggle-same-struct');
+      const ss = getSameStructureState(key);
+      ss.open = !ss.open;
+      setState({});
+    });
+  });
+
+  container.querySelectorAll('[data-quick-same-struct]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const key = btn.getAttribute('data-quick-same-struct');
+      const patId = btn.getAttribute('data-pattern-id');
+      const ss = getSameStructureState(key);
+      ss.patternId = patId;
+      ss.open = true;
+      runSameStructureSearch(key);
+    });
+  });
+
+  container.querySelectorAll('[data-struct-pattern]').forEach((sel) => {
+    sel.addEventListener('change', () => {
+      const key = sel.getAttribute('data-struct-pattern');
+      const ss = getSameStructureState(key);
+      ss.patternId = sel.value;
+      setState({});
+    });
+  });
+
+  container.querySelectorAll('[data-struct-scope]').forEach((sel) => {
+    sel.addEventListener('change', () => {
+      const key = sel.getAttribute('data-struct-scope');
+      const ss = getSameStructureState(key);
+      ss.scope = sel.value;
+      setState({});
+    });
+  });
+
+  container.querySelectorAll('[data-run-same-struct]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const key = btn.getAttribute('data-run-same-struct');
+      runSameStructureSearch(key);
+    });
+  });
+
+  container.querySelectorAll('[data-jump-struct]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const [bId, ch, vs, lang] = btn.getAttribute('data-jump-struct').split('|');
+      if (bId.startsWith('lxx_')) {
+        state.otTextEdition = lang === 'hebrew' ? 'HEBREW' : 'LXX';
+      }
       jumpToBookVerse(bId, ch, vs);
     });
   });

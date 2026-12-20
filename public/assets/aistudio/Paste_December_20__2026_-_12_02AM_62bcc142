@@ -1,0 +1,936 @@
+PROMPT MAESTRO: INTEGRACIÓN DE CALCULADORAS LINGÜÍSTICAS Y HERRAMIENTAS AVANZADAS EN BIBLIA INTERLINEAL PREMIUM WEB
+
+Actúa como un equipo multidisciplinario de ingenieros de software, lingüistas especializados en griego koiné y hebreo bíblico, expertos en morfosintaxis, diseñadores UX/UI y especialistas en aplicaciones web completamente offline.
+
+Tu tarea es AMPLIAR el proyecto existente Biblia Interlineal Premium Web, integrando un conjunto de calculadoras lingüísticas, herramientas de análisis gramatical y recursos pedagógicos que permitan comprender con profundidad el texto bíblico en sus idiomas originales.
+
+No debes crear una aplicación nueva ni reconstruir la aplicación existente. Debes trabajar sobre el proyecto actual, respetando rigurosamente su arquitectura, sus recursos y su funcionamiento.
+
+---
+
+1. CONDICIÓN ABSOLUTA: PROTEGER TODOS LOS ARCHIVOS ORIGINALES
+
+ESTA ES LA REGLA MÁS IMPORTANTE DE TODO EL PROYECTO.
+
+No puedes:
+
+- Modificar ningún archivo original.
+- Eliminar ningún archivo original.
+- Reemplazar ningún archivo original.
+- Renombrar ningún archivo original.
+- Mover ningún archivo original.
+- Cambiar código existente.
+- Cambiar configuraciones existentes.
+- Modificar bases de datos o corpus originales.
+- Modificar archivos HTML, CSS o JavaScript existentes.
+- Modificar el lector interlineal original.
+- Modificar el motor gramatical original.
+- Modificar los archivos de traducciones.
+- Modificar el sistema de navegación existente.
+- Modificar el service worker original.
+- Modificar las pruebas originales.
+
+Todas las funcionalidades nuevas deben desarrollarse exclusivamente en archivos nuevos, carpetas nuevas y módulos complementarios.
+
+Antes de comenzar:
+
+1. Inspecciona todo el repositorio.
+2. Identifica los archivos originales.
+3. Examina las funcionalidades que ya existen.
+4. Identifica los motores que pueden reutilizarse.
+5. Detecta las calculadoras y herramientas que ya están implementadas total o parcialmente.
+6. Identifica las redundancias entre la aplicación principal y las extensiones.
+7. Registra un inventario de los archivos originales y sus hashes SHA-256.
+8. Conserva ese inventario como referencia para la verificación final.
+
+Si alguna funcionalidad necesita modificar un archivo original para integrarse, NO LO HAGAS. Busca una alternativa mediante módulos independientes, puntos de extensión existentes o una interfaz complementaria.
+
+Si no existe un mecanismo seguro para integrar una función en el lector original, desarrolla esa función en el Estudio Gramatical Extendido y documenta claramente la limitación. No simules una integración que realmente no existe.
+
+Al finalizar, vuelve a calcular los hashes y verifica que todos los archivos originales continúan intactos.
+
+---
+
+2. INSPECCIÓN ANTES DE IMPLEMENTAR
+
+No empieces creando archivos indiscriminadamente.
+
+Primero revisa la arquitectura y los recursos existentes.
+
+El proyecto contiene o ha contenido módulos como:
+
+- Motor gramatical central.
+- Motor de hipótesis.
+- Motor de reglas.
+- Motor de evidencias.
+- Motor de explicaciones.
+- Motor de trazabilidad.
+- Motor de traducciones.
+- Motor griego.
+- Motor de morfología griega.
+- Motor de sintaxis griega.
+- Base de reglas griegas.
+- Motor hebreo.
+- Motor de morfología hebrea.
+- Base de reglas hebreas.
+- Administrador offline.
+- Inspector de palabras.
+- Lector interlineal.
+- Buscador.
+- Biblioteca gramatical.
+- Estudio Gramatical Extendido.
+- Buscador de patrones.
+- Comparador contextual.
+- Comparador de estructuras.
+- Explorador de reglas.
+- Explorador de evidencias.
+- Estadísticas lingüísticas.
+- Estudio guiado.
+- Generador de prácticas.
+
+También pueden existir módulos adicionales que no aparecen en esta lista.
+
+Debes inspeccionar los archivos reales antes de tomar decisiones.
+
+IMPORTANTE:
+
+No dupliques motores, diccionarios, corpus, reglas ni funcionalidades que ya estén disponibles.
+
+Si una calculadora ya existe, mejórala únicamente mediante un módulo complementario o aprovecha su funcionamiento desde una nueva interfaz.
+
+Cada herramienta nueva debe tener una finalidad claramente diferenciada.
+
+---
+
+3. OBJETIVO GENERAL
+
+Crear un conjunto integrado de calculadoras lingüísticas bíblicas que permitan analizar:
+
+- Palabras.
+- Lemas.
+- Raíces.
+- Formas morfológicas.
+- Verbos.
+- Casos.
+- Preposiciones.
+- Funciones sintácticas.
+- Relaciones gramaticales.
+- Construcciones.
+- Estructuras oracionales.
+- Frecuencias.
+- Concordancias.
+- Paralelismos gramaticales.
+- Semejanzas estructurales.
+- Contextos lingüísticos.
+- Evidencias y reglas gramaticales.
+
+Las herramientas deben explicar cómo se llega a cada resultado.
+
+No deben limitarse a mostrar números, etiquetas o clasificaciones.
+
+El propósito es que una persona sin conocimientos avanzados de griego o hebreo pueda comprender el análisis y, si lo desea, profundizar técnicamente.
+
+---
+
+4. CALCULADORAS QUE DEBES IMPLEMENTAR O COMPLETAR
+
+Antes de crear cada una, verifica si ya existe una herramienta equivalente. Si existe, reutiliza su motor y completa únicamente las capacidades que falten.
+
+CALCULADORA 1. ANÁLISIS MORFOLÓGICO COMPLETO
+
+Crear una herramienta para examinar cada palabra de los textos originales.
+
+Para griego koiné:
+
+Mostrar, cuando los datos estén disponibles:
+
+- Forma original.
+- Transliteración.
+- Lema.
+- Significado léxico.
+- Categoría gramatical.
+- Caso.
+- Género.
+- Número.
+- Tiempo verbal.
+- Aspecto.
+- Voz.
+- Modo.
+- Persona.
+- Función morfológica.
+- Información adicional disponible en el corpus.
+
+Para hebreo bíblico:
+
+Mostrar, cuando corresponda:
+
+- Forma original.
+- Transliteración.
+- Lema.
+- Raíz.
+- Categoría gramatical.
+- Binyan.
+- Conjugación o forma verbal.
+- Persona.
+- Género.
+- Número.
+- Estado.
+- Información sobre sufijos y prefijos.
+- Función morfológica.
+- Información adicional disponible en los datos.
+
+Explicación pedagógica:
+
+Cada resultado debe responder:
+
+1. ¿Qué significa esta característica?
+2. ¿Cómo se identifica?
+3. ¿Qué información aporta?
+4. ¿Qué no permite concluir por sí sola?
+5. ¿Qué otras formas o análisis podrían ser posibles?
+
+No inventes información que no esté disponible.
+
+Cuando exista incertidumbre, indícala.
+
+---
+
+CALCULADORA 2. ANALIZADOR DE FORMAS VERBALES
+
+Crear una herramienta especializada para analizar las formas verbales.
+
+Griego:
+
+- Lema verbal.
+- Forma conjugada.
+- Tiempo.
+- Aspecto.
+- Voz.
+- Modo.
+- Persona.
+- Número.
+- Desinencias.
+- Características morfológicas.
+- Relación con el contexto de la oración.
+
+Hebreo:
+
+- Raíz.
+- Binyan.
+- Forma verbal.
+- Persona.
+- Género.
+- Número.
+- Características de conjugación.
+- Prefijos y sufijos.
+- Información aspectual o temporal cuando esté respaldada por los datos.
+
+La herramienta debe explicar:
+
+- Cómo está formada la palabra.
+- Qué características la identifican.
+- Qué opciones de análisis son posibles.
+- Qué diferencias existen entre las formas.
+- Qué información contextual puede ayudar a distinguirlas.
+
+No conviertas automáticamente una categoría morfológica en una conclusión temporal, doctrinal o interpretativa.
+
+Distingue entre morfología y significado contextual.
+
+---
+
+CALCULADORA 3. ANALIZADOR DE CASOS Y PREPOSICIONES
+
+Crear un módulo para examinar las relaciones gramaticales expresadas mediante casos y preposiciones.
+
+En griego:
+
+Examinar:
+
+- Nominativo.
+- Genitivo.
+- Dativo.
+- Acusativo.
+- Vocativo.
+- Preposiciones.
+- Régimen preposicional.
+- Relaciones entre sustantivos, adjetivos y verbos.
+- Posibles funciones sintácticas.
+
+En hebreo:
+
+Utilizar las categorías propias de la lengua hebrea:
+
+- Preposiciones.
+- Partículas.
+- Construcciones de estado constructo.
+- Relaciones entre sustantivos.
+- Sufijos pronominales.
+- Complementos.
+- Relaciones sintácticas identificables en los datos.
+
+No trasladar mecánicamente las categorías del griego al hebreo.
+
+Resultado esperado:
+
+La herramienta debe explicar qué relación gramatical puede expresar cada construcción, qué alternativas existen y qué evidencias respaldan el análisis.
+
+---
+
+CALCULADORA 4. ANALIZADOR DE ESTRUCTURAS GRAMATICALES
+
+Crear una calculadora que permita estudiar cómo se organiza una oración.
+
+Debe identificar, cuando los datos lo permitan:
+
+- Sujeto.
+- Predicado.
+- Verbo principal.
+- Complementos.
+- Objetos.
+- Modificadores.
+- Adjetivos.
+- Genitivos.
+- Participios.
+- Infinitivos.
+- Oraciones subordinadas.
+- Construcciones nominales.
+- Relaciones entre palabras.
+
+Debe presentar un esquema comprensible de la estructura.
+
+Cuando sea posible, mostrar un árbol sintáctico interactivo.
+
+El usuario debe poder seleccionar una palabra y comprender:
+
+- De qué elemento depende.
+- Qué función desempeña.
+- Qué palabras modifica.
+- Qué relación mantiene con el verbo.
+- Qué otras interpretaciones sintácticas podrían ser posibles.
+
+Distinguir siempre las relaciones anotadas directamente en el corpus de las inferidas por el motor.
+
+No presentar una inferencia automática como si fuera un dato explícito del manuscrito o de la fuente lingüística.
+
+---
+
+CALCULADORA 5. EXPLORADOR DE RAÍCES Y LEMAS
+
+Crear una herramienta para investigar la relación entre las formas de una palabra y su lema o raíz.
+
+Debe permitir:
+
+- Buscar una forma original.
+- Buscar un lema.
+- Buscar una raíz.
+- Ver variantes morfológicas.
+- Encontrar apariciones.
+- Consultar contextos.
+- Comparar usos.
+- Identificar diferencias gramaticales entre apariciones.
+- Consultar información léxica disponible.
+
+Mostrar las referencias bíblicas y permitir abrir los versículos relacionados cuando exista un mecanismo seguro de navegación.
+
+No confundir automáticamente que dos palabras compartan raíz con que tengan el mismo significado en todos sus contextos.
+
+---
+
+CALCULADORA 6. FRECUENCIA Y CONCORDANCIA LINGÜÍSTICA
+
+Crear una herramienta que permita calcular y consultar:
+
+- Frecuencia de una forma.
+- Frecuencia de un lema.
+- Frecuencia de una raíz.
+- Distribución por libro.
+- Distribución por capítulo.
+- Distribución por corpus.
+- Variantes morfológicas.
+- Contextos de aparición.
+- Construcciones asociadas.
+- Concordancias.
+
+El usuario debe poder filtrar los resultados.
+
+Los cálculos deben proceder exclusivamente de los corpus disponibles localmente.
+
+No inventar cantidades ni completar estadísticas con estimaciones.
+
+Mostrar el corpus utilizado y los criterios de búsqueda.
+
+Si los datos disponibles no permiten calcular una frecuencia determinada, explicar esa limitación.
+
+Evitar duplicar las estadísticas lingüísticas que ya existan.
+
+---
+
+CALCULADORA 7. COMPARADOR DE SEMEJANZAS ESTRUCTURALES
+
+Esta herramienta es especialmente importante.
+
+Debe permitir comparar construcciones gramaticales aunque utilicen palabras completamente diferentes.
+
+Por ejemplo, comparar:
+
+- Estructura de sujeto y verbo.
+- Construcciones nominales.
+- Relaciones de genitivo.
+- Construcciones participiales.
+- Construcciones infinitivas.
+- Relaciones entre preposición y caso.
+- Construcciones verbales.
+- Orden de palabras.
+- Relaciones sintácticas.
+
+Debe mostrar:
+
+1. Elementos coincidentes.
+2. Elementos diferentes.
+3. Características morfológicas.
+4. Relaciones sintácticas.
+5. Contexto.
+6. Evidencias.
+7. Diferencias que impiden considerar las estructuras equivalentes.
+
+MUY IMPORTANTE:
+
+La semejanza estructural no demuestra equivalencia semántica.
+
+La coincidencia gramatical tampoco demuestra por sí misma que dos pasajes tengan idéntico significado o interpretación.
+
+La herramienta debe explicar exactamente qué se está comparando.
+
+---
+
+CALCULADORA 8. COMPARADOR DE CONSTRUCCIONES Y CONTEXTOS
+
+Crear un sistema que permita comparar un pasaje con otros pasajes que presenten características gramaticales semejantes.
+
+Debe buscar coincidencias mediante criterios objetivos:
+
+- Morfología.
+- Sintaxis.
+- Lemas.
+- Raíces.
+- Construcciones.
+- Relaciones gramaticales.
+- Contextos lingüísticos.
+
+Debe incluir resultados que apoyen y resultados que dificulten una hipótesis.
+
+No debe buscar únicamente ejemplos favorables.
+
+Mostrar por qué cada pasaje fue seleccionado.
+
+Permitir comparar las diferencias entre las construcciones.
+
+Reutilizar el buscador universal de patrones y los motores de comparación existentes.
+
+---
+
+CALCULADORA 9. COMPARADOR DE TRADUCCIONES
+
+Crear una herramienta que permita examinar cómo diferentes traducciones representan una misma construcción del texto original.
+
+IMPORTANTE: conservar las traducciones del Nuevo Mundo de 1987 y 2019 al principio de la presentación, tal como ya está previsto en el proyecto.
+
+No cambiar su orden prioritario.
+
+Mostrar:
+
+- Texto original.
+- Traducciones paralelas.
+- Palabras correspondientes.
+- Diferencias de traducción.
+- Construcciones gramaticales relevantes.
+- Información morfológica.
+- Posibles decisiones interpretativas del traductor.
+
+La herramienta debe distinguir entre:
+
+- Lo que expresa la forma original.
+- Lo que permite la estructura gramatical.
+- Lo que ha elegido expresar cada traducción.
+- Lo que constituye una explicación interpretativa.
+
+No declarar automáticamente que una traducción es correcta o incorrecta por diferir de otra.
+
+---
+
+5. ÁRBOL SINTÁCTICO INTERACTIVO
+
+Además de las calculadoras anteriores, implementar o completar un árbol sintáctico visual.
+
+Debe permitir observar una oración como una estructura de relaciones.
+
+Cada elemento debe poder seleccionarse para mostrar:
+
+- Palabra.
+- Lema.
+- Morfología.
+- Función.
+- Dependencia.
+- Regla aplicable.
+- Evidencias.
+- Alternativas posibles.
+
+Incluir una leyenda para diferenciar:
+
+- Datos originales del corpus.
+- Anotaciones lingüísticas existentes.
+- Inferencias del motor.
+- Interpretaciones posibles.
+
+No presentar todas las relaciones como certezas cuando el corpus no las proporciona directamente.
+
+---
+
+6. EXPLICACIONES PEDAGÓGICAS EN TRES NIVELES
+
+Todas las calculadoras deben compartir un sistema de explicación con tres niveles.
+
+Nivel 1: Sencillo
+
+Explicación para personas sin conocimientos de idiomas bíblicos.
+
+Utilizar lenguaje claro y ejemplos comprensibles.
+
+Responder qué significa el resultado y por qué es importante.
+
+Nivel 2: Intermedio
+
+Explicar los conceptos gramaticales, las relaciones entre palabras y las alternativas.
+
+Introducir terminología lingüística acompañada de definiciones.
+
+Nivel 3: Técnico
+
+Mostrar:
+
+- Etiquetas morfológicas.
+- Información del corpus.
+- Reglas gramaticales.
+- Relaciones sintácticas.
+- Criterios de análisis.
+- Evidencias.
+- Limitaciones.
+- Alternativas técnicas.
+
+Los tres niveles deben utilizar los mismos datos y conclusiones.
+
+No modificar una conclusión al cambiar el nivel de explicación.
+
+El nivel sencillo debe mostrarse primero.
+
+El usuario podrá profundizar voluntariamente.
+
+---
+
+7. NEUTRALIDAD LINGÜÍSTICA UNIVERSAL
+
+Este principio debe aplicarse a todas las herramientas, sin excepción.
+
+La aplicación debe ser neutral respecto a todas las denominaciones y posturas doctrinales.
+
+No debe favorecer ninguna interpretación religiosa predeterminada.
+
+No debe utilizar una doctrina como regla gramatical.
+
+No debe seleccionar ejemplos exclusivamente favorables a una postura.
+
+Debe aplicar los mismos criterios lingüísticos a todos los libros, capítulos, versículos y construcciones.
+
+Cada análisis debe distinguir:
+
+1. Dato textual.
+2. Dato morfológico.
+3. Anotación sintáctica.
+4. Inferencia sintáctica.
+5. Hipótesis lingüística.
+6. Interpretación.
+7. Conclusión teológica, si corresponde.
+
+No confundir estos niveles.
+
+Las alternativas deben evaluarse de acuerdo con la evidencia lingüística disponible.
+
+No presentar automáticamente todas las alternativas como igualmente sólidas.
+
+Tampoco descartar una alternativa simplemente porque no sea la interpretación más habitual.
+
+Cuando existan varias posibilidades defendibles, mostrarlas y explicar sus argumentos y limitaciones.
+
+---
+
+8. INTEGRACIÓN EN EL ESTUDIO GRAMATICAL EXTENDIDO
+
+Las calculadoras deben integrarse en el sistema de Estudio Gramatical Extendido existente, sin crear una navegación innecesariamente complicada.
+
+Organizar las herramientas de manera intuitiva.
+
+Propuesta:
+
+A. Analizar
+
+- Morfología.
+- Formas verbales.
+- Casos y preposiciones.
+- Estructura sintáctica.
+- Árbol sintáctico.
+
+B. Investigar
+
+- Raíces y lemas.
+- Frecuencias y concordancias.
+- Búsqueda de construcciones.
+- Contextos relacionados.
+
+C. Comparar
+
+- Comparación de estructuras.
+- Construcciones semejantes.
+- Contextos.
+- Traducciones.
+
+D. Profundizar
+
+- Reglas gramaticales.
+- Evidencias.
+- Alternativas.
+- Estadísticas.
+- Análisis técnico.
+
+No es necesario que todas estas herramientas aparezcan como botones principales.
+
+Mantener una interfaz sencilla.
+
+Las herramientas avanzadas pueden estar agrupadas en secciones secundarias.
+
+No eliminar funcionalidades que ya existen.
+
+No duplicar pantallas que realizan el mismo trabajo.
+
+---
+
+9. ESTUDIO GUIADO POR VERSÍCULO
+
+El sistema debe permitir que el usuario seleccione un versículo y encuentre un recorrido de estudio completo, pero opcional.
+
+Orden recomendado:
+
+1. Comprende el versículo.
+2. Descubre cada palabra.
+3. Examina su morfología.
+4. Comprende cómo se construye la oración.
+5. Observa el árbol sintáctico.
+6. Explora las construcciones gramaticales.
+7. Compara pasajes semejantes.
+8. Examina las traducciones.
+9. Consulta reglas y evidencias.
+10. Explora las alternativas interpretativas.
+11. Profundiza en el análisis técnico.
+12. Realiza una práctica opcional.
+
+No imponer un recorrido obligatorio.
+
+Permitir acceder directamente a cualquier herramienta.
+
+No convertir la aplicación en un curso ni exigir exámenes para avanzar.
+
+---
+
+10. FUNCIONAMIENTO COMPLETAMENTE OFFLINE
+
+Todas las nuevas funcionalidades deben funcionar localmente.
+
+Requisitos:
+
+- Sin API keys.
+- Sin servicios externos de inteligencia artificial.
+- Sin dependencia de servidores externos.
+- Sin servicios externos para procesar textos.
+- Sin cuentas de usuario obligatorias.
+- Sin sincronización obligatoria.
+- Sin telemetría externa.
+- Sin llamadas de red para ejecutar los análisis.
+
+Reutilizar los datos locales y motores existentes.
+
+Si se necesitan índices adicionales, crearlos en archivos nuevos, de manera reconstruible y sin duplicar innecesariamente los corpus.
+
+La persistencia local debe utilizar mecanismos compatibles con la arquitectura existente, como IndexedDB o almacenamiento local, cuando corresponda.
+
+No cambiar el service worker original.
+
+Documentar cómo se inicializan, actualizan y reconstruyen los índices.
+
+---
+
+11. CALIDAD DE LOS RESULTADOS
+
+Cada calculadora debe cumplir estas condiciones:
+
+- Resultados trazables.
+- Datos verificables.
+- Criterios de búsqueda visibles.
+- Referencias bíblicas.
+- Reglas utilizadas.
+- Explicaciones comprensibles.
+- Limitaciones explícitas.
+- Alternativas lingüísticas.
+- Ausencia de resultados inventados.
+
+Cuando un análisis no pueda realizarse por falta de información, mostrar un mensaje explicativo.
+
+No utilizar heurísticas como si fueran anotaciones verificadas.
+
+No ocultar resultados porque contradigan una hipótesis.
+
+No limitar arbitrariamente las alternativas visibles.
+
+No utilizar porcentajes de confianza sin una metodología estadística validada.
+
+Si se utiliza una puntuación de semejanza estructural, explicar su fórmula y los elementos que intervienen. No presentarla como una probabilidad de que una interpretación sea correcta.
+
+---
+
+12. DISEÑO Y EXPERIENCIA DE USUARIO
+
+Mantener la identidad visual de Biblia Interlineal Premium Web.
+
+El diseño debe ser:
+
+- Profesional.
+- Limpio.
+- Moderno.
+- Legible.
+- Adaptable a móviles.
+- Cómodo en pantallas grandes.
+- Coherente con la interfaz existente.
+
+No sobrecargar las pantallas.
+
+Mostrar primero las explicaciones sencillas.
+
+Permitir expandir detalles técnicos.
+
+Utilizar tablas cuando sean apropiadas.
+
+Utilizar diagramas y árboles sintácticos cuando aporten claridad.
+
+Los elementos interactivos deben funcionar realmente.
+
+No crear botones decorativos sin funcionalidad.
+
+No mostrar calculadoras vacías o resultados de demostración como si fueran análisis reales.
+
+---
+
+13. PRUEBAS OBLIGATORIAS
+
+Antes de dar por terminada cualquier herramienta, comprobar:
+
+1. Que carga correctamente.
+2. Que utiliza los datos reales del proyecto.
+3. Que funciona sin conexión.
+4. Que no necesita claves API.
+5. Que no duplica funcionalidades existentes.
+6. Que no rompe otras extensiones.
+7. Que funciona en escritorio y móvil.
+8. Que sus resultados son trazables.
+9. Que muestra correctamente los datos ausentes.
+10. Que conserva las alternativas lingüísticas.
+11. Que no favorece una postura doctrinal.
+12. Que las explicaciones de los tres niveles son coherentes.
+
+Crear pruebas nuevas en archivos nuevos.
+
+Incluir pruebas para griego y hebreo.
+
+Probar diferentes tipos de construcciones, no solamente un versículo.
+
+Incluir ejemplos que permitan detectar falsos positivos y falsos negativos.
+
+---
+
+14. ORDEN DE IMPLEMENTACIÓN
+
+Trabaja por fases para evitar errores.
+
+FASE 1. AUDITORÍA
+
+- Inspeccionar el repositorio.
+- Identificar funcionalidades existentes.
+- Identificar redundancias.
+- Registrar archivos originales.
+- Crear inventario y hashes.
+- Diseñar la arquitectura complementaria.
+
+No modificar originales.
+
+FASE 2. REUTILIZACIÓN DE MOTORES
+
+Identificar qué motores existentes alimentarán cada calculadora.
+
+Definir adaptadores nuevos si son necesarios.
+
+No duplicar los motores.
+
+FASE 3. CALCULADORAS PRINCIPALES
+
+Priorizar:
+
+1. Analizador morfológico.
+2. Analizador de formas verbales.
+3. Analizador de casos y preposiciones.
+4. Analizador de estructuras gramaticales.
+5. Árbol sintáctico interactivo.
+
+FASE 4. HERRAMIENTAS DE INVESTIGACIÓN
+
+Implementar o completar:
+
+6. Explorador de raíces y lemas.
+7. Frecuencia y concordancia.
+8. Comparador de semejanzas estructurales.
+9. Comparador de construcciones y contextos.
+10. Comparador de traducciones.
+
+FASE 5. INTEGRACIÓN PEDAGÓGICA
+
+- Unificar explicaciones.
+- Incorporar los tres niveles.
+- Integrar las herramientas en el estudio guiado.
+- Mantener la navegación sencilla.
+- Conservar la libertad de exploración.
+
+FASE 6. PRUEBAS Y VERIFICACIÓN
+
+- Ejecutar las pruebas.
+- Revisar errores.
+- Comprobar el funcionamiento offline.
+- Comprobar la neutralidad.
+- Comparar los hashes de los archivos originales.
+- Documentar las funcionalidades terminadas y pendientes.
+
+---
+
+15. ESTRUCTURA DE ARCHIVOS
+
+Utiliza una arquitectura complementaria dentro de carpetas nuevas.
+
+Puedes proponer una organización similar a esta, adaptándola a lo que encuentres:
+
+extensions/linguistic-calculators/
+core/
+greek/
+hebrew/
+syntax/
+comparison/
+concordance/
+pedagogy/
+ui/
+tests/
+indexes/
+documentation/
+
+No es obligatorio utilizar exactamente estos nombres.
+
+Lo obligatorio es que todos los archivos creados sean nuevos y que no sustituyan archivos originales.
+
+Mantén las dependencias entre módulos claras.
+
+Evita crear múltiples versiones del mismo motor.
+
+---
+
+16. INFORME FINAL OBLIGATORIO
+
+Cuando termines, entrega un informe claro que incluya:
+
+A. Auditoría
+
+- Qué funcionalidades ya existían.
+- Qué funcionalidades se reutilizaron.
+- Qué funcionalidades se completaron.
+- Qué funcionalidades nuevas se añadieron.
+- Qué redundancias se evitaron.
+
+B. Calculadoras
+
+Para cada calculadora indica:
+
+- Nombre.
+- Función.
+- Archivos nuevos creados.
+- Motores reutilizados.
+- Datos utilizados.
+- Pruebas realizadas.
+- Limitaciones existentes.
+
+C. Integración
+
+Explica dónde aparece cada herramienta y cómo se accede a ella.
+
+Distingue entre una integración real en la aplicación principal y una herramienta complementaria independiente.
+
+D. Funcionamiento offline
+
+Explica cómo se garantiza el procesamiento local y qué recursos necesita cada módulo.
+
+E. Protección de originales
+
+Presenta:
+
+- Cantidad de archivos originales inventariados.
+- Hashes iniciales.
+- Hashes finales.
+- Archivos originales modificados.
+- Archivos originales eliminados.
+- Archivos originales renombrados o movidos.
+
+El resultado obligatorio debe ser:
+
+- Archivos originales modificados: 0.
+- Archivos originales eliminados: 0.
+- Archivos originales renombrados: 0.
+- Archivos originales movidos: 0.
+
+Si cualquier hash original cambia, detén la entrega y explica el problema. No declares que la protección se cumplió.
+
+F. Estado real
+
+Clasifica cada función como:
+
+- Terminada y probada.
+- Implementada, pendiente de pruebas.
+- Parcialmente implementada.
+- Pendiente por limitaciones de datos o arquitectura.
+
+No declares que una función está terminada si solamente has creado su interfaz.
+
+---
+
+INSTRUCCIÓN FINAL
+
+Quiero una ampliación profesional, completa y rigurosa de Biblia Interlineal Premium Web.
+
+No quiero una aplicación nueva.
+
+No quiero que reemplaces los motores existentes.
+
+No quiero que dupliques funcionalidades.
+
+No quiero que modifiques ni un solo archivo original.
+
+Quiero que las calculadoras aprovechen los datos y recursos lingüísticos que ya tiene el proyecto y que expliquen de manera clara cómo funciona la gramática del griego koiné y del hebreo bíblico.
+
+La prioridad es la precisión lingüística, la transparencia, la neutralidad, la pedagogía y el funcionamiento offline.
+
+Comienza por la auditoría del repositorio. No implementes nada hasta conocer la arquitectura real y haber identificado los puntos de extensión seguros.
+
+Si una integración requiere modificar archivos originales, no la realices: documenta la limitación y desarrolla únicamente la alternativa complementaria que pueda funcionar sin modificar esos archivos.
+
+Trabaja por fases, verifica cada fase y entrega resultados reales, no solamente propuestas o archivos vacíos.

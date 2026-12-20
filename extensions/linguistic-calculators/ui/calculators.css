@@ -1,0 +1,253 @@
+/*
+ * Estilos complementarios de la interfaz de Calculadoras Lingüísticas.
+ * Reutiliza las variables y tipografías locales de ../../css/style.css y ../studio.css.
+ * Cero CDNs, cero fuentes externas.
+ */
+
+.lc-nav-groups {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px;
+  margin-bottom: 16px;
+}
+
+.lc-group {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 8px 10px;
+}
+
+.lc-group-title {
+  font-size: 11px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+  margin: 0 0 6px;
+}
+
+.lc-group-btns {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 5px;
+}
+
+.lc-tool-btn {
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text-secondary);
+  border-radius: 7px;
+  padding: 5px 9px;
+  font-family: var(--font-sans);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.lc-tool-btn:hover {
+  background: var(--surface-variant);
+  color: var(--text-primary);
+}
+
+.lc-tool-btn.active {
+  background: var(--primary);
+  color: var(--on-primary);
+  border-color: var(--primary);
+}
+
+/* Árbol sintáctico interactivo */
+.lc-tree-legend {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-bottom: 12px;
+}
+
+.lc-legend-item {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  color: var(--text-secondary);
+  background: var(--bg);
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  padding: 4px 8px;
+}
+
+.lc-dot {
+  width: 10px;
+  height: 10px;
+  border-radius: 50%;
+  display: inline-block;
+}
+
+.lc-dot-corpus { background: var(--primary); }
+.lc-dot-annot { background: var(--secondary); }
+.lc-dot-infer { background: var(--tertiary); }
+.lc-dot-hyp { background: var(--error); }
+
+.lc-tree-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1.55fr) minmax(260px, 1fr);
+  gap: 14px;
+  align-items: start;
+}
+
+.lc-tree-canvas {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+
+.lc-clause-box {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 12px;
+  background: var(--bg);
+}
+
+.lc-tree-root-wrap {
+  display: flex;
+  justify-content: center;
+  margin-bottom: 10px;
+}
+
+.lc-tree-node {
+  border: 2px solid var(--border);
+  background: var(--surface);
+  color: var(--text-primary);
+  border-radius: 10px;
+  padding: 8px 12px;
+  cursor: pointer;
+  text-align: center;
+  min-width: 108px;
+  max-width: 220px;
+  transition: transform 0.12s ease, border-color 0.12s ease;
+}
+
+.lc-tree-node:hover {
+  transform: translateY(-1px);
+  border-color: var(--primary);
+}
+
+.lc-tree-node.selected {
+  outline: 2px solid var(--primary);
+  outline-offset: 2px;
+}
+
+.lc-prov-DATO_DE_CORPUS { border-color: var(--primary); }
+.lc-prov-ANOTACION_LINGUISTICA { border-color: var(--secondary); }
+.lc-prov-INFERENCIA { border-color: var(--tertiary); }
+.lc-prov-HIPOTESIS { border-color: var(--error); }
+
+.lc-node-word {
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.3;
+}
+
+.lc-node-gloss {
+  font-size: 11.5px;
+  color: var(--text-secondary);
+}
+
+.lc-node-role {
+  font-size: 10.5px;
+  color: var(--text-muted);
+  margin-top: 2px;
+}
+
+.lc-tree-branches {
+  border-top: 2px dashed var(--border);
+  padding-top: 12px;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  justify-content: center;
+}
+
+.lc-tree-inspector {
+  position: sticky;
+  top: 76px;
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 14px;
+}
+
+.lc-tree-inspector h4 {
+  margin: 0 0 8px;
+  font-size: 14px;
+}
+
+/* Flujo de 12 pasos */
+.lc-steps-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 10px;
+}
+
+.lc-step-card {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px 12px;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.lc-step-card h4 {
+  margin: 0;
+  font-size: 13px;
+  color: var(--text-primary);
+}
+
+.lc-step-card p {
+  margin: 0;
+  font-size: 12px;
+  color: var(--text-secondary);
+}
+
+.lc-qa-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+  gap: 8px;
+  margin-top: 8px;
+}
+
+.lc-qa-item {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: var(--surface-subtle);
+  font-size: 12.5px;
+}
+
+.lc-qa-item strong {
+  display: block;
+  font-size: 11px;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  margin-bottom: 3px;
+}
+
+.lc-priority-row {
+  background: var(--primary-container);
+  border-radius: 8px;
+  padding: 8px 10px;
+  margin-bottom: 6px;
+}
+
+@media (max-width: 860px) {
+  .lc-tree-layout {
+    grid-template-columns: 1fr;
+  }
+  .lc-tree-inspector {
+    position: static;
+  }
+}
