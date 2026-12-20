@@ -12,6 +12,7 @@ import { evaluateRules } from '../core/rule-engine.js';
 import { ReasoningTrace } from '../core/reasoning-trace.js';
 import { buildSentenceExplanationSummary } from '../core/explanation-builder.js';
 import { buildGrammaticalTranslations } from '../core/translation-engine.js';
+import { buildClauseAnalyses } from '../core/clause-analysis-builder.js';
 import { parseGreekMorphology } from './greek-morphology.js';
 import { GREEK_RULES } from './greek-rules-kb.js';
 import {
@@ -289,9 +290,15 @@ export function runGreekExpertAnalysis(words = [], options = {}) {
     }
   }
 
-  // C. Hipótesis para genitivos adnominales (NO confundir caso genitivo con posesión automática)
-  const genDeps = dependencies.filter((d) => d.relation === 'modificador en genitivo');
-  for (const dep of genDeps.slice(0, 4)) {
+  // C. Hipótesis para genitivos adnominales (evaluados por cláusula para no omitir oraciones posteriores)
+  const genDepsAll = dependencies.filter((d) => d.relation === 'modificador en genitivo');
+  const genDeps = clauses.length
+    ? clauses.flatMap((cl) => {
+        const set = new Set(cl.wordIds);
+        return genDepsAll.filter((d) => set.has(d.dependentId)).slice(0, 3);
+      })
+    : genDepsAll.slice(0, 4);
+  for (const dep of genDeps) {
     const topic = `Función del genitivo «${dep.headText} … ${dep.dependentText}»`;
     const isActionHead = ['αγαπη', 'πιστις', 'πίστις', 'γνωσις', 'γνῶσις', 'ευαγγελιον', 'μαρτυρια', 'κριμα', 'λογος'].includes(
       tokens.find((x) => x.id === dep.headId)?.normalizedLemma || ''
@@ -509,8 +516,15 @@ export function runGreekExpertAnalysis(words = [], options = {}) {
     });
   }
 
-  // F. Hipótesis para preposiciones polisémicas
-  for (const d of dependencies.filter((x) => x.relation.startsWith('régimen preposicional') && x.alternatives.length >= 2).slice(0, 2)) {
+  // F. Hipótesis para preposiciones polisémicas (por cláusula para cubrir cada oración del versículo)
+  const prepDepsAll = dependencies.filter((x) => x.relation.startsWith('régimen preposicional') && x.alternatives.length >= 2);
+  const prepDeps = clauses.length
+    ? clauses.flatMap((cl) => {
+        const set = new Set(cl.wordIds);
+        return prepDepsAll.filter((d) => set.has(d.headId)).slice(0, 2);
+      })
+    : prepDepsAll.slice(0, 3);
+  for (const d of prepDeps) {
     const prepTok = tokens.find((t) => t.id === d.headId);
     const govTok = tokens.find((t) => t.id === d.dependentId);
     if (!prepTok || !govTok) continue;
@@ -541,8 +555,14 @@ export function runGreekExpertAnalysis(words = [], options = {}) {
     }
   }
 
-  // G. Hipótesis para ambigüedad morfológica de voz M/P en verbos
-  for (const tok of tokens.filter((t) => t.isVoiceAmbiguous).slice(0, 2)) {
+  // G. Hipótesis para ambigüedad morfológica de voz M/P en verbos (por cláusula)
+  const voiceToks = clauses.length
+    ? clauses.flatMap((cl) => {
+        const set = new Set(cl.wordIds);
+        return tokens.filter((t) => t.isVoiceAmbiguous && set.has(t.id)).slice(0, 2);
+      })
+    : tokens.filter((t) => t.isVoiceAmbiguous).slice(0, 3);
+  for (const tok of voiceToks) {
     const topic = `Voz verbal ambigua en «${tok.original}»`;
     hypotheses.push(
       createHypothesis({
@@ -604,6 +624,17 @@ export function runGreekExpertAnalysis(words = [], options = {}) {
     existingLiteral
   });
 
+  const { clauseAnalyses, verseLevelHypothesisGroups } = buildClauseAnalyses({
+    language: 'greek',
+    tokens,
+    clauses,
+    dependencies,
+    syntaxTree,
+    constructions,
+    hypotheses,
+    hasAnnotatedSyntaxCorpus: hasMacula
+  });
+
   return {
     verseId,
     language: 'greek',
@@ -616,6 +647,7 @@ export function runGreekExpertAnalysis(words = [], options = {}) {
     annotatedCorpusName: hasMacula ? 'MACULA Greek (SBLGNT · CC BY 4.0)' : null,
     wordAnalyses,
     clauses,
+    clauseAnalyses,
     dependencies,
     syntaxTree,
     constructions,
@@ -624,6 +656,7 @@ export function runGreekExpertAnalysis(words = [], options = {}) {
     ruleConflicts: ruleRun.conflicts,
     hypotheses,
     hypothesisGroups,
+    verseLevelHypothesisGroups,
     contradictions,
     missingDataNotices,
     summaryExplanations,

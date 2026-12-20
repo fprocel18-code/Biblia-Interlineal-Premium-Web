@@ -11,6 +11,7 @@ import { evaluateRules } from '../core/rule-engine.js';
 import { ReasoningTrace } from '../core/reasoning-trace.js';
 import { buildSentenceExplanationSummary } from '../core/explanation-builder.js';
 import { buildGrammaticalTranslations } from '../core/translation-engine.js';
+import { buildClauseAnalyses } from '../core/clause-analysis-builder.js';
 import { parseHebrewMorphology } from './hebrew-morphology.js';
 import { HEBREW_RULES } from './hebrew-rules-kb.js';
 import {
@@ -172,9 +173,15 @@ export function runHebrewExpertAnalysis(words = [], options = {}) {
     );
   }
 
-  // D. Verbos Qatal / Yiqtol: no reducir a equivalencia temporal fija
-  const flexVerbs = tokens.filter((t) => t.pos === 'verb' && (t.conjugation === 'qatal' || t.conjugation === 'yiqtol'));
-  for (const v of flexVerbs.slice(0, 2)) {
+  // D. Verbos Qatal / Yiqtol: evaluados por cláusula para cubrir cada oración del versículo
+  const flexVerbsAll = tokens.filter((t) => t.pos === 'verb' && (t.conjugation === 'qatal' || t.conjugation === 'yiqtol'));
+  const flexVerbs = clauses.length
+    ? clauses.flatMap((cl) => {
+        const set = new Set(cl.wordIds);
+        return flexVerbsAll.filter((v) => set.has(v.id)).slice(0, 2);
+      })
+    : flexVerbsAll.slice(0, 3);
+  for (const v of flexVerbs) {
     const topic = `Valor de la conjugación ${v.conjugation.toUpperCase()} en «${v.original}»`;
     const isQatal = v.conjugation === 'qatal';
     hypotheses.push(
@@ -209,8 +216,15 @@ export function runHebrewExpertAnalysis(words = [], options = {}) {
     );
   }
 
-  // E. Preposiciones inseparables polisémicas
-  for (const p of tokens.filter((t) => t.pos === 'preposition' && t.isInseparablePrefix).slice(0, 2)) {
+  // E. Preposiciones inseparables polisémicas (por cláusula)
+  const insepPrepsAll = tokens.filter((t) => t.pos === 'preposition' && t.isInseparablePrefix);
+  const insepPreps = clauses.length
+    ? clauses.flatMap((cl) => {
+        const set = new Set(cl.wordIds);
+        return insepPrepsAll.filter((p) => set.has(p.id)).slice(0, 2);
+      })
+    : insepPrepsAll.slice(0, 3);
+  for (const p of insepPreps) {
     const senses = getHebrewPrepSenses(p.prefixKind);
     const topic = `Valor contextual del prefijo preposicional «${p.original}»`;
     senses.slice(0, 3).forEach((s, idx) => {
@@ -261,6 +275,17 @@ export function runHebrewExpertAnalysis(words = [], options = {}) {
     hypotheses
   });
 
+  const { clauseAnalyses, verseLevelHypothesisGroups } = buildClauseAnalyses({
+    language: 'hebrew',
+    tokens,
+    clauses,
+    dependencies,
+    syntaxTree,
+    constructions,
+    hypotheses,
+    hasAnnotatedSyntaxCorpus: false
+  });
+
   return {
     verseId,
     language: 'hebrew',
@@ -274,6 +299,7 @@ export function runHebrewExpertAnalysis(words = [], options = {}) {
     annotatedCorpusName: null,
     wordAnalyses,
     clauses,
+    clauseAnalyses,
     dependencies,
     syntaxTree,
     constructions,
@@ -282,6 +308,7 @@ export function runHebrewExpertAnalysis(words = [], options = {}) {
     ruleConflicts: ruleRun.conflicts,
     hypotheses,
     hypothesisGroups,
+    verseLevelHypothesisGroups,
     contradictions,
     missingDataNotices,
     summaryExplanations,

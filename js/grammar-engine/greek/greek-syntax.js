@@ -2,38 +2,50 @@ import { getMaculaRoleSpanish } from '../../syntax-analyzer.js';
 import { EXPLANATION_LEVELS } from '../core/constants.js';
 import { buildLayeredExplanation } from '../core/explanation-builder.js';
 
-const CLAUSE_BOUNDARY_LEMMAS = new Set(['και', 'αλλα', 'οτι', 'ινα', 'οπως', 'ωστε', 'ει', 'εαν', 'γαρ', 'ουν', 'δε', 'διο', 'οτε', 'εως']);
+const CLAUSE_BOUNDARY_LEMMAS = new Set([
+  'και', 'αλλα', 'αλλ', 'οτι', 'ινα', 'οπωσ', 'ωστε', 'ει', 'εαν', 'γαρ', 'ουν', 'δε', 'διο', 'οτε', 'εωσ', 'οταν'
+]);
 
 const PREP_MEANINGS = {
   εν: ['locativo («en»)', 'instrumental/medio («por medio de / con»)', 'esfera/asociación («en la esfera de»)'],
-  εις: ['dirección/destino («hacia / a»)', 'finalidad («para»)', 'referencia («respecto a»)'],
+  εισ: ['dirección/destino («hacia / a»)', 'finalidad («para»)', 'referencia («respecto a»)'],
   εκ: ['origen/fuente («de / desde»)', 'separación («fuera de»)', 'partitivo («de entre»)'],
   εξ: ['origen/fuente («de / desde»)', 'separación («fuera de»)'],
   απο: ['separación («lejos de / desde»)', 'origen/causa («por causa de / de parte de»)'],
   δια: ['con genitivo: medio/agente («por medio de»)', 'con acusativo: causa («a causa de»)'],
   υπο: ['con genitivo: agente («por»)', 'con acusativo: subordinación espacial («bajo»)'],
-  προς: ['con acusativo: dirección («hacia / junto a»)', 'relación/asociación («con / cara a cara»)'],
+  προσ: ['con acusativo: dirección («hacia / junto a»)', 'relación/asociación («con / cara a cara»)'],
   μετα: ['con genitivo: acompañamiento («con»)', 'con acusativo: sucesión temporal («después de»)'],
   περι: ['con genitivo: tema/referencia («acerca de»)', 'con acusativo: contorno espacial («alrededor de»)'],
   επι: ['con genitivo/dativo: posición/base («sobre / en»)', 'con acusativo: dirección/hostilidad («sobre / contra»)'],
+  επανω: ['posición superior («sobre / encima de»)'],
   κατα: ['con genitivo: oposición/dirección («contra / desde»)', 'con acusativo: norma/distribución («según / por»)'],
   παρα: ['con genitivo: procedencia («de parte de»)', 'con dativo: proximidad («junto a»)', 'con acusativo: al lado/contraste («junto a / contra»)'],
-  συν: ['compañía/asociación («con / juntamente con»)']
+  συν: ['compañía/asociación («con / juntamente con»)'],
+  υπερ: ['con genitivo: favor/sustitución («por / en favor de»)', 'con acusativo: superioridad («más allá de / sobre»)'],
+  προ: ['anterioridad temporal o espacial («antes de / delante de»)'],
+  αντι: ['sustitución/intercambio («en lugar de / a cambio de»)']
 };
 
+function normGreekKey(str) {
+  return String(str || '').trim().toLowerCase().replace(/ς/g, 'σ').replace(/[ʼ’'᾽]/g, '');
+}
+
 export function getGreekPrepSenses(normLemma, governedCase) {
-  const base = PREP_MEANINGS[normLemma] || null;
+  const key = normGreekKey(normLemma);
+  const base = PREP_MEANINGS[key] || null;
   if (!base) return [];
+  const hasExplicitCaseTag = (b) => /^con (genitivo|dativo|acusativo)/i.test(b);
   if (governedCase === 'genitivo') {
-    const filtered = base.filter((b) => b.includes('genitivo') || !b.includes('con '));
+    const filtered = base.filter((b) => (hasExplicitCaseTag(b) && b.toLowerCase().includes('genitivo')) || !hasExplicitCaseTag(b));
     return filtered.length ? filtered : base;
   }
   if (governedCase === 'dativo') {
-    const filtered = base.filter((b) => b.includes('dativo') || !b.includes('con '));
+    const filtered = base.filter((b) => (hasExplicitCaseTag(b) && b.toLowerCase().includes('dativo')) || !hasExplicitCaseTag(b));
     return filtered.length ? filtered : base;
   }
   if (governedCase === 'acusativo') {
-    const filtered = base.filter((b) => b.includes('acusativo') || !b.includes('con '));
+    const filtered = base.filter((b) => (hasExplicitCaseTag(b) && b.toLowerCase().includes('acusativo')) || !hasExplicitCaseTag(b));
     return filtered.length ? filtered : base;
   }
   return base;
@@ -49,12 +61,25 @@ export function segmentGreekClauses(tokens, maculaMap = new Map()) {
 
   for (let i = 0; i < tokens.length; i++) {
     const t = tokens[i];
+    const normKey = normGreekKey(t.normalizedLemma || t.lemma);
+    const isBoundaryConj = t.pos === 'conjunction' && CLAUSE_BOUNDARY_LEMMAS.has(normKey);
+    const ahead = tokens.slice(i + 1, Math.min(tokens.length, i + 6));
+    const aheadHasVerb = ahead.some((n) => n.isFiniteVerb || n.isCopulativeLemma);
+    const prevHasVerb = current.some((n) => n.isFiniteVerb || n.isCopulativeLemma);
+    const looksLikeNewNominalClause =
+      normKey === 'και' &&
+      prevHasVerb &&
+      ahead.length >= 2 &&
+      (ahead[0].pos === 'noun' || ahead[0].pos === 'article') &&
+      ahead.slice(1, 4).some((n) => n.pos === 'preposition' || normGreekKey(n.normalizedLemma || n.lemma) === 'επανω');
+
     const startsSubClause =
       current.length >= 2 &&
       (
-        (t.pos === 'conjunction' && CLAUSE_BOUNDARY_LEMMAS.has(t.normalizedLemma) &&
-          // Evitar partir coordinaciones cortas como «ὁ οὐρανὸς καὶ ἡ γῆ»
-          !(t.normalizedLemma === 'και' && !tokens.slice(i + 1, Math.min(tokens.length, i + 5)).some((n) => n.isFiniteVerb || n.isCopulativeLemma))) ||
+        (isBoundaryConj && (
+          // Evitar partir coordinaciones cortas como «ὁ οὐρανὸς καὶ ἡ γῆ» o «ἀόρατος καὶ ἀκατασκεύαστος»
+          normKey !== 'και' || aheadHasVerb || looksLikeNewNominalClause
+        )) ||
         (t.pos === 'pronoun' && t.pronounType === 'relativo')
       );
 
@@ -76,15 +101,16 @@ function buildGreekClauseObj(index, slice, maculaMap) {
   let type = 'principal';
   let connector = null;
   if (first && (first.pos === 'conjunction' || (first.pos === 'pronoun' && first.pronounType === 'relativo'))) {
+    const fKey = normGreekKey(first.normalizedLemma || first.lemma);
     connector = first.original;
-    if (['ινα', 'οπως'].includes(first.normalizedLemma)) type = 'final / propósito';
-    else if (first.normalizedLemma === 'ωστε') type = 'consecutiva / resultado';
-    else if (['ει', 'εαν'].includes(first.normalizedLemma)) type = 'condicional';
-    else if (first.normalizedLemma === 'οτι') type = 'completiva / causal (ὅτι)';
-    else if (['οτε', 'εως', 'οταν'].includes(first.normalizedLemma)) type = 'temporal';
-    else if (first.normalizedLemma === 'γαρ') type = 'causal / explicativa (γάρ)';
-    else if (first.normalizedLemma === 'ουν') type = 'inferencial (οὖν)';
-    else if (['αλλα', 'δε'].includes(first.normalizedLemma)) type = 'coordinada / contrastiva';
+    if (['ινα', 'οπωσ'].includes(fKey)) type = 'final / propósito';
+    else if (fKey === 'ωστε') type = 'consecutiva / resultado';
+    else if (['ει', 'εαν'].includes(fKey)) type = 'condicional';
+    else if (fKey === 'οτι') type = 'completiva / causal (ὅτι)';
+    else if (['οτε', 'εωσ', 'οταν'].includes(fKey)) type = 'temporal';
+    else if (fKey === 'γαρ') type = 'causal / explicativa (γάρ)';
+    else if (fKey === 'ουν') type = 'inferencial (οὖν)';
+    else if (['αλλα', 'αλλ', 'δε'].includes(fKey)) type = 'coordinada / contrastiva';
     else if (first.pronounType === 'relativo') type = 'relativa';
     else type = 'coordinada';
   }

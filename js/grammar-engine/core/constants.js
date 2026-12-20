@@ -3,7 +3,7 @@
  * 100 % local, basado en reglas explícitas y trazables. Sin IA externa ni APIs.
  */
 
-export const ENGINE_VERSION = '2.0.0-expert-local';
+export const ENGINE_VERSION = '2.1.0-expert-local';
 export const DATA_SCHEMA_VERSION = '1.0.0';
 
 /**

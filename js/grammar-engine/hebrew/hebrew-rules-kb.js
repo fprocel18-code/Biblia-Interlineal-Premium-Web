@@ -184,15 +184,41 @@ export const HEBREW_RULES = [
     bibliographicSource: INTERNAL_HEB_SOURCE,
     hasRequiredData: (ctx) => ctx.tokens.some((t) => t.isElohimLikePlural) && ctx.tokens.some((t) => t.pos === 'verb'),
     evaluate: (ctx) => {
-      const elohim = ctx.tokens.filter((t) => t.isElohimLikePlural);
-      const vSing = ctx.tokens.filter((t) => t.pos === 'verb' && t.number === 'singular' && t.person === '3');
-      if (!elohim.length || !vSing.length) return { matched: false };
+      const toks = ctx.tokens;
+      const clauses = ctx.clauses || [];
+      const elohimCandidates = toks.filter((t, idx) => {
+        if (!t.isElohimLikePlural) return false;
+        const prev = idx > 0 ? toks[idx - 1] : null;
+        if (prev && prev.state === 'constructo') return false;
+        return true;
+      });
+      const vSingAll = toks.filter((t) => t.pos === 'verb' && t.number === 'singular' && t.person === '3');
+      if (!elohimCandidates.length || !vSingAll.length) return { matched: false };
+
+      let matchedElohim = [];
+      let matchedVerbs = [];
+      if (clauses.length) {
+        for (const cl of clauses) {
+          const clSet = new Set(cl.wordIds);
+          const eIn = elohimCandidates.filter((t) => clSet.has(t.id));
+          const vIn = vSingAll.filter((t) => clSet.has(t.id));
+          if (eIn.length && vIn.length) {
+            matchedElohim.push(...eIn);
+            matchedVerbs.push(...vIn);
+          }
+        }
+      } else {
+        matchedElohim = elohimCandidates;
+        matchedVerbs = vSingAll;
+      }
+      if (!matchedElohim.length || !matchedVerbs.length) return { matched: false };
+
       return {
         matched: true,
-        wordIds: [...elohim, ...vSing].map((t) => t.id),
-        conditionsChecked: ['אֱלֹהִים (morf. plural) junto a verbo en 3.ª persona singular.'],
+        wordIds: [...matchedElohim, ...matchedVerbs].map((t) => t.id),
+        conditionsChecked: ['אֱלֹהִים (morf. plural, no regido en constructo) junto a verbo en 3.ª persona singular dentro de la misma cláusula.'],
         conclusion: 'Discordancia formal de número documentada en hebreo bíblico; el verbo singular orienta a un referente concebido como unidad (plural gramatical/intensivo/de majestad), conservando la observación morfológica.',
-        data: { elohim, vSing }
+        data: { elohim: matchedElohim, vSing: matchedVerbs }
       };
     }
   },

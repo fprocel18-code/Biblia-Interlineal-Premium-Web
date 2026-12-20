@@ -18,13 +18,36 @@ export function segmentHebrewClauses(tokens) {
 
   for (let i = 0; i < tokens.length; i++) {
     const t = tokens[i];
+    const next = tokens[i + 1];
+    const prevHasPredicate = current.some(
+      (x) => (x.pos === 'verb' && x.conjugation !== 'infinitivo constructo') || x.pos === 'preposition'
+    );
+    const prevToken = current[current.length - 1];
+    const isVavConj = t.pos === 'conjunction' && t.prefixKind === 'w';
+    const vavStartsNominalOrParticiple =
+      isVavConj &&
+      prevHasPredicate &&
+      prevToken?.pos !== 'dir_obj_marker' &&
+      prevToken?.state !== 'constructo' &&
+      next &&
+      (next.pos === 'noun' || next.pos === 'article' || next.pos === 'pronoun') &&
+      // Avoid splitting simple coordinated noun pairs like «תֹהוּ וָבֹהוּ» right before a new clause
+      !(next.pos === 'noun' && tokens[i + 2]?.pos === 'conjunction') &&
+      // Require an actual predicate (verb, participle, or preposition) close ahead
+      tokens.slice(i + 1, Math.min(tokens.length, i + 6)).some(
+        (n) => (n.pos === 'verb' && n.conjugation === 'participio') || n.pos === 'verb' || n.pos === 'preposition'
+      ) &&
+      // Ensure previous slice wasn't just ending right before another coordinated direct object
+      !current.slice(-3).some((x) => x.pos === 'dir_obj_marker');
+
     const startsNew =
       current.length >= 2 &&
       (
         (t.pos === 'verb' && t.conjugation === 'wayyiqtol') ||
         (t.pos === 'verb' && t.conjugation === 'weqatal') ||
         t.isRelativeAsher ||
-        (t.pos === 'conjunction' && t.prefixKind === 'w' && tokens[i + 1]?.pos === 'verb')
+        (isVavConj && next?.pos === 'verb') ||
+        vavStartsNominalOrParticiple
       );
     if (startsNew) {
       clauses.push(buildHebrewClauseObj(clauses.length + 1, current));

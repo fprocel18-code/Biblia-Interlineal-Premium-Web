@@ -1570,3 +1570,129 @@ button, input, textarea, select {
   background: var(--tertiary);
 }
 
+/* Clause-by-Clause Ordered Expert Analysis */
+.expert-clauses-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.expert-clause-card {
+  background: var(--surface);
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--primary);
+  border-radius: 8px;
+  padding: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.expert-clause-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.expert-clause-num {
+  font-size: 12px;
+  font-weight: 800;
+  color: var(--primary);
+}
+
+.expert-clause-text {
+  font-size: 16px;
+  line-height: 24px;
+  font-weight: 700;
+  color: var(--text-primary);
+  background: var(--surface-variant);
+  border-radius: 6px;
+  padding: 6px 9px;
+}
+
+.expert-clause-syntax {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.expert-micro-label {
+  font-size: 10px;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.3px;
+  color: var(--text-secondary);
+}
+
+.expert-tree-node.is-root {
+  border-color: var(--primary);
+  background: var(--primary-container);
+}
+
+.expert-inline-prep {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 5px;
+  margin-top: 2px;
+}
+
+.expert-prep-chip {
+  font-size: 11px;
+  padding: 2px 7px;
+  border-radius: 4px;
+  background: var(--surface-variant);
+  border: 1px solid var(--border-subtle);
+}
+
+.expert-clause-block {
+  border-top: 1px dashed var(--border);
+  padding-top: 7px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.expert-block-title {
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-primary);
+}
+
+.expert-translation-main {
+  font-size: 12px;
+  line-height: 18px;
+  color: var(--text-primary);
+  background: var(--surface-variant);
+  border-radius: 5px;
+  padding: 5px 8px;
+}
+
+.expert-variant-list {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 11px;
+  line-height: 16px;
+}
+
+.expert-variant-item {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+}
+
+.expert-hyp-group {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  padding: 7px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface);
+}
+
+
+

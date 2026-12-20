@@ -24,7 +24,7 @@ import {
 import { buildPedagogicalGuide } from './ccat-parser.js';
 import { analyzeVerseSyntax } from './syntax-analyzer.js';
 import { analyzeVerseExpert } from './grammar-engine/core/grammar-engine.js';
-import { renderExpertAnalysisSection } from './ui-expert-panel.js';
+import { renderExpertAnalysisSection, getExpertCopyTextByScope } from './ui-expert-panel.js';
 import { openBookPickerDialog, openNumberPickerDialog, openNoteEditorDialog } from './ui-dialogs.js';
 import { loadBook } from './data-loader.js';
 import {
@@ -465,25 +465,36 @@ function renderWordTile(word, isSelected) {
   `;
 }
 
-function renderConstructionBreakdown(syntaxReport, words, isHeb, expertReport = null, scopeId = 'corpus') {
-  if (!syntaxReport) return '';
-  const appliedRules = (syntaxReport.appliedRuleIds || [])
+function renderConstructionBreakdown(syntaxReport, words, isHeb, expertReport = null, scopeId = 'corpus', refLabel = '') {
+  if (!syntaxReport && !expertReport) return '';
+  const appliedRules = (syntaxReport?.appliedRuleIds || [])
     .map((id) => getGrammarRuleById(id))
     .filter(Boolean);
+
+  // Deduplicated parallel references discovered by syntax-analyzer
+  const parallelMap = new Map();
+  for (const item of syntaxReport?.items || []) {
+    for (const p of item.parallelRefs || []) {
+      const key = `${p.bookId}|${p.chapterKey}|${p.verseKey}`;
+      if (!parallelMap.has(key)) parallelMap.set(key, p);
+    }
+  }
+  const parallelRefs = [...parallelMap.values()];
 
   return `
     <div class="accordion-body">
       ${expertReport ? renderExpertAnalysisSection({
         expertReport,
         words,
+        refLabel,
+        libraryRuleTitles: appliedRules.map((r) => r.title),
         level: state.explanationLevel,
         showTrace: state.showExpertTrace,
         showAlternatives: state.showExpertAlternatives,
         appState: state,
         scopeId
-      }) : ''}
-      ${(() => {
-        const cbLookup = buildWordLookup(words, expertReport?.wordAnalyses || []);
+      }) : (syntaxReport ? (() => {
+        const cbLookup = buildWordLookup(words, []);
         const fmtCb = (txt) => enrichQuotedText(txt, cbLookup);
         return `
           ${syntaxReport.constructionSkeleton ? `
@@ -497,7 +508,6 @@ function renderConstructionBreakdown(syntaxReport, words, isHeb, expertReport = 
               ` : ''}
             </div>
           ` : ''}
-
           ${(syntaxReport.items || []).map((item) => {
             const linkedRule = item.ruleId ? getGrammarRuleById(item.ruleId) : null;
             const snippetHint = item.greekSnippet ? enrichSnippetText(item.greekSnippet, cbLookup) : '';
@@ -516,52 +526,37 @@ function renderConstructionBreakdown(syntaxReport, words, isHeb, expertReport = 
                   </div>
                 ` : ''}
                 <div style="font-size:12px;line-height:18px">${fmtCb(item.description)}</div>
-                ${item.dummiesTip ? `
-                  <div class="subtle-box" style="background:var(--secondary-container);border-color:var(--secondary)">
-                    <strong style="font-size:11px;color:var(--on-secondary-container)">Explicación sencilla</strong>
-                    <div style="font-size:12px;color:var(--text-primary)">${fmtCb(item.dummiesTip)}</div>
-                  </div>
-                ` : ''}
                 <div class="flow-row">
                   ${item.ruleId ? `<button type="button" class="pill-btn" data-open-rule="${esc(item.ruleId)}">${linkedRule ? esc(linkedRule.title) : 'Ver regla gramatical'}</button>` : ''}
-                  ${(item.parallelRefs || []).map((p) => `
-                    <button type="button" class="pill-btn" data-jump-parallel="${esc(p.bookId)}|${esc(p.chapterKey)}|${esc(p.verseKey)}">${esc(p.label)}</button>
-                  `).join('')}
                 </div>
               </div>
             `;
           }).join('')}
+        `;
+      })() : '')}
 
-          ${words?.length ? `
-            <div class="scholar-card compact">
-              <strong style="font-size:12px">Mapa palabra por palabra en esta oración (toca para inspeccionar)</strong>
-              <div class="flow-row ${isHeb ? 'rtl' : ''}" style="direction:${isHeb ? 'rtl' : 'ltr'}">
-                ${words.map((w) => {
-                  const roleTag = syntaxReport.wordRoleTags?.[w.id] || '';
-                  return `
-                    <button type="button" class="pill-btn" style="direction:ltr;flex-direction:column;align-items:flex-start;gap:1px;padding:5px 8px" data-word-id="${esc(w.id)}">
-                      <span style="display:flex;align-items:baseline;gap:5px">
-                        <span class="${isHeb ? 'hebrew-font' : 'greek-font'}" style="font-size:14px;font-weight:700;color:var(--text-primary)">${esc(w.greekForm)}</span>
-                        ${w.transliteration ? `<span class="muted" style="font-size:10px;font-style:italic">${esc(w.transliteration)}</span>` : ''}
-                      </span>
-                      <span class="muted" style="font-size:10px">“${esc(w.glossEs)}” · ${esc(roleTag)}</span>
-                    </button>
-                  `;
-                }).join('')}
+      ${(appliedRules.length || parallelRefs.length) ? `
+        <div class="subtle-box" style="display:flex;flex-direction:column;gap:6px">
+          ${appliedRules.length ? `
+            <div>
+              <strong style="font-size:11px;color:var(--primary);display:block;margin-bottom:4px">Reglas de la biblioteca detectadas en este versículo</strong>
+              <div class="flow-row">
+                ${appliedRules.map((r) => `
+                  <button type="button" class="pill-btn" data-open-rule="${esc(r.id)}">${esc(r.title)}</button>
+                `).join('')}
               </div>
             </div>
           ` : ''}
-        `;
-      })()}
-
-      ${appliedRules.length ? `
-        <div class="subtle-box">
-          <strong style="font-size:11px;color:var(--primary)">Reglas de la biblioteca detectadas en este versículo</strong>
-          <div class="flow-row">
-            ${appliedRules.map((r) => `
-              <button type="button" class="pill-btn" data-open-rule="${esc(r.id)}">${esc(r.title)}</button>
-            `).join('')}
-          </div>
+          ${parallelRefs.length ? `
+            <div>
+              <strong style="font-size:11px;color:var(--secondary);display:block;margin-bottom:4px">Ejemplos paralelos relacionados</strong>
+              <div class="flow-row">
+                ${parallelRefs.map((p) => `
+                  <button type="button" class="pill-btn" data-jump-parallel="${esc(p.bookId)}|${esc(p.chapterKey)}|${esc(p.verseKey)}">${esc(p.label)}</button>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
         </div>
       ` : ''}
     </div>
@@ -702,7 +697,7 @@ function renderBatch1Verses() {
           </button>
           ${notesOpen ? `
             <div class="accordion-body">
-              ${renderConstructionBreakdown(batchSyntax, v.words || [], false, batchExpert, `batch_${v.verseGreek}`)}
+              ${renderConstructionBreakdown(batchSyntax, v.words || [], false, batchExpert, `batch_${v.verseGreek}`, v.refDisplay || `Génesis 1:${v.verseGreek}`)}
               ${(v.syntaxNotes || []).length ? `
                 <div>
                   <div style="font-size:12px;font-weight:700;margin-bottom:3px">Notas filológicas del versículo</div>
@@ -824,7 +819,7 @@ function renderCorpusVerse(activeBook, currentChapterObj, currentVerseRaw) {
             <span>${state.showVerseSyntaxHelper ? ICONS.expandLess : ICONS.expandMore}</span>
           </button>
 
-          ${state.showVerseSyntaxHelper ? renderConstructionBreakdown(syntaxReport, words, isHeb, state.activeVerseExpertReport, 'corpus') : ''}
+          ${state.showVerseSyntaxHelper ? renderConstructionBreakdown(syntaxReport, words, isHeb, state.activeVerseExpertReport, 'corpus', verseDisplayRef) : ''}
         </div>
       ` : ''}
     </article>
@@ -1172,6 +1167,48 @@ export function renderInterlinearScreen(container) {
   container.querySelectorAll('[data-toggle-expert-trace]').forEach((btn) => {
     btn.addEventListener('click', () => setState({ showExpertTrace: !state.showExpertTrace }));
   });
+  container.querySelectorAll('[data-scroll-expert-clause]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const targetId = btn.getAttribute('data-scroll-expert-clause');
+      if (targetId) {
+        document.getElementById(targetId)?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    });
+  });
+  container.querySelectorAll('[data-copy-expert]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const scopeId = btn.getAttribute('data-copy-expert');
+      const text = getExpertCopyTextByScope(scopeId);
+      if (!text) {
+        showToast('No hay análisis disponible para copiar.');
+        return;
+      }
+      const okMsg = 'Análisis y prompt copiados al portapapeles';
+      const fallbackCopy = () => {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = text;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          ta.style.pointerEvents = 'none';
+          document.body.appendChild(ta);
+          ta.select();
+          const ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          showToast(ok ? okMsg : 'No se pudo copiar automáticamente');
+        } catch {
+          showToast('No se pudo copiar automáticamente');
+        }
+      };
+      if (navigator.clipboard?.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(okMsg), fallbackCopy);
+      } else {
+        fallbackCopy();
+      }
+    });
+  });
+
   container.querySelectorAll('[data-open-rule]').forEach((btn) => {
     btn.addEventListener('click', () => openGrammarRule(btn.getAttribute('data-open-rule')));
   });
