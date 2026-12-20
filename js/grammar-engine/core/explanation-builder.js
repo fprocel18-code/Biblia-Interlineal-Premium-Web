@@ -47,21 +47,36 @@ export function buildSentenceExplanationSummary({
     });
   }
 
+  const numToWords = (n) => {
+    const base = ['cero', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez',
+      'once', 'doce', 'trece', 'catorce', 'quince', 'dieciséis', 'diecisiete', 'dieciocho', 'diecinueve', 'veinte',
+      'veintiuna', 'veintidós', 'veintitrés', 'veinticuatro', 'veinticinco', 'veintiséis', 'veintisiete', 'veintiocho', 'veintinueve', 'treinta'];
+    if (n >= 0 && n < base.length) return base[n];
+    return String(n);
+  };
+
   simpleParts.push(
     isHeb
-      ? `Este versículo en ${langName} se lee de derecha a izquierda y tiene ${words.length} unidades.`
-      : `Este versículo en ${langName} tiene ${words.length} palabras.`
+      ? `Este versículo en ${langName} se lee de derecha a izquierda y tiene ${numToWords(words.length)} palabras o piezas.`
+      : `Este versículo en ${langName} tiene ${numToWords(words.length)} palabras.`
   );
   if (clauses.length === 1) {
-    simpleParts.push(`Forma 1 oración principal: ${clauses[0].summarySimple || clauses[0].label}.`);
+    const cleanClause = String(clauses[0].summarySimple || clauses[0].label || '').replace(/\.+\s*$/, '');
+    simpleParts.push(`Todo el versículo forma una sola oración completa: ${cleanClause}.`);
   } else if (clauses.length > 1) {
-    simpleParts.push(`Se divide en ${clauses.length} cláusulas conectadas.`);
+    simpleParts.push(`Está dividido en ${numToWords(clauses.length)} oraciones conectadas entre sí para que puedas revisarlas una por una.`);
   }
   if (constructions.length) {
-    simpleParts.push(`Incluye ${constructions.length} construcción(es) gramatical(es) destacada(s): ${constructions.slice(0, 3).map((c) => c.title).join(', ')}.`);
+    const cLabel = constructions.length === 1
+      ? 'Aquí aparece una construcción gramatical especial que merece mirada atenta'
+      : `Aquí aparecen ${numToWords(constructions.length)} construcciones gramaticales especiales que merecen mirada atenta`;
+    simpleParts.push(`${cLabel}: ${constructions.slice(0, 3).map((c) => c.title).join(', ')}.`);
   }
   if (altCount > 0) {
-    simpleParts.push(`¡Importante! Hay ${altCount} lectura(s) gramatical(es) alternativa(s) válida(s) que el motor conserva sin forzar una sola.`);
+    const aLabel = altCount === 1
+      ? 'abierta una lectura alternativa válida'
+      : `abiertas ${numToWords(altCount)} lecturas alternativas válidas`;
+    simpleParts.push(`Algo muy importante: la gramática deja ${aLabel}, así que no forzamos una sola respuesta y te mostramos cada opción con calma.`);
   }
 
   interParts.push(

@@ -91,24 +91,24 @@ export function runHebrewExpertAnalysis(words = [], options = {}) {
           scope: 'PHRASE',
           category: 'SINTAXIS',
           topic,
-          label: 'Relación de posesión o pertenencia («X de Y»)',
-          proposal: `El término en estado constructo se relaciona por pertenencia o vínculo con el término absoluto final.`,
+          label: 'Relación de pertenencia o vínculo',
+          proposal: `El hebreo no usa una palabra aparte para decir de. En lugar de eso, pega las palabras en fila como vagones de un tren: la primera se apoya en la siguiente y a eso se le llama estado constructo.\n\nEn esta lectura, «${span}» expresa pertenencia o relación cercana entre las palabras enlazadas, igual que cuando en español decimos la casa del rey o el hijo de María.`,
           targetWordIds: chain.map((t) => t.id),
           supportingRules: ['heb_construct_chain'],
-          favorableEvidence: [createEvidence({ type: EVIDENCE_TYPE.RULE, label: 'Estado constructo documentado', detail: `Cadena de ${chain.length} unidades sin preposición «de».`, ruleId: 'heb_construct_chain' })],
-          translationImpact: `«${chain.map((t) => t.glossEs).join(' de ')}» (posesión/relación).`
+          favorableEvidence: [createEvidence({ type: EVIDENCE_TYPE.RULE, label: 'Palabras enlazadas sin usar la palabra de', detail: 'Esta cadena une las palabras una tras otra para formar un solo bloque de significado, igual que decir rapidito fin de semana.', ruleId: 'heb_construct_chain' })],
+          translationImpact: `Se lee en español enlazando con de: «${chain.map((t) => t.glossEs).join(' de ')}».`
         }),
         createHypothesis({
           id: `hyp_cc_attr_${chain[0].id}`,
           scope: 'PHRASE',
           category: 'SEMANTICA_COMPATIBLE',
           topic,
-          label: 'Relación atributiva, de origen o cualidad',
-          proposal: `En hebreo el estado constructo también suple la escasez de adjetivos expresando cualidad, material o procedencia.`,
+          label: 'Relación de cualidad, material u origen',
+          proposal: `Como el hebreo antiguo tiene poquitos adjetivos, muy seguido usa esta misma fila de palabras enlazadas para describir cómo es algo, de qué está hecho o de dónde proviene.\n\nPiensa en decir anillo de oro o hombre de paz: no significa que la paz sea dueña del hombre, sino que describe su carácter. Del mismo modo, «${span}» admite leerse como una cualidad o procedencia.`,
           targetWordIds: chain.map((t) => t.id),
           supportingRules: ['heb_construct_chain'],
-          favorableEvidence: [createEvidence({ type: EVIDENCE_TYPE.RULE, label: 'Polivalencia semántica del constructo hebreo', detail: 'La morfología del constructo no fija una única relación semántica.', ruleId: 'heb_construct_chain' })],
-          translationImpact: 'Admite traducción atributiva («… procedente de / caracterizado por …»).'
+          favorableEvidence: [createEvidence({ type: EVIDENCE_TYPE.RULE, label: 'El enlace hebreo admite varios sentidos', detail: 'La forma escrita de una cadena enlazada nunca fija por sí sola si habla de dueño, de cualidad o de origen; el resto del relato decide qué suena más natural.', ruleId: 'heb_construct_chain' })],
+          translationImpact: 'Admite leerlo describiendo origen o característica, por ejemplo procedente de o propio de.'
         })
       );
     }
@@ -150,25 +150,25 @@ export function runHebrewExpertAnalysis(words = [], options = {}) {
         scope: 'CLAUSE',
         category: 'CONSTRUCCION',
         topic,
-        label: 'Plural gramatical de intensidad/majestad con referente singular',
-        proposal: `Aunque «${eTok.original}» tiene terminación plural, el verbo «${vTok.original}» en 3.ª persona singular indica concordancia con un referente concebido como unidad.`,
+        label: 'Forma plural de grandeza unida a un verbo en singular',
+        proposal: `En hebreo, la palabra «${eTok.original}» termina en una forma que normalmente indica varios, es decir, plural. Sin embargo, el verbo que la acompaña, «${vTok.original}», está escrito en singular, como hablando de uno solo.\n\nImagina que en un idioma antiguo alguien usara una forma plural de respeto para hablar de una persona muy grande o importante, igual que en español decimos usted o sus majestades, pero mantuviera el verbo hablando de uno solo. Por eso el idioma trata al protagonista como una unidad.`,
         targetWordIds: [eTok.id, vTok.id],
         supportingRules: ['heb_elohim_agreement'],
-        favorableEvidence: [createEvidence({ type: EVIDENCE_TYPE.MORPHOLOGY, label: 'Verbo finito en 3.ª singular', detail: `«${vTok.original}» (${vTok.morphCode}) exige sujeto gramaticalmente singular o plural de majestad/intensidad.`, wordIds: [vTok.id] })],
-        translationImpact: `Se traduce como sujeto singular («Dios ${vTok.glossEs}»).`
+        favorableEvidence: [createEvidence({ type: EVIDENCE_TYPE.MORPHOLOGY, label: 'El verbo habla claramente de uno solo', detail: `La forma de «${vTok.original}» pide un protagonista singular, lo que confirma que el escritor concibe la acción como realizada por uno solo.`, wordIds: [vTok.id] })],
+        translationImpact: `Se traduce como una sola persona realizando la acción: Dios «${vTok.glossEs}».`
       }),
       createHypothesis({
         id: `hyp_elohim_note_${eTok.id}`,
         scope: 'CLAUSE',
         category: 'MORFOLOGIA',
         topic,
-        label: 'Observación morfológica literal (terminación plural)',
-        proposal: `Desde el punto de vista estrictamente morfológico, la terminación -ִים corresponde a la flexión plural de la palabra.`,
+        label: 'Nota sobre la terminación plural de la palabra',
+        proposal: `Si miramos únicamente la forma exterior de la palabra «${eTok.original}» aislada del verbo, su terminación corresponde al dibujo típico del plural en hebreo.\n\nConocer este detalle ayuda a entender el idioma tal como está escrito, sin olvidar nunca que las palabras trabajan en equipo con su verbo.`,
         targetWordIds: [eTok.id],
         supportingRules: ['heb_elohim_agreement'],
-        favorableEvidence: [createEvidence({ type: EVIDENCE_TYPE.MORPHOLOGY, label: 'Flexión plural registrada', detail: `Código ${eTok.morphCode}.`, wordIds: [eTok.id] })],
-        difficulties: ['No justifica por sí sola traducir en plural cuando el verbo y el contexto inmediato mantienen concordancia singular.'],
-        translationImpact: 'No cambia la concordancia verbal singular; informa el rasgo morfológico.'
+        favorableEvidence: [createEvidence({ type: EVIDENCE_TYPE.MORPHOLOGY, label: 'Terminación plural visible', detail: 'La terminación masculina plural sí está presente en la escritura de la palabra.', wordIds: [eTok.id] })],
+        difficulties: ['Esta terminación por sí sola no permite traducir la frase en plural cuando el verbo y la historia alrededor hablan claramente de uno solo.'],
+        translationImpact: 'No cambia el verbo en singular; solo explica un rasgo curioso del hebreo.'
       })
     );
   }
@@ -190,28 +190,28 @@ export function runHebrewExpertAnalysis(words = [], options = {}) {
         scope: 'WORD',
         category: 'VERBOS',
         topic,
-        label: isQatal ? 'Pasado / acción completada' : 'Futuro / acción incompleta',
+        label: isQatal ? 'Acción terminada o pasada' : 'Acción abierta o futura',
         proposal: isQatal
-          ? `«${v.original}» presenta la acción como evento concluido en el pasado.`
-          : `«${v.original}» proyecta la acción como futura o aún no completada.`,
+          ? `El hebreo no divide los verbos exactamente como un calendario español; se fija primero en si una acción se mira como ya cerrada o todavía abierta. El molde llamado qatal presenta «${v.original}» como un hecho ya completado, parecido a tomar una foto de algo que ya terminó en el pasado.`
+          : `El molde llamado yiqtol presenta «${v.original}» como una acción todavía abierta, en marcha o que aún va a ocurrir. Es parecido a mirar hacia adelante o ver un proceso que no se ha cerrado todavía.`,
         targetWordIds: [v.id],
         supportingRules: ['heb_verbal_system_aspect'],
-        favorableEvidence: [createEvidence({ type: EVIDENCE_TYPE.MORPHOLOGY, label: `Conjugación ${v.conjugation}`, detail: `${v.morphCode}.`, wordIds: [v.id] })],
-        translationImpact: isQatal ? `Pasado simple («${v.glossEs}»).` : `Futuro o presente progresivo.`
+        favorableEvidence: [createEvidence({ type: EVIDENCE_TYPE.MORPHOLOGY, label: `Molde verbal ${isQatal ? 'qatal de acción cerrada' : 'yiqtol de acción abierta'}`, detail: 'En los relatos normales del hebreo, esta forma suele traducirse con naturalidad en español como pasado cuando es qatal, o como futuro cuando es yiqtol.', wordIds: [v.id] })],
+        translationImpact: isQatal ? `Se suele traducir como pasado simple: «${v.glossEs}».` : `Se suele traducir como futuro o acción en marcha.`
       }),
       createHypothesis({
         id: `hyp_heb_v2_${v.id}`,
         scope: 'WORD',
         category: 'VERBOS',
         topic,
-        label: isQatal ? 'Estativo / constatativo / gnómico' : 'Habitual / modal («puede / suele / debe»)',
+        label: isQatal ? 'Estado firme o verdad general' : 'Costumbre o posibilidad (suele o puede)',
         proposal: isQatal
-          ? `En verbos estativos o contextos sapienciales/poéticos, Qatal puede expresar estado vigente o hecho constatado.`
-          : `Yiqtol admite matices modales, deónticos o habituales según el género literario.`,
+          ? `En verbos que describen una condición o en textos poéticos y de sabiduría, este mismo molde qatal en «${v.original}» puede indicar un estado que sigue vigente o una verdad ya comprobada, como decir ya se sabe o permanece firme.`
+          : `En distintos tipos de texto, este mismo molde yiqtol en «${v.original}» también expresa costumbres repetidas, consejos o posibilidades, parecido a decir suele hacer, puede ocurrir o debe hacerse.`,
         targetWordIds: [v.id],
         supportingRules: ['heb_verbal_system_aspect'],
-        favorableEvidence: [createEvidence({ type: EVIDENCE_TYPE.RULE, label: 'Sistema aspectual/modal hebreo', detail: 'Qatal y Yiqtol no se reducen exclusivamente al tiempo cronológico.', ruleId: 'heb_verbal_system_aspect' })],
-        translationImpact: isQatal ? 'Puede expresarse en presente/perfecto en español.' : 'Puede expresarse como habitual o modal.'
+        favorableEvidence: [createEvidence({ type: EVIDENCE_TYPE.RULE, label: 'El verbo hebreo va más allá del reloj', detail: 'Tanto qatal como yiqtol muestran cómo enfoca la acción el escritor, no únicamente una fecha fija en el calendario.', ruleId: 'heb_verbal_system_aspect' })],
+        translationImpact: isQatal ? 'En español puede sonar natural en presente o expresando un resultado firme.' : 'En español puede expresarse como costumbre, permiso o posibilidad.'
       })
     );
   }
@@ -235,10 +235,10 @@ export function runHebrewExpertAnalysis(words = [], options = {}) {
           category: 'SEMANTICA_COMPATIBLE',
           topic,
           label: s,
-          proposal: `La preposición inseparable «${p.original}» admite valor de ${s}.`,
+          proposal: `En hebreo, las preposiciones cortas como en, para, como o de se pegan directamente al comienzo de la palabra siguiente, y cada una sirve para varios matices igual que nuestras palabras puente en español.\n\nEn este pasaje, el inicio pegado a «${p.original}» permite entenderla con el sentido de ${s}. El hilo de la conversación te ayuda a elegir el que suena más natural.`,
           targetWordIds: [p.id],
-          favorableEvidence: [createEvidence({ type: EVIDENCE_TYPE.RULE, label: 'Polisemia de preposiciones inseparables hebreas', detail: `Uso documentado del prefijo ${p.prefixKind}.`, wordIds: [p.id] })],
-          translationImpact: `Orientación preposicional: ${s}.`
+          favorableEvidence: [createEvidence({ type: EVIDENCE_TYPE.RULE, label: 'Una sola letra hebrea cubre varios usos', detail: 'Es muy normal que esta pequeña pieza pegada al frente de la palabra sirva para más de una idea en español según el verbo y el contexto.', wordIds: [p.id] })],
+          translationImpact: `Sugiere traducir este enlace con el matiz de ${s}.`
         })
       );
     });

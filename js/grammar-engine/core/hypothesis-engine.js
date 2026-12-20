@@ -93,20 +93,25 @@ export function compareHypothesisGroups(hypotheses = []) {
     const indeterminate = list.filter((h) => h.status === HYPOTHESIS_STATUS.INDETERMINATE);
     const discarded = list.filter((h) => h.status === HYPOTHESIS_STATUS.DISCARDED);
 
+    const numWord = (n) => {
+      const words = ['cero', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez'];
+      return words[n] || String(n);
+    };
+
     let hasTie = false;
     let tieExplanation = null;
     if (MULTIPLE_VALID_INTERPRETATIONS_POLICY.preserveTies && active.length >= 2) {
       // Si hay >=2 respaldadas o >=2 activas con mismo balance favorable/dificultad
       if (supported.length >= 2) {
         hasTie = true;
-        tieExplanation = `Hay ${supported.length} interpretaciones respaldadas con evidencia comparable para «${topic}». No se selecciona una ganadora única porque los datos lingüísticos disponibles admiten ambas/todas.`;
+        tieExplanation = `Aquí hay ${numWord(supported.length)} formas distintas de entender «${topic}», y todas cuentan con un respaldo parecido en la gramática. Piensa en una frase que, por cómo está escrita, encaja bien con más de una lectura: en lugar de forzar una sola respuesta ganadora, las dejamos todas abiertas para que puedas mirarlas con calma junto con el resto del pasaje.`;
       } else if (supported.length === 0 && possible.length >= 2) {
         const netScores = possible.map((h) => h.evaluationSummary.supportCount - h.evaluationSummary.difficultyCount);
         const top = Math.max(...netScores);
         const topCount = netScores.filter((s) => s === top).length;
         if (topCount >= 2) {
           hasTie = true;
-          tieExplanation = `Hay ${topCount} interpretaciones posibles con respaldo equivalente para «${topic}». Se conservan todas abiertas y se indica qué evidencia adicional ayudaría a distinguirlas.`;
+          tieExplanation = `Aquí hay ${numWord(topCount)} lecturas posibles para «${topic}» que tienen una fuerza parecida. Ninguna gana por sí sola únicamente con las letras de esta frase, así que te mostramos todas lado a lado y te explicamos qué pistas del resto del capítulo ayudarían a inclinar la balanza.`;
         }
       }
     }

@@ -1,4 +1,4 @@
-const CACHE = 'bip-web-v8';
+const CACHE = 'bip-web-v9';
 
 const CORE_ASSETS = [
   './assets/logo.jpg',
@@ -23,6 +23,7 @@ self.addEventListener('activate', (event) => {
 });
 
 function isImmutableAsset(pathname) {
+  if (pathname.endsWith('/greek_grammar_rules.json')) return false;
   return pathname.includes('/data/') || pathname.includes('/assets/');
 }
 

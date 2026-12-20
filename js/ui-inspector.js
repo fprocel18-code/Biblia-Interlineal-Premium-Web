@@ -283,7 +283,7 @@ export function renderWordInspector(container, { isSidebar = false } = {}) {
               ${rule.dummiesExplanation ? `
                 <div class="subtle-box" style="background:var(--secondary-container);border-color:var(--secondary)">
                   <strong style="font-size:11px;color:var(--on-secondary-container)">Con peras y manzanas</strong>
-                  <div style="font-size:12px;line-height:18px;color:var(--text-primary)">${esc(rule.dummiesExplanation)}</div>
+                  <div style="font-size:12px;line-height:18px;color:var(--text-primary);white-space:pre-line">${esc(rule.dummiesExplanation)}</div>
                 </div>
               ` : ''}
             </div>

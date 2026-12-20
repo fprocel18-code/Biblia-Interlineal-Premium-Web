@@ -235,21 +235,21 @@ function renderHypothesisCard(h, lookup = null) {
         <strong style="font-size:12px;flex:1">${fmt(h.label)}</strong>
         <span class="${statusBadgeClass(h.status)}">${esc(h.status)}</span>
       </div>
-      <div style="font-size:12px;line-height:17px;color:var(--text-primary)">${fmt(h.proposal)}</div>
+      <div style="font-size:12px;line-height:19px;color:var(--text-primary);white-space:pre-line">${fmt(h.proposal)}</div>
 
       ${h.favorableEvidence?.length ? `
-        <div class="expert-sublist">
-          <span class="expert-sublabel">Evidencia favorable:</span>
+        <div class="expert-sublist" style="line-height:18px">
+          <span class="expert-sublabel">Por qué tiene respaldo:</span>
           ${h.favorableEvidence.map((ev) => `
-            <div>• <strong>${fmt(ev.label)}</strong> — ${fmt(ev.detail)} <span class="muted">(${esc(ev.source)})</span></div>
+            <div style="white-space:pre-line">• <strong>${fmt(ev.label)}</strong>: ${fmt(ev.detail)} <span class="muted">(${esc(ev.source)})</span></div>
           `).join('')}
         </div>
       ` : ''}
 
       ${h.difficulties?.length ? `
-        <div class="expert-sublist">
-          <span class="expert-sublabel">Dificultades / límites:</span>
-          ${h.difficulties.map((d) => `<div>• ${fmt(d)}</div>`).join('')}
+        <div class="expert-sublist" style="line-height:18px">
+          <span class="expert-sublabel">Qué límites o dudas conviene revisar:</span>
+          ${h.difficulties.map((d) => `<div style="white-space:pre-line">• ${fmt(d)}</div>`).join('')}
         </div>
       ` : ''}
 
@@ -282,7 +282,7 @@ function renderHypothesisGroupCard(g, { isHeb, wordLookup, fmt }) {
       </div>
       ${renderWordPronGlossChips(groupEntries, isHeb, { clickable: true })}
       ${g.hasTie && g.tieExplanation ? `
-        <div class="alert-tertiary-box" style="padding:6px 8px;font-size:11px">${fmt(g.tieExplanation)}</div>
+        <div class="alert-tertiary-box" style="padding:8px 10px;font-size:12px;line-height:18px;white-space:pre-line">${fmt(g.tieExplanation)}</div>
       ` : ''}
       <div class="expert-hyp-grid">
         ${g.hypotheses.map((h) => renderHypothesisCard(h, wordLookup)).join('')}
@@ -436,12 +436,13 @@ export function renderExpertAnalysisSection({
   scopeId = 'corpus'
 }) {
   if (!expertReport) return '';
+  const effectiveLevel = EXPLANATION_LEVELS.SIMPLE;
 
   expertCopyCache.set(scopeId, buildExpertAnalysisCopyText({
     expertReport,
     words,
     refLabel,
-    level,
+    level: effectiveLevel,
     libraryRuleTitles,
     prompt: EXPERT_AI_PROMPT
   }));
@@ -449,7 +450,7 @@ export function renderExpertAnalysisSection({
   const isHeb = expertReport.language === 'hebrew';
   const wordLookup = buildWordLookup(words, expertReport.wordAnalyses || []);
   const fmt = (txt) => enrichQuotedText(txt, wordLookup);
-  const summaryText = pickExplanationLevel(expertReport.summaryExplanations, level);
+  const summaryText = pickExplanationLevel(expertReport.summaryExplanations, effectiveLevel);
   const clauseAnalyses = expertReport.clauseAnalyses || [];
   const verseLevelGroups = expertReport.verseLevelHypothesisGroups || [];
   const totalGroups = (expertReport.hypothesisGroups || []).length;
@@ -465,7 +466,7 @@ export function renderExpertAnalysisSection({
 
   return `
     <div class="expert-panel" data-expert-scope="${esc(scopeId)}">
-      <!-- Header & Explanation Depth Switcher -->
+      <!-- Header & Copy Action -->
       <div class="expert-header-row">
         <div>
           <strong style="font-size:12px;color:var(--primary)">
@@ -476,10 +477,7 @@ export function renderExpertAnalysisSection({
             ${expertReport.hasAnnotatedSyntaxCorpus ? ` · ${esc(expertReport.annotatedCorpusName)}` : ' · Inferencia por reglas locales'}
           </div>
         </div>
-        <div class="expert-level-switch" role="group" aria-label="Nivel de explicación y exportación">
-          <button type="button" class="pill-btn ${level === EXPLANATION_LEVELS.SIMPLE ? 'active' : ''}" data-exp-level="${EXPLANATION_LEVELS.SIMPLE}">Sencilla</button>
-          <button type="button" class="pill-btn ${level === EXPLANATION_LEVELS.INTERMEDIATE ? 'active' : ''}" data-exp-level="${EXPLANATION_LEVELS.INTERMEDIATE}">Intermedia</button>
-          <button type="button" class="pill-btn ${level === EXPLANATION_LEVELS.TECHNICAL ? 'active' : ''}" data-exp-level="${EXPLANATION_LEVELS.TECHNICAL}">Técnica</button>
+        <div class="expert-level-switch" role="group" aria-label="Exportación">
           <button type="button" class="pill-btn" data-copy-expert="${esc(scopeId)}" title="Copiar el análisis y el prompt para IA al portapapeles" style="display:inline-flex;align-items:center;gap:4px">
             ${ICONS.copy}
             <span>Copiar el análisis</span>
@@ -515,7 +513,7 @@ export function renderExpertAnalysisSection({
         <div class="expert-clauses-stack">
           ${clauseAnalyses.map((ca) => renderClauseCard(ca, {
             isHeb,
-            level,
+            level: effectiveLevel,
             showAlternatives,
             wordLookup,
             fmt,

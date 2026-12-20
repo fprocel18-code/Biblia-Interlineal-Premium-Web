@@ -488,7 +488,6 @@ function renderConstructionBreakdown(syntaxReport, words, isHeb, expertReport = 
         words,
         refLabel,
         libraryRuleTitles: appliedRules.map((r) => r.title),
-        level: state.explanationLevel,
         showTrace: state.showExpertTrace,
         showAlternatives: state.showExpertAlternatives,
         appState: state,
@@ -1157,9 +1156,6 @@ export function renderInterlinearScreen(container) {
 
   container.querySelector('#btnToggleVerseSyntax')?.addEventListener('click', () => {
     setState({ showVerseSyntaxHelper: !state.showVerseSyntaxHelper });
-  });
-  container.querySelectorAll('[data-exp-level]').forEach((btn) => {
-    btn.addEventListener('click', () => setState({ explanationLevel: btn.getAttribute('data-exp-level') }));
   });
   container.querySelectorAll('[data-toggle-expert-alts]').forEach((btn) => {
     btn.addEventListener('click', () => setState({ showExpertAlternatives: !state.showExpertAlternatives }));

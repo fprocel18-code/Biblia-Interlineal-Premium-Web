@@ -111,68 +111,68 @@ export function runGreekExpertAnalysis(words = [], options = {}) {
           scope: 'CLAUSE',
           category: 'SINTAXIS',
           topic,
-          label: 'Lectura cualitativa (naturaleza/esencia)',
-          proposal: `«${predicate.original}» describe la naturaleza, clase o cualidad del sujeto${subject ? ` («${subject.original}»)` : ''}.`,
+          label: 'Lectura cualitativa (describe la naturaleza o clase)',
+          proposal: `Antes de nada, recuerda que un predicado es la parte de la frase que dice algo sobre el protagonista usando un verbo como ser o estar, y decir anartro solo significa que viene sin la palabrita el o la delante.\n\nEn esta lectura, «${predicate.original}» va delante del verbo «${copulative.original}» y sin artículo para ponerle reflectores a cómo es o qué naturaleza tiene${subject ? ` «${subject.original}»` : ' el protagonista de la frase'}. Es como cuando en la vida diaria dices Pedro es médico o valiente es ese amigo: al no poner artículo delante, no buscas señalar un individuo al azar ni repetir un nombre propio, sino destacar la cualidad o clase a la que pertenece.`,
           targetWordIds: [predicate.id, copulative.id],
           supportingRules: ['gr_anarthrous_copulative_predicate'],
           favorableEvidence: [
             createEvidence({
               type: EVIDENCE_TYPE.RULE,
-              label: 'Sustantivo nominativo anartro en posición preverbal',
-              detail: `«${predicate.original}» carece de artículo y precede al verbo copulativo «${copulative.original}».`,
+              label: 'Palabra descriptiva sin artículo puesta antes del verbo',
+              detail: `En griego, cuando «${predicate.original}» aparece sin el artículo el o la y justo antes del verbo puente «${copulative.original}», muchísimas veces el autor quiere destacar su carácter, esencia o categoría más que señalar a un personaje desconocido.`,
               ruleId: 'gr_anarthrous_copulative_predicate',
               wordIds: [predicate.id, copulative.id]
             })
           ],
-          difficulties: ['El griego no marca morfológicamente el matiz cualitativo de manera exclusiva; requiere apoyo contextual.'],
-          translationImpact: `Resalta la categoría o esencia de «${predicate.glossEs}» (evita reducirlo a una simple etiqueta identificatoria).`
+          difficulties: ['El griego no trae una etiqueta aparte que diga exclusivamente esto es cualitativo, así que siempre hay que leer los versículos vecinos para comprobar que esta idea encaja con lo que viene contando el autor.'],
+          translationImpact: `Resalta la cualidad o naturaleza de «${predicate.glossEs}» sin reducirlo a una simple etiqueta identificadora.`
         }),
         createHypothesis({
           id: `${baseRef.ruleId}_def_${predicate.id}`,
           scope: 'CLAUSE',
           category: 'SINTAXIS',
           topic,
-          label: 'Lectura definida por contexto',
-          proposal: `«${predicate.original}» podría tener referencia definida por el contexto discursivo aunque carezca de artículo.`,
+          label: 'Lectura definida por el contexto',
+          proposal: `Un sustantivo definido es aquel que apunta a alguien o algo muy concreto que ya todos saben quién es. Aunque «${predicate.original}» no lleve el artículo el o la pegado delante, en griego eso no impide que se refiera a alguien específico cuando la conversación alrededor ya lo deja clarísimo.\n\nPiensa en cuando en casa preguntas: ¿está en casa mamá? No pones la delante de mamá y aun así nadie piensa en una mamá cualquiera, sino en la tuya. De la misma manera, aquí «${predicate.original}» podría señalar una identidad concreta por el hilo de todo el pasaje.`,
           targetWordIds: [predicate.id, copulative.id],
           supportingRules: ['gr_anarthrous_copulative_predicate'],
           favorableEvidence: [
             createEvidence({
               type: EVIDENCE_TYPE.RULE,
-              label: 'Ausencia de artículo ≠ indefinición automática',
-              detail: 'En griego los predicados nominales definidos preverbales con frecuencia omiten el artículo.',
+              label: 'Faltar el artículo no vuelve indefinida la palabra',
+              detail: 'En griego antiguo, las descripciones definidas que se colocan antes del verbo ser o estar suelen soltar el artículo por pura costumbre del idioma.',
               ruleId: 'gr_anarthrous_copulative_predicate',
               wordIds: [predicate.id]
             })
           ],
           difficulties: [
-            'La falta de artículo no permite demostrar por sí sola que sea definido.',
-            subject ? `Si «${predicate.original}» fuera plenamente idéntico a «${subject.original}», habría que evaluar si el contexto evita confundir sujeto y predicado.` : 'Requiere analizar el párrafo completo.'
+            'Así como faltar el artículo no prueba que sea indefinido, tampoco permite demostrar por sí solo que sea totalmente definido.',
+            subject ? `Si «${predicate.original}» y «${subject.original}» fueran exactamente la misma identidad intercambiable, habría que revisar con cuidado si el contexto evita que el lector confunda quién es el protagonista y qué se está diciendo de él.` : 'Para inclinarse por esta lectura hace falta revisar todo el párrafo que rodea la frase.'
           ],
-          translationImpact: `Traduce «${predicate.glossEs}» con valor definido («el ${predicate.glossEs}» / nombre propio según el referente).`
+          translationImpact: `Entiende «${predicate.glossEs}» como algo concreto y específico, equivalente a decir el «${predicate.glossEs}» o un nombre propio según el contexto.`
         }),
         createHypothesis({
           id: `${baseRef.ruleId}_indef_${predicate.id}`,
           scope: 'CLAUSE',
           category: 'SINTAXIS',
           topic,
-          label: 'Lectura indefinida (pertenencia a una clase)',
-          proposal: `«${predicate.original}» puede indicar pertenencia a una clase («un/una ${predicate.glossEs}»).`,
+          label: 'Lectura indefinida (uno de esa clase)',
+          proposal: `Una lectura indefinida significa presentar algo como un miembro de una categoría o grupo, parecido a decir un maestro o una estrella en español. Como el griego antiguo no tiene una palabra equivalente a un o una, un nombre que aparece sin artículo puede traducirse así cuando el contexto lo pide.\n\nBajo esta mirada, «${predicate.original}» diría que el protagonista forma parte de la clase o grupo de «${predicate.glossEs}», igual que si dices mi tío es un pintor para contar a qué grupo pertenece sin especificar cuál pintor único.`,
           targetWordIds: [predicate.id, copulative.id],
           supportingRules: ['gr_anarthrous_copulative_predicate'],
           favorableEvidence: [
             createEvidence({
               type: EVIDENCE_TYPE.MORPHOLOGY,
-              label: 'Forma anartra gramaticalmente compatible',
-              detail: `El griego carece de artículo indefinido; un sustantivo sin artículo puede admitir lectura indefinida si el contexto lo exige.`,
+              label: 'La forma sin artículo permite esta opción',
+              detail: 'Al no existir la palabra un o una en griego, un nombre sin artículo siempre deja abierta gramaticalmente la puerta a una lectura indefinida cuando el resto del mensaje la respalda.',
               wordIds: [predicate.id]
             })
           ],
           difficulties: [
-            'La posición preverbal antes del verbo copulativo suele favorecer matiz cualitativo o predicativo frente al indefinido simple.',
-            'No hay marca gramatical que obligue a leerlo como indefinido.'
+            'Colocar la palabra justo antes del verbo ser o estar suele apuntar más a destacar una cualidad o naturaleza que a presentar un ejemplo indefinido cualquiera.',
+            'No existe ninguna marca escrita en la palabra que obligue al lector a traducirla con un o una.'
           ],
-          translationImpact: `Traduce «${predicate.glossEs}» con artículo indefinido en español («un/una ${predicate.glossEs}»).`
+          translationImpact: `Traduce «${predicate.glossEs}» como parte de una clase usando un o una antes de «${predicate.glossEs}».`
         })
       );
     }
@@ -200,21 +200,21 @@ export function runGreekExpertAnalysis(words = [], options = {}) {
             scope: 'PHRASE',
             category: 'CONSTRUCCION',
             topic,
-            label: 'Un solo referente (unidad referencial)',
-            proposal: `El artículo único «${c.art.original}» agrupa ambos términos singulares (${c.term1.original} y ${c.term2.original}) como dos descripciones de una misma persona o realidad.`,
+            label: 'Un solo referente (habla de la misma persona o realidad)',
+            proposal: `Un artículo es esa palabrita equivalente a el o la en español, y un referente es la persona o cosa real de la que estás hablando. Aquí hay un solo artículo «${c.art.original}» delante de dos palabras en singular unidas por «${c.kai.original}», que significa y: «${c.term1.original}» y «${c.term2.original}».\n\nImagina que en una reunión alguien dice: les presento al director y entrenador del equipo. Como usó un solo artículo al principio, todos entienden que es una misma persona haciendo dos funciones. Con la misma lógica, esta lectura agrupa «${c.term1.original}» y «${c.term2.original}» como dos descripciones o dos facetas unidas en una sola persona o realidad.`,
             targetWordIds: [c.art.id, c.term1.id, c.kai.id, c.term2.id],
             supportingRules: ['gr_granville_sharp_strict'],
             favorableEvidence: [
               createEvidence({
                 type: EVIDENCE_TYPE.RULE,
-                label: 'Condiciones formales estrictas cumplidas',
-                detail: 'Mismo caso, singular, sin nombres propios detectados y sin segundo artículo antes del segundo término.',
+                label: 'Cumple todas las condiciones de la regla estricta',
+                detail: 'Las dos palabras llevan el mismo caso gramatical, ambas hablan de uno solo en singular, no se detectan nombres propios como Pedro o Juan, y la segunda palabra no trae su propio artículo delante. En el griego antiguo de esa época, ese paquete suele señalar una sola realidad o persona.',
                 ruleId: 'gr_granville_sharp_strict',
                 wordIds: [c.art.id, c.term1.id, c.term2.id]
               })
             ],
-            difficulties: ['Conviene confirmar siempre en el diccionario y contexto si alguno de los términos funciona como título/nombre propio en este autor.'],
-            translationImpact: `Sugiere traducir ambos títulos unidos bajo un solo artículo («el ${c.term1.glossEs} y ${c.term2.glossEs}»).`
+            difficulties: ['Aun cuando la forma se cumpla al pie de la letra, siempre conviene revisar el diccionario y las frases vecinas para confirmar si el autor usa alguna de las dos palabras casi como un nombre propio o título especial que no necesita repetir el artículo.'],
+            translationImpact: `Sugiere traducir ambas palabras unidas bajo un solo artículo al principio: el «${c.term1.glossEs}» y «${c.term2.glossEs}».`
           }),
           createHypothesis({
             id: `hyp_gs_distinct_${c.art.id}`,
@@ -222,30 +222,30 @@ export function runGreekExpertAnalysis(words = [], options = {}) {
             category: 'CONSTRUCCION',
             topic,
             label: 'Dos referentes distintos estrechamente asociados',
-            proposal: `Lectura que considera a «${c.term1.original}» y «${c.term2.original}» como dos referentes distintos si uno funciona como nombre propio/título cuasi-propio.`,
+            proposal: `Esta lectura plantea que «${c.term1.original}» y «${c.term2.original}» podrían referirse a dos personas o realidades diferentes que van muy unidas en la frase, en vez de describir una sola.\n\n¿Por qué podría pasar eso aunque falte el segundo artículo? Piensa en títulos muy conocidos en una familia o comunidad: si dices el rey y juez de este país, o si una palabra funciona casi como el nombre propio de alguien, a veces un escritor siente que ya es tan específica que no hace falta repetir la palabrita el delante de la segunda.`,
             targetWordIds: [c.art.id, c.term1.id, c.kai.id, c.term2.id],
             supportingRules: ['gr_granville_sharp_strict'],
             favorableEvidence: [
               createEvidence({
                 type: EVIDENCE_TYPE.CONTEXT,
-                label: 'Revisión de categoría léxica necesaria',
-                detail: 'Algunos títulos religiosos pueden comportarse de forma cercana a nombres propios según el uso del autor.',
+                label: 'Conviene revisar si alguna palabra funciona como nombre propio',
+                detail: 'Ciertos títulos muy conocidos o palabras religiosas se vuelven tan familiares en el habla de un autor que pueden comportarse como nombres propios y soltar el artículo sin perder su identidad propia.',
                 wordIds: [c.term1.id, c.term2.id]
               })
             ],
-            difficulties: ['Si ambos son sustantivos comunes personales en singular no propios, esta lectura tiene menor respaldo formal que la de un solo referente.'],
-            translationImpact: `Traduce como dos entidades distintas («el ${c.term1.glossEs} y el ${c.term2.glossEs}»).`
+            difficulties: ['Si las dos palabras son simplemente nombres comunes en singular que describen a una persona, sin actuar como nombres propios, esta segunda lectura tiene menos apoyo puramente gramatical que la lectura de una sola realidad o persona.'],
+            translationImpact: `Traduce ambas palabras como dos entidades o personas distintas: el «${c.term1.glossEs}» y el «${c.term2.glossEs}».`
           })
         );
       } else {
         const contr = createContradiction({
           hypothesisId: `hyp_gs_auto_${c.art.id}`,
           ruleId: 'gr_granville_sharp_strict',
-          examinedInterpretation: `Aplicación automática del patrón Granville Sharp a «${span}»`,
-          whyItSeemedPossible: `Comparte el esquema superficial artículo («${c.art.original}») + término + καί + término sin artículo.`,
+          examinedInterpretation: `Aplicar de forma automática la regla de un solo referente a «${span}»`,
+          whyItSeemedPossible: `A primera vista se parece al molde de la regla: lleva un solo artículo «${c.art.original}», luego una palabra, después la conjunción que significa y, y al final otra palabra sin su propio artículo.`,
           conditionFailed: c.failures.join(' '),
-          whyItMatters: 'Las excepciones documentadas del patrón impiden garantizar correferencia únicamente por la ausencia del segundo artículo.',
-          remainingAlternatives: ['Referentes distintos', 'Unidad conceptual o grupal definida por el contexto']
+          whyItMatters: 'Esa regla funciona únicamente cuando se respetan todos sus requisitos estrictos. Cuando falla uno, como ocurrir con palabras en plural o nombres propios, ya no se puede garantizar que las dos palabras hablen de una sola persona solo por faltar el segundo artículo.',
+          remainingAlternatives: ['Que sean dos personas o cosas distintas', 'Que formen un solo equipo, grupo o idea unida según el resto del pasaje']
         });
         contradictions.push(contr);
         hypotheses.push(
@@ -254,30 +254,30 @@ export function runGreekExpertAnalysis(words = [], options = {}) {
             scope: 'PHRASE',
             category: 'CONSTRUCCION',
             topic,
-            label: 'Aplicación automática de unidad referencial (Granville Sharp estricto)',
-            proposal: 'Inferir automáticamente un único referente solo por la ausencia de segundo artículo.',
+            label: 'Aplicación automática de un solo referente',
+            proposal: 'Dar por sentado de forma automática que las dos palabras hablan de una sola persona únicamente porque falta el segundo artículo.',
             targetWordIds: [c.art.id, c.term1.id, c.kai.id, c.term2.id],
             contradictions: [contr],
-            translationImpact: 'No debe forzarse un único referente basándose solo en esta regla.'
+            translationImpact: 'No se debe forzar una sola persona basándose únicamente en esta regla.'
           }),
           createHypothesis({
             id: `hyp_gs_ctx_${c.art.id}`,
             scope: 'PHRASE',
             category: 'CONSTRUCCION',
             topic,
-            label: 'Evaluación contextual (unidad conceptual o referentes distintos)',
-            proposal: 'Determinar la relación entre ambos términos por el contexto y la semántica léxica.',
+            label: 'Decidir según el contexto (idea unida o cosas distintas)',
+            proposal: `Como la frase no cumple los requisitos estrictos de la regla, la forma honesta y natural de entender si «${c.term1.original}» y «${c.term2.original}» forman una sola idea unida o hablan de realidades separadas es leer el resto de la historia y el significado normal de cada palabra.`,
             targetWordIds: [c.term1.id, c.term2.id],
             favorableEvidence: [
               createEvidence({
                 type: EVIDENCE_TYPE.EXCEPTION,
-                label: 'Excepción formal verificada',
+                label: 'Se detectó una excepción clara a la regla',
                 detail: c.failures.join(' '),
                 ruleId: 'gr_granville_sharp_strict'
               })
             ],
             statusOverride: HYPOTHESIS_STATUS.INDETERMINATE,
-            translationImpact: 'Admite lectura unitaria o diferenciada según el sentido contextual.'
+            translationImpact: 'Permite leer ambas palabras como una unidad o por separado según lo que mejor encaje en el párrafo.'
           })
         );
         trace.record(
@@ -309,39 +309,39 @@ export function runGreekExpertAnalysis(words = [], options = {}) {
         scope: 'PHRASE',
         category: 'SINTAXIS',
         topic,
-        label: 'Genitivo posesivo o de relación',
-        proposal: `«${dep.dependentText}» indica pertenencia o relación general respecto a «${dep.headText}».`,
+        label: 'Genitivo de pertenencia o vínculo',
+        proposal: `Un genitivo es la forma especial que usa el griego para unir dos palabras con la idea parecida a nuestro de. En esta lectura, «${dep.dependentText}» muestra pertenencia, relación o vínculo cercano con «${dep.headText}».\n\nImagina expresiones cotidianas como la casa de Pedro o el amigo de Juan: la segunda palabra te dice a quién pertenece o con quién se conecta la primera. Aquí se lee de esa misma forma natural.`,
         targetWordIds: [dep.headId, dep.dependentId],
         supportingRules: ['gr_case_morph_vs_function'],
         favorableEvidence: [
           createEvidence({
             type: EVIDENCE_TYPE.MORPHOLOGY,
-            label: 'Caso genitivo adnominal',
-            detail: `«${dep.dependentText}» modifica directamente a «${dep.headText}».`,
+            label: 'La palabra lleva la forma de enlace con otra',
+            detail: `La terminación de «${dep.dependentText}» la amarra directamente a «${dep.headText}» para describirla o mostrar a quién pertenece, igual que la palabrita de en español.`,
             wordIds: [dep.dependentId]
           })
         ],
-        translationImpact: `«${dep.headText} de ${dep.dependentText}» (matiz de pertenencia/vínculo).`
+        translationImpact: `Se lee como «${dep.headText}» de «${dep.dependentText}», resaltando pertenencia o vínculo cercano.`
       }),
       createHypothesis({
         id: `hyp_gen_orig_${dep.dependentId}`,
         scope: 'PHRASE',
         category: 'SINTAXIS',
         topic,
-        label: 'Genitivo de origen / fuente',
-        proposal: `«${dep.dependentText}» expresa procedencia o fuente de «${dep.headText}».`,
+        label: 'Genitivo de origen o fuente',
+        proposal: `El mismo enlace genitivo en griego no sirve únicamente para señalar dueño; también se usa muchísimo para contar de dónde nace, sale o proviene algo.\n\nPiensa en frases normales como un regalo de mamá o la luz del sol: no solo hablan de propiedad, sino de quién produce o envía eso. Con esa misma idea, aquí «${dep.dependentText}» sería la fuente, la causa o el origen de «${dep.headText}».`,
         targetWordIds: [dep.headId, dep.dependentId],
         supportingRules: ['gr_case_morph_vs_function'],
         favorableEvidence: [
           createEvidence({
             type: EVIDENCE_TYPE.RULE,
-            label: 'Valor documentado del caso genitivo',
-            detail: 'El genitivo griego cubre regularmente relaciones de origen y procedencia.',
+            label: 'El genitivo también señala de dónde viene algo',
+            detail: 'En griego es muy normal usar esta misma terminación para indicar procedencia, fuente o causa, así que la frase permite perfectamente esta lectura junto con la de pertenencia.',
             ruleId: 'gr_case_morph_vs_function',
             wordIds: [dep.dependentId]
           })
         ],
-        translationImpact: `«${dep.headText} procedente de / dado por ${dep.dependentText}».`
+        translationImpact: `Se entiende como «${dep.headText}» que proviene o es dado por «${dep.dependentText}».`
       })
     );
     if (isActionHead) {
@@ -351,40 +351,40 @@ export function runGreekExpertAnalysis(words = [], options = {}) {
           scope: 'PHRASE',
           category: 'SEMANTICA_COMPATIBLE',
           topic,
-          label: 'Genitivo subjetivo',
-          proposal: `«${dep.dependentText}» es el agente que realiza la acción implícita en «${dep.headText}».`,
+          label: 'Genitivo subjetivo (quien hace la acción)',
+          proposal: `Como «${dep.headText}» es una palabra que esconde una acción o sentimiento por dentro, el enlace genitivo permite dos caminos distintos. En esta opción, «${dep.dependentText}» es quien actúa o siente eso.\n\nPiensa en la frase el amor de una madre: casi siempre entendemos que es el amor que la madre da y muestra hacia sus hijos. De igual modo, aquí «${dep.dependentText}» sería quien produce «${dep.headText}».`,
           targetWordIds: [dep.headId, dep.dependentId],
           supportingRules: ['gr_case_morph_vs_function'],
           favorableEvidence: [
             createEvidence({
               type: EVIDENCE_TYPE.LEXICON,
-              label: 'Sustantivo núcleo de naturaleza verbal/relacional',
-              detail: `«${dep.headText}» expresa una acción, actitud o cualidad que admite lectura subjetiva u objetiva.`,
+              label: 'La palabra principal encierra una acción o actitud',
+              detail: `Palabras como «${dep.headText}» permiten preguntar quién la realiza y quién la recibe, por eso es totalmente natural explorar si «${dep.dependentText}» es quien la lleva a cabo.`,
               wordIds: [dep.headId]
             })
           ],
-          difficulties: ['La morfología del genitivo no distingue subjetivo de objetivo.'],
-          translationImpact: `«la ${dep.headText} que muestra/produce ${dep.dependentText}».`
+          difficulties: ['La terminación de la palabra se escribe igual tanto para quien hace la acción como para quien la recibe, así que la gramática sola no decide; hace falta leer el contexto completo.'],
+          translationImpact: `Se entiende como la «${dep.headText}» que muestra o realiza «${dep.dependentText}».`
         }),
         createHypothesis({
           id: `hyp_gen_obj_${dep.dependentId}`,
           scope: 'PHRASE',
           category: 'SEMANTICA_COMPATIBLE',
           topic,
-          label: 'Genitivo objetivo',
-          proposal: `«${dep.dependentText}» es quien recibe la acción implícita en «${dep.headText}».`,
+          label: 'Genitivo objetivo (quien recibe la acción)',
+          proposal: `Este es el otro camino posible cuando «${dep.headText}» esconde una acción por dentro. Aquí «${dep.dependentText}» no es quien realiza la acción, sino hacia quien va dirigida.\n\nImagina decir el miedo de los ladrones o el amor a la familia: no significa que la familia esté sintiendo el amor, sino que otros sienten amor hacia la familia. Así, aquí «${dep.dependentText}» sería el blanco o destinatario de «${dep.headText}».`,
           targetWordIds: [dep.headId, dep.dependentId],
           supportingRules: ['gr_case_morph_vs_function'],
           favorableEvidence: [
             createEvidence({
               type: EVIDENCE_TYPE.LEXICON,
-              label: 'Sustantivo núcleo compatible con objeto',
-              detail: `«${dep.headText}» admite que el genitivo funcione como su objeto lógico.`,
+              label: 'La palabra principal admite un destinatario',
+              detail: `Por su propio significado, «${dep.headText}» puede dirigirse hacia alguien o algo, lo que hace gramaticalmente válida esta lectura.`,
               wordIds: [dep.headId]
             })
           ],
-          difficulties: ['La morfología del genitivo no distingue objetivo de subjetivo; requiere contexto amplio.'],
-          translationImpact: `«la ${dep.headText} hacia/en ${dep.dependentText}».`
+          difficulties: ['Como la terminación griega es idéntica a la de quien hace la acción, solo el hilo de la conversación alrededor ayuda a saber si «${dep.dependentText}» actúa o recibe.'],
+          translationImpact: `Se entiende como la «${dep.headText}» dirigida hacia «${dep.dependentText}».`
         })
       );
     }
@@ -410,38 +410,38 @@ export function runGreekExpertAnalysis(words = [], options = {}) {
           scope: 'CLAUSE',
           category: 'CONSTRUCCION',
           topic,
-          label: 'Valor temporal («mientras / cuando»)',
-          proposal: `Presenta «${span}» como el marco temporal de la acción principal.`,
+          label: 'Lectura de tiempo (mientras o cuando)',
+          proposal: `Un genitivo absoluto es como una escena de fondo que el escritor abre antes de contar lo principal, usando dos palabras sueltas en caso genitivo: un nombre y un participio, que es una palabra mitad verbo y mitad descripción.\n\nEn esta lectura, «${span}» nos avisa cuándo pasó la acción principal, igual que cuando en español dices: habiendo terminado la lluvia, salimos a caminar.`,
           targetWordIds: [f.subject.id, f.participle.id],
           supportingRules: ['gr_genitive_absolute'],
           favorableEvidence: [
             createEvidence({
               type: EVIDENCE_TYPE.RULE,
-              label: 'Patrón genitivo + participio en genitivo',
-              detail: 'El valor más frecuente del genitivo absoluto en narrativa es temporal.',
+              label: 'Es la forma más común de contar el momento de la escena',
+              detail: 'En los relatos bíblicos, este pequeño bloque paralelo casi siempre sirve para ubicar al lector diciendo mientras ocurría esto o después de aquello.',
               ruleId: 'gr_genitive_absolute'
             })
           ],
-          translationImpact: `«mientras / cuando ${f.subject.glossEs} ${f.participle.glossEs}…»`
+          translationImpact: `Se lee como mientras o cuando «${f.subject.glossEs}» «${f.participle.glossEs}».`
         }),
         createHypothesis({
           id: `hyp_ga_caus_${f.participle.id}`,
           scope: 'CLAUSE',
           category: 'CONSTRUCCION',
           topic,
-          label: 'Valor causal o concesivo («porque / aunque»)',
-          proposal: `Presenta «${span}» como causa o circunstancia contrastante de la acción principal.`,
+          label: 'Lectura de motivo o contraste (porque o aunque)',
+          proposal: `La misma escena de fondo «${span}» también puede explicar la razón por la que ocurrió lo principal, o un obstáculo pese al cual sucedió.\n\nEs parecido a decir: estando muy cansados, igual fuimos a ayudar, o como empezó a llover, entramos a casa. El griego deja al lector descubrir por el hilo del relato si pesa más el tiempo, la causa o el contraste.`,
           targetWordIds: [f.subject.id, f.participle.id],
           supportingRules: ['gr_genitive_absolute'],
           favorableEvidence: [
             createEvidence({
               type: EVIDENCE_TYPE.RULE,
-              label: 'Polivalencia adverbial del participio griego',
-              detail: 'Un participio adverbial no codifica una sola relación lógica; admite causa o concesión según el discurso.',
+              label: 'Un participio admite varios enlaces lógicos',
+              detail: 'El participio griego no viene amarrado a una sola palabra como cuando o porque; también puede expresar causa o contraste según tenga más sentido en la historia.',
               ruleId: 'gr_genitive_absolute'
             })
           ],
-          translationImpact: `«porque / dado que / aunque ${f.subject.glossEs} ${f.participle.glossEs}…»`
+          translationImpact: `Se entiende como porque, dado que o aunque «${f.subject.glossEs}» «${f.participle.glossEs}».`
         })
       );
     }
@@ -481,25 +481,25 @@ export function runGreekExpertAnalysis(words = [], options = {}) {
           scope: 'CLAUSE',
           category: 'CONSTRUCCION',
           topic,
-          label: 'Perífrasis verbal (aspecto progresivo/estativo)',
-          proposal: `«${f.cop.original}» y «${f.participle.original}» funcionan juntos como un solo predicado verbal.`,
+          label: 'Las dos palabras trabajan como una sola acción continua',
+          proposal: `Una construcción perifrástica es simplemente usar dos palabras para expresar una sola acción con más fuerza de duración o de estado, igual que cuando en español dices estaba cocinando en vez de cocinaba.\n\nBajo esta lectura, «${f.cop.original}» y «${f.participle.original}» se dan la mano para remarcar que la acción se mantiene en marcha o en un estado firme.`,
           targetWordIds: [f.cop.id, f.participle.id],
           supportingRules: ['gr_periphrastic'],
-          favorableEvidence: [createEvidence({ type: EVIDENCE_TYPE.RULE, label: 'Cópula + participio en nominativo', detail: 'Coincidencia estructural perifrástica.', ruleId: 'gr_periphrastic' })],
-          difficulties: f.hasArticle ? ['El participio tiene artículo, lo que desfavorece la lectura perifrástica pura.'] : [],
-          translationImpact: `«estaba ${f.participle.glossEs}» (énfasis en continuidad).`
+          favorableEvidence: [createEvidence({ type: EVIDENCE_TYPE.RULE, label: 'Verbo ser o estar unido a un participio', detail: 'Las dos piezas coinciden con el molde clásico que el griego usa para estirar una acción o remarcar su resultado.', ruleId: 'gr_periphrastic' })],
+          difficulties: f.hasArticle ? ['Aquí el participio lleva artículo delante, algo que suele señalar a una persona aparte y debilita un poco la idea de que trabajen como un solo verbo doble.'] : [],
+          translationImpact: `Resalta continuidad o estado: estaba o está «${f.participle.glossEs}».`
         }),
         createHypothesis({
           id: `hyp_peri_no_${f.participle.id}`,
           scope: 'CLAUSE',
           category: 'CONSTRUCCION',
           topic,
-          label: 'Cópula + participio independiente (atributivo/predicativo)',
-          proposal: `«${f.cop.original}» y «${f.participle.original}» mantienen autonomía sintáctica.`,
+          label: 'Cada palabra conserva su propio papel por separado',
+          proposal: `En esta lectura, «${f.cop.original}» y «${f.participle.original}» no se funden en una sola acción continua, sino que cada una trabaja por su cuenta.\n\nEs parecido a decir él estaba allí como alguien que enseña, donde el verbo ser ubica la escena y el participio añade una descripción independiente.`,
           targetWordIds: [f.cop.id, f.participle.id],
           supportingRules: ['gr_periphrastic'],
-          favorableEvidence: [createEvidence({ type: EVIDENCE_TYPE.CONTEXT, label: 'Alternativa clásica documentada', detail: 'Todo par εἰμί + participio admite evaluación independiente según la presencia de artículo y distancia.', wordIds: [f.participle.id] })],
-          translationImpact: `«estaba/era [uno que] ${f.participle.glossEs}».`
+          favorableEvidence: [createEvidence({ type: EVIDENCE_TYPE.CONTEXT, label: 'Opción siempre válida para revisar', detail: 'Cada vez que aparecen juntos el verbo ser o estar y un participio conviene mirar si están cerquita y si falta artículo para decidir si forman equipo o trabajan separados.', wordIds: [f.participle.id] })],
+          translationImpact: `Separa ambas ideas: estaba o era alguien que «${f.participle.glossEs}».`
         })
       );
     }
@@ -538,18 +538,18 @@ export function runGreekExpertAnalysis(words = [], options = {}) {
           category: 'SEMANTICA_COMPATIBLE',
           topic,
           label: senses[sIdx],
-          proposal: `La combinación «${prepTok.original}» + ${govTok.case || 'infinitivo'} puede expresar ${senses[sIdx]}.`,
+          proposal: `Una preposición es una palabrita puente, como en, con, por o hacia, que en griego cambia de matiz según el caso gramatical de la palabra siguiente.\n\nAquí «${prepTok.original}» unida a «${govTok.original}» en caso ${govTok.case || 'de infinitivo'} puede expresar naturalmente la idea de ${senses[sIdx]}, igual que en español la palabra por cambia entre pasear por el parque y llegar por el tren.`,
           targetWordIds: [prepTok.id, govTok.id],
           supportingRules: ['gr_case_morph_vs_function'],
           favorableEvidence: [
             createEvidence({
               type: EVIDENCE_TYPE.RULE,
-              label: `Uso documentado de ${prepTok.lemma}`,
-              detail: `Rango semántico compatible con ${govTok.case || 'infinitivo'}.`,
+              label: `Sentido conocido de «${prepTok.original}»`,
+              detail: `Los textos griegos de la época usan habitualmente este puente con este caso para transmitir ${senses[sIdx]}. El contexto de la oración decide cuál encaja con más naturalidad.`,
               wordIds: [prepTok.id, govTok.id]
             })
           ],
-          translationImpact: `Afecta la preposición en español: ${senses[sIdx]}.`
+          translationImpact: `Orienta la preposición en español hacia ${senses[sIdx]}.`
         })
       );
     }
@@ -570,22 +570,22 @@ export function runGreekExpertAnalysis(words = [], options = {}) {
         scope: 'WORD',
         category: 'MORFOLOGIA',
         topic,
-        label: 'Voz media',
-        proposal: `«${tok.original}» expresa que el sujeto realiza la acción en su propio interés o participa reflexivamente.`,
+        label: 'Voz media (participa para sí mismo)',
+        proposal: `La voz de un verbo te cuenta si el protagonista hace la acción o la recibe. En la voz media, el protagonista participa personalmente en la acción o la realiza para su propio bien e interés, parecido a cuando eliges un libro para ti mismo en vez de comprarlo para un extraño.\n\nEn esta lectura, «${tok.original}» muestra a quien actúa involucrado directamente en lo que ocurre. Ojo: muchos verbos griegos cotidianos se visten con este traje medio aunque su significado en español se lea de manera totalmente activa y normal.`,
         targetWordIds: [tok.id],
-        favorableEvidence: [createEvidence({ type: EVIDENCE_TYPE.MORPHOLOGY, label: 'Sincretismo M/P', detail: `Código ${tok.morphCode} comparte forma media y pasiva.`, wordIds: [tok.id] })],
-        translationImpact: `Matiz medio («para sí / por sí mismo»).`
+        favorableEvidence: [createEvidence({ type: EVIDENCE_TYPE.MORPHOLOGY, label: 'Una sola forma escrita sirve para dos voces', detail: 'En este tiempo verbal del griego, la voz media y la voz pasiva se escriben exactamente igual, como una sola prenda que sirve para dos usos. Solo leyendo el resto de la frase sabes cuál queda mejor.', wordIds: [tok.id] })],
+        translationImpact: `Muestra implicación personal del protagonista: para sí o por sí mismo.`
       }),
       createHypothesis({
         id: `hyp_voice_pas_${tok.id}`,
         scope: 'WORD',
         category: 'MORFOLOGIA',
         topic,
-        label: 'Voz pasiva',
-        proposal: `«${tok.original}» expresa que el sujeto recibe la acción ejecutada por un agente externo.`,
+        label: 'Voz pasiva (recibe la acción de otro)',
+        proposal: `En la voz pasiva el protagonista no realiza la acción con sus propias manos, sino que la recibe de parte de alguien o algo más, igual que cuando dices el paquete fue entregado por el cartero.\n\nBajo esta lectura, «${tok.original}» pone el foco en quien vive o recibe el efecto de «${tok.glossEs}», en vez de quien lo provoca.`,
         targetWordIds: [tok.id],
-        favorableEvidence: [createEvidence({ type: EVIDENCE_TYPE.MORPHOLOGY, label: 'Sincretismo M/P', detail: `Código ${tok.morphCode} comparte forma media y pasiva.`, wordIds: [tok.id] })],
-        translationImpact: `Matiz pasivo («es/fue ${tok.glossEs}»).`
+        favorableEvidence: [createEvidence({ type: EVIDENCE_TYPE.MORPHOLOGY, label: 'Una sola forma escrita sirve para dos voces', detail: 'Como en este tiempo la voz media y la voz pasiva comparten exactamente la misma terminación, la gramática sola deja abiertas ambas posibilidades y pide mirar quién actúa realmente en el contexto.', wordIds: [tok.id] })],
+        translationImpact: `Se lee como una acción recibida: es o fue «${tok.glossEs}».`
       })
     );
   }

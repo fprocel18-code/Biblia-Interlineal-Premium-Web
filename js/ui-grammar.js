@@ -100,7 +100,7 @@ function renderRulesTab(body) {
           ${rule.dummiesExplanation ? `
             <div class="scholar-card compact" style="background:var(--secondary-container);border-color:var(--secondary)">
               <strong style="font-size:12px;color:var(--on-secondary-container)">Explicación sencilla (con peras y manzanas)</strong>
-              <div style="font-size:13px;line-height:20px;color:var(--text-primary)">${esc(rule.dummiesExplanation)}</div>
+              <div style="font-size:13px;line-height:20px;color:var(--text-primary);white-space:pre-line">${esc(rule.dummiesExplanation)}</div>
             </div>
           ` : ''}
 
@@ -221,7 +221,7 @@ function renderGlossaryTab(body) {
         ${e.dummiesNote ? `
           <div class="subtle-box" style="background:var(--secondary-container);border-color:var(--secondary)">
             <strong style="font-size:11px;color:var(--on-secondary-container)">Con peras y manzanas</strong>
-            <div style="font-size:12px;color:var(--text-primary)">${esc(e.dummiesNote)}</div>
+            <div style="font-size:12px;line-height:18px;color:var(--text-primary);white-space:pre-line">${esc(e.dummiesNote)}</div>
           </div>
         ` : ''}
       </article>
