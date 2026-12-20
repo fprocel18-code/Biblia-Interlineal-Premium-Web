@@ -30,6 +30,8 @@ import {
   analyzeVerseSyntax,
   recommendRulesForWord
 } from './syntax-analyzer.js';
+import { analyzeVerseExpert } from './grammar-engine/core/grammar-engine.js';
+import { EXPLANATION_LEVELS } from './grammar-engine/core/constants.js';
 import { showToast } from './utils.js';
 
 const THEME_STORAGE_KEY = 'bip-theme';
@@ -147,6 +149,9 @@ export const state = {
   showBeginnerTags: false,
   showOptionsPanel: false,
   showVerseSyntaxHelper: true,
+  explanationLevel: EXPLANATION_LEVELS.SIMPLE,
+  showExpertAlternatives: true,
+  showExpertTrace: false,
   showParallelVersions: true,
   parallelVersionsFilter: '',
   expandedBatchNotes: { 1: true },
@@ -172,6 +177,8 @@ export const state = {
   showInspectorSheet: false,
   inspectorHiddenOnDesktop: false,
   activeVerseSyntaxReport: null,
+  activeVerseExpertReport: null,
+  activeWordExpertAnalysis: null,
   activeWordMorphDetail: null,
   activeWordSyntaxDetail: null,
   activeWordRecommendedRules: [],
@@ -403,6 +410,10 @@ export async function loadBookById(bookId, jumpTarget = null) {
       ? matchMaculaForVerse(macMap, built.chapterKey, built.verseKey, built.words)
       : new Map();
     state.activeVerseSyntaxReport = analyzeVerseSyntax(built.words, activeMaculaVerseMap);
+    state.activeVerseExpertReport = analyzeVerseExpert(built.words, {
+      verseId: `${book.id}:${built.chapterKey}:${built.verseKey}`,
+      maculaMap: activeMaculaVerseMap
+    });
 
     if (built.words.length) {
       const firstWord = built.words[0];
@@ -501,6 +512,10 @@ export function navigateInBook(chapterKey, verseKey) {
     ? matchMaculaForVerse(activeMaculaBook.map, built.chapterKey, built.verseKey, built.words)
     : new Map();
   state.activeVerseSyntaxReport = analyzeVerseSyntax(built.words, activeMaculaVerseMap);
+  state.activeVerseExpertReport = analyzeVerseExpert(built.words, {
+    verseId: `${book.id}:${built.chapterKey}:${built.verseKey}`,
+    maculaMap: activeMaculaVerseMap
+  });
 
   const refStr = computeActiveVerseDisplayRef(book, built.chapterKey, built.verseKey);
   loadParallelVersionsForActiveVerse(book, built.chapterKey, built.verseKey);
@@ -573,6 +588,13 @@ export async function selectWord(word, verseRefDisplay = '', verseWordsContext =
   state.activeWordMorphDetail = buildWordMorphDetail(normalizedWord, null);
   state.activeWordSyntaxDetail = buildWordSyntaxDetail(normalizedWord, verseWords || [normalizedWord], macula);
   state.activeWordRecommendedRules = resolveRecommendedRules(normalizedWord, verseWords || [normalizedWord]);
+  const expertSourceReport = isBatch1Word
+    ? analyzeVerseExpert(verseWords || [normalizedWord], {
+        verseId: `batch1:${verseRefDisplay}`,
+        maculaMap: new Map()
+      })
+    : state.activeVerseExpertReport;
+  state.activeWordExpertAnalysis = expertSourceReport?.wordAnalyses?.find((w) => w.id === normalizedWord.id) || null;
 
   // Synchronous lemma concordance lookup if already loaded
   state.activeWordLemmaConcordance = findLemmaConcordanceEntry(normalizedWord);

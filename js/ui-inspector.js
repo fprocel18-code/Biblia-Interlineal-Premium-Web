@@ -10,6 +10,7 @@ import {
   retryStrongsLoad
 } from './store.js';
 import { buildPedagogicalGuide } from './ccat-parser.js';
+import { pickExplanationLevel } from './grammar-engine/core/explanation-builder.js';
 import { formatStrongEntrySpanish } from './strongs-repo.js';
 import { openFullConcordanceDialog, copyTextWithToast } from './ui-dialogs.js';
 
@@ -70,6 +71,7 @@ export function renderWordInspector(container, { isSidebar = false } = {}) {
   const activeBookName = activeBookMeta?.nameEs || state.activeBookId;
   const morphDetail = state.activeWordMorphDetail;
   const syntaxDetail = state.activeWordSyntaxDetail;
+  const expertWord = state.activeWordExpertAnalysis;
   const concReport = state.activeWordConcordance;
   const strongEntry = state.resolvedOpenStrongsKey === word.id ? state.resolvedOpenStrongsEntry : null;
 
@@ -235,6 +237,28 @@ export function renderWordInspector(container, { isSidebar = false } = {}) {
               <div class="subtle-box">
                 <div style="font-size:11px;font-weight:700">Lecturas o matices posibles</div>
                 ${syntaxDetail.alternativeReadings.map((a) => `<div style="font-size:12px">• ${esc(a)}</div>`).join('')}
+              </div>
+            ` : ''}
+            ${expertWord ? `
+              <div class="subtle-box">
+                <div style="font-size:11px;font-weight:700;color:var(--primary)">Explicación del motor experto (nivel ${esc(state.explanationLevel)})</div>
+                <div style="font-size:12px;line-height:18px">${esc(pickExplanationLevel(expertWord.explanations, state.explanationLevel))}</div>
+                ${expertWord.dependencies?.length ? `
+                  <div style="font-size:11px;margin-top:4px">
+                    <strong>Relaciones sintácticas:</strong>
+                    ${expertWord.dependencies.slice(0, 5).map((d) => `
+                      <div class="muted">• ${esc(d.dependentText)} → ${esc(d.headText)}: ${esc(d.relation)} (${esc(d.sourceType)})</div>
+                    `).join('')}
+                  </div>
+                ` : ''}
+                ${expertWord.alternatives?.length ? `
+                  <div style="font-size:11px;margin-top:4px">
+                    <strong>Ambigüedades / alternativas morfológicas conservadas:</strong>
+                    ${expertWord.alternatives.map((a) => `
+                      <div class="muted">• <strong>${esc(a.label)}:</strong> ${esc(a.detail)}</div>
+                    `).join('')}
+                  </div>
+                ` : ''}
               </div>
             ` : ''}
           </div>

@@ -1,0 +1,1750 @@
+PROYECTO: BIBLIA INTERLINEAL PREMIUM WEB
+
+PROMPT MAESTRO DE ARQUITECTURA, AUDITORÍA, DESARROLLO E IMPLEMENTACIÓN DEL MOTOR GRAMATICAL EXPERTO PARA GRIEGO KOINÉ Y HEBREO BÍBLICO
+
+---
+
+1. IDENTIDAD Y OBJETIVO GENERAL DEL PROYECTO
+
+Actúa como un equipo multidisciplinario de ingeniería de software especializado en:
+
+- Arquitectura de aplicaciones web.
+- JavaScript y TypeScript.
+- Procesamiento de lenguaje natural basado en reglas.
+- Lingüística computacional.
+- Gramática del griego koiné del Nuevo Testamento.
+- Gramática del hebreo bíblico.
+- Análisis morfológico.
+- Análisis sintáctico.
+- Sistemas expertos.
+- Motores de inferencia.
+- Sistemas de razonamiento lógico.
+- Diseño de bases de conocimiento lingüístico.
+- Aplicaciones web progresivas (PWA).
+- Almacenamiento local y funcionamiento offline.
+- Pruebas automatizadas y validación lingüística.
+
+Tu misión consiste en ampliar, mejorar e integrar en la aplicación existente un motor gramatical experto, completamente local, basado en reglas explícitas, datos lingüísticos y procedimientos de razonamiento verificables.
+
+El resultado debe convertir Biblia Interlineal Premium Web en una herramienta avanzada de análisis gramatical bíblico para estudiar cualquier versículo que disponga de los datos lingüísticos necesarios, tanto en griego koiné como en hebreo bíblico.
+
+El motor debe poder analizar palabras, reconocer sus características morfológicas, establecer relaciones sintácticas, identificar construcciones gramaticales, comparar interpretaciones posibles y explicar detalladamente por qué una interpretación está respaldada, es menos probable, resulta indeterminada o debe descartarse.
+
+No quiero un sistema que solamente muestre etiquetas morfológicas.
+
+Quiero un sistema capaz de realizar razonamiento gramatical explícito y explicar sus conclusiones.
+
+1.1. Repositorio del proyecto
+
+Repositorio existente:
+
+https://github.com/fprocel18-code/Biblia-Interlineal-Premium-Web.git
+
+Debes trabajar sobre este proyecto existente.
+
+NO debes crear una aplicación independiente desde cero.
+
+NO debes reemplazar innecesariamente la arquitectura actual.
+
+NO debes eliminar funcionalidades existentes que ya funcionen correctamente.
+
+Primero debes comprender el proyecto y después intervenir sobre él.
+
+1.2. Principio fundamental
+
+El motor gramatical debe funcionar sin depender de servicios externos de inteligencia artificial, API keys, modelos alojados en la nube ni servicios de inferencia remota.
+
+Todo el análisis lingüístico debe ejecutarse localmente dentro de la aplicación.
+
+La inteligencia del sistema procederá de:
+
+1. Reglas gramaticales explícitas.
+2. Datos morfológicos.
+3. Diccionarios y léxicos locales.
+4. Corpus lingüísticos disponibles.
+5. Reglas sintácticas.
+6. Algoritmos de inferencia.
+7. Comparación de hipótesis.
+8. Evaluación de evidencias.
+9. Bibliotecas de explicaciones pedagógicas.
+10. Plantillas de generación de explicaciones.
+
+No debes incorporar un modelo de IA externo ni utilizar una API de inteligencia artificial para generar los análisis.
+
+---
+
+2. REQUISITOS INNEGOCIABLES
+
+Los siguientes requisitos tienen prioridad sobre cualquier decisión secundaria de implementación.
+
+2.1. Sin inteligencia artificial externa
+
+PROHIBIDO:
+
+- Utilizar OpenAI API.
+- Utilizar Gemini API.
+- Utilizar Claude API.
+- Utilizar servicios externos de IA.
+- Utilizar claves API para generar explicaciones.
+- Enviar versículos a servidores externos para analizarlos.
+- Depender de servicios externos para determinar la morfología.
+- Depender de servicios externos para determinar la sintaxis.
+- Utilizar un chatbot externo como motor gramatical.
+- Simular que existe un motor lingüístico cuando solamente se están mostrando textos predefinidos.
+
+El motor debe ser un sistema experto real, programado mediante reglas, datos, algoritmos y lógica de inferencia.
+
+2.2. Funcionamiento completamente offline
+
+La aplicación debe poder funcionar después de instalarse o distribuirse con todos los recursos necesarios, incluso cuando no exista conexión a internet.
+
+Todos los recursos necesarios para analizar deben estar disponibles localmente:
+
+- Código JavaScript.
+- Bibliotecas necesarias.
+- Diccionarios.
+- Léxicos.
+- Datos morfológicos.
+- Corpus.
+- Reglas gramaticales.
+- Plantillas.
+- Recursos de interfaz.
+- Datos auxiliares.
+
+No debe existir una descarga obligatoria de recursos para comenzar a analizar después de una instalación completa.
+
+Puedes utilizar tecnologías como:
+
+- JavaScript.
+- TypeScript, si encaja con el proyecto.
+- JSON.
+- IndexedDB.
+- Service Workers.
+- Web Workers.
+- Cache API.
+- Otros mecanismos de almacenamiento local compatibles con la arquitectura actual.
+
+Debes comprobar las limitaciones reales de almacenamiento y empaquetado.
+
+Si determinados recursos son demasiado grandes para incluirlos en archivos JavaScript ordinarios, diseña una estrategia de distribución local eficiente.
+
+La aplicación debe informar claramente si algún recurso necesario no está instalado o disponible.
+
+Nunca debe afirmar que funciona completamente offline si todavía depende de un recurso remoto.
+
+2.3. Dos idiomas con motores independientes
+
+El proyecto debe incluir:
+
+- Motor de griego koiné.
+- Motor de hebreo bíblico.
+
+Los dos motores podrán compartir infraestructura informática, pero deberán mantener independientes sus reglas lingüísticas.
+
+No debes aplicar automáticamente categorías griegas al hebreo ni categorías hebreas al griego.
+
+Cada motor debe tener sus propios:
+
+- Analizadores morfológicos.
+- Paradigmas.
+- Reglas gramaticales.
+- Reglas sintácticas.
+- Construcciones.
+- Excepciones.
+- Léxicos.
+- Sistemas de validación.
+- Bibliotecas de explicaciones.
+
+2.4. Objetividad y transparencia
+
+No debes presentar inferencias como hechos demostrados.
+
+Cada conclusión debe indicar de dónde procede.
+
+El motor debe distinguir:
+
+- Dato lingüístico registrado.
+- Análisis morfológico.
+- Regla aplicada.
+- Relación sintáctica inferida.
+- Interpretación gramatical.
+- Preferencia entre interpretaciones.
+- Alternativa posible.
+- Interpretación descartada.
+- Información insuficiente.
+
+Toda conclusión importante debe poder justificarse.
+
+---
+
+3. PRIMERA FASE OBLIGATORIA: AUDITORÍA COMPLETA DEL PROYECTO
+
+Antes de escribir o modificar código, examina el proyecto existente.
+
+No supongas que necesitas reconstruir todos los componentes.
+
+Identifica:
+
+1. Estructura de carpetas.
+2. Tecnologías utilizadas.
+3. Framework principal.
+4. Punto de entrada de la aplicación.
+5. Componentes de interfaz.
+6. Sistema de navegación.
+7. Sistema de interlineal.
+8. Sistema de consulta bíblica.
+9. Bases de datos actuales.
+10. Diccionarios disponibles.
+11. Datos morfológicos disponibles.
+12. Corpus existentes.
+13. Analizadores gramaticales existentes.
+14. Funcionalidades offline.
+15. Dependencias externas.
+16. Pruebas existentes.
+17. Errores conocidos.
+18. Posibles duplicaciones de código.
+
+Presta especial atención a estos archivos y recursos si todavía existen:
+
+- ccat-parser.js
+- syntax-analyzer.js
+- hebrew-morph.js
+- greek_grammar_rules.json
+- stepbible_tegmc.json
+- Corpus MACULA NT.
+- Diccionarios Strong de griego.
+- Diccionarios Strong de hebreo.
+
+No asumas que sus nombres o contenidos siguen siendo exactamente los mismos. Comprueba el repositorio real.
+
+3.1. Informe de auditoría
+
+Antes de modificar componentes importantes, genera un informe que indique:
+
+- Qué existe.
+- Qué funciona.
+- Qué está incompleto.
+- Qué está duplicado.
+- Qué necesita ampliación.
+- Qué debe corregirse.
+- Qué puede reutilizarse.
+- Qué nuevos componentes son realmente necesarios.
+
+3.2. Protección de la aplicación
+
+No elimines componentes que funcionen.
+
+No sustituyas la interfaz completa sin necesidad.
+
+No modifiques innecesariamente el diseño visual existente.
+
+No rompas las funcionalidades bíblicas actuales.
+
+Mantén compatibilidad con los datos existentes.
+
+Realiza cambios progresivos y comprueba la aplicación después de cada modificación importante.
+
+Si una modificación requiere migrar datos o cambiar interfaces internas, hazlo de forma controlada y compatible.
+
+---
+
+4. ARQUITECTURA GENERAL DEL MOTOR
+
+Implementa una arquitectura modular.
+
+La estructura lógica recomendada es:
+
+grammar-engine/
+
+core/
+    grammar-engine.js
+    language-detector.js
+    tokenizer.js
+    normalization-engine.js
+    morphology-engine.js
+    syntax-engine.js
+    rule-engine.js
+    inference-engine.js
+    hypothesis-engine.js
+    comparison-engine.js
+    evidence-engine.js
+    contradiction-engine.js
+    confidence-engine.js
+    reasoning-trace.js
+    explanation-builder.js
+    translation-engine.js
+
+greek/
+    greek-engine.js
+    greek-morphology.js
+    greek-syntax.js
+    greek-constructions.js
+    greek-paradigms.json
+    greek-rules.json
+    greek-exceptions.json
+    greek-lexicon-index.js
+
+hebrew/
+    hebrew-engine.js
+    hebrew-morphology.js
+    hebrew-syntax.js
+    hebrew-constructions.js
+    hebrew-paradigms.json
+    hebrew-rules.json
+    hebrew-exceptions.json
+    hebrew-lexicon-index.js
+
+knowledge-base/
+    greek-lexicon/
+    hebrew-lexicon/
+    greek-corpus/
+    hebrew-corpus/
+    morphological-data/
+    linguistic-sources/
+
+explanations/
+    greek/
+    hebrew/
+    cases.json
+    nouns.json
+    verbs.json
+    articles.json
+    pronouns.json
+    prepositions.json
+    participles.json
+    infinitives.json
+    constructions.json
+    alternatives.json
+    sentence-templates.json
+
+reasoning/
+    hypothesis-generator.js
+    hypothesis-validator.js
+    evidence-evaluator.js
+    alternative-comparator.js
+    ambiguity-manager.js
+    explanation-justifier.js
+
+offline/
+    offline-manager.js
+    local-resource-manager.js
+    database-manager.js
+    storage-validator.js
+
+tests/
+    greek-tests/
+    hebrew-tests/
+    ambiguity-tests/
+    syntax-tests/
+    offline-tests/
+    regression-tests/
+
+Esta estructura es una propuesta lógica, no una obligación de crear todos los archivos si el proyecto ya dispone de componentes equivalentes.
+
+Reutiliza y adapta lo existente.
+
+---
+
+5. MOTOR DE GRIEGO KOINÉ
+
+Desarrolla un analizador gramatical específico del griego koiné.
+
+Debe identificar y analizar, cuando los datos permitan hacerlo:
+
+5.1. Sustantivos
+
+- Lema.
+- Forma superficial.
+- Raíz o información léxica disponible.
+- Caso.
+- Género.
+- Número.
+- Declinación, cuando pueda determinarse.
+- Función sintáctica.
+- Relación con artículos, adjetivos y otras palabras.
+
+Casos:
+
+- Nominativo.
+- Genitivo.
+- Dativo.
+- Acusativo.
+- Vocativo.
+
+Géneros:
+
+- Masculino.
+- Femenino.
+- Neutro.
+
+Números:
+
+- Singular.
+- Plural.
+
+No confundas el caso morfológico con la función sintáctica.
+
+Por ejemplo, un sustantivo en genitivo no debe clasificarse automáticamente como posesivo.
+
+Debe evaluarse si puede expresar:
+
+- Posesión.
+- Relación.
+- Origen.
+- Separación.
+- Fuente.
+- Contenido.
+- Partición.
+- Comparación.
+- Agente.
+- Otros valores documentados.
+
+La clasificación debe depender de la construcción y de las evidencias.
+
+5.2. Artículos
+
+Analiza:
+
+- Artículo definido.
+- Formas flexionadas.
+- Concordancia.
+- Presencia y ausencia del artículo.
+- Usos sustantivadores.
+- Usos atributivos.
+- Usos predicativos.
+- Construcciones especiales.
+
+No concluyas automáticamente que la ausencia del artículo significa indefinición.
+
+Evalúa los contextos anartros y sus posibles funciones.
+
+5.3. Adjetivos
+
+Identifica:
+
+- Lema.
+- Caso.
+- Género.
+- Número.
+- Función.
+- Concordancia.
+- Posición atributiva.
+- Posición predicativa.
+- Uso sustantivado.
+
+5.4. Pronombres
+
+Analiza:
+
+- Personales.
+- Posesivos.
+- Demostrativos.
+- Relativos.
+- Interrogativos.
+- Indefinidos.
+- Reflexivos.
+- Recíprocos.
+
+Identifica su antecedente cuando corresponda y distingue las relaciones demostrables de las inferidas.
+
+5.5. Verbos
+
+Analiza:
+
+- Lema.
+- Forma verbal.
+- Tiempo.
+- Voz.
+- Modo.
+- Persona.
+- Número.
+- Forma léxica.
+- Información de conjugación disponible.
+- Función en la oración.
+
+Tiempos y formas verbales:
+
+- Presente.
+- Imperfecto.
+- Futuro.
+- Aoristo.
+- Perfecto.
+- Pluscuamperfecto.
+
+Voces:
+
+- Activa.
+- Media.
+- Pasiva.
+
+Modos:
+
+- Indicativo.
+- Subjuntivo.
+- Optativo.
+- Imperativo.
+
+Incluye también:
+
+- Infinitivos.
+- Participios.
+- Formas no personales.
+- Verbos contractos.
+- Verbos irregulares.
+- Verbos defectivos.
+- Formas deponentes, cuando corresponda.
+
+No confundas automáticamente el tiempo gramatical con el tiempo cronológico.
+
+El análisis debe distinguir forma verbal, aspecto, tiempo, contexto y función discursiva cuando los datos lo permitan.
+
+5.6. Preposiciones
+
+Identifica:
+
+- Preposición.
+- Caso que rige.
+- Sintagma preposicional.
+- Función sintáctica.
+- Relación semántica.
+- Posibles significados según contexto.
+
+No asignes un significado fijo a cada preposición.
+
+5.7. Conjunciones y partículas
+
+Analiza:
+
+- Coordinación.
+- Subordinación.
+- Causalidad.
+- Finalidad.
+- Consecuencia.
+- Condición.
+- Concesión.
+- Contraste.
+- Inferencia.
+- Relaciones discursivas.
+
+Distingue entre el valor léxico, sintáctico y discursivo.
+
+5.8. Construcciones especiales
+
+Implementa reconocimiento de construcciones documentadas, entre ellas:
+
+- Genitivo absoluto.
+- Infinitivo articular.
+- Construcciones participiales.
+- Participio circunstancial.
+- Participio sustantivado.
+- Construcciones condicionales.
+- Construcciones comparativas.
+- Construcciones finales.
+- Construcciones consecutivas.
+- Construcciones temporales.
+- Construcciones de doble acusativo.
+- Complementos verbales especiales.
+- Construcciones con verbos copulativos.
+- Construcciones con predicativo.
+- Otras construcciones justificadas por las fuentes gramaticales.
+
+No implementes una construcción basándote exclusivamente en coincidencias superficiales.
+
+Comprueba las condiciones de aplicación y las posibles excepciones.
+
+---
+
+6. MOTOR DE HEBREO BÍBLICO
+
+Desarrolla un analizador independiente para hebreo bíblico.
+
+Debe reconocer las particularidades morfológicas y sintácticas de este idioma.
+
+6.1. Normalización del texto
+
+Considera:
+
+- Caracteres hebreos.
+- Vocalización.
+- Niqqud.
+- Dagesh.
+- Shewa.
+- Signos de cantilación.
+- Maqqef.
+- Sof pasuq.
+- Caracteres Unicode.
+- Variaciones de representación.
+
+La normalización debe preservar el texto original.
+
+No elimines información diacrítica de manera irreversible.
+
+El sistema debe poder comparar formas vocalizadas y no vocalizadas cuando corresponda.
+
+6.2. Sustantivos
+
+Analiza:
+
+- Lema.
+- Raíz, cuando pueda identificarse.
+- Género.
+- Número.
+- Estado.
+- Forma morfológica.
+- Función sintáctica.
+
+Género:
+
+- Masculino.
+- Femenino.
+
+Número:
+
+- Singular.
+- Dual.
+- Plural.
+
+Estado:
+
+- Absoluto.
+- Constructo.
+
+Incluye:
+
+- Sustantivos con sufijos pronominales.
+- Formas irregulares.
+- Sustantivos con cambios morfológicos.
+- Concordancia nominal.
+
+6.3. Artículo
+
+Analiza:
+
+- Presencia del artículo definido.
+- Forma.
+- Integración con la palabra.
+- Efectos fonológicos y morfológicos.
+- Función en la construcción.
+
+No confundas ausencia de artículo con indefinición automática.
+
+6.4. Verbos
+
+Reconoce los principales binyanim:
+
+- Qal.
+- Niphal.
+- Piel.
+- Pual.
+- Hiphil.
+- Hophal.
+- Hithpael.
+
+Analiza las formas verbales:
+
+- Qatal.
+- Yiqtol.
+- Wayyiqtol.
+- Weqatal.
+- Participio.
+- Infinitivo absoluto.
+- Infinitivo constructo.
+
+Identifica:
+
+- Persona.
+- Género.
+- Número.
+- Binyan.
+- Forma.
+- Raíz.
+- Sufijos.
+- Prefijos.
+- Morfología verbal.
+- Función sintáctica.
+- Valor contextual.
+
+No reduzcas automáticamente las formas verbales hebreas a equivalencias temporales simples.
+
+Distingue morfología, aspecto, modalidad, secuencia narrativa y contexto.
+
+6.5. Pronombres
+
+Analiza:
+
+- Pronombres independientes.
+- Sufijos pronominales.
+- Pronombres demostrativos.
+- Pronombres relativos.
+- Pronombres interrogativos.
+- Pronombres indefinidos.
+
+Determina su relación con sustantivos, verbos y otras construcciones.
+
+6.6. Preposiciones y partículas
+
+Analiza:
+
+- Preposiciones independientes.
+- Preposiciones inseparables.
+- Partículas.
+- Conjunciones.
+- Partículas interrogativas.
+- Negación.
+- Marcadores de objeto directo.
+- Relaciones temporales.
+- Relaciones espaciales.
+- Relaciones sintácticas y discursivas.
+
+6.7. Construcciones especiales
+
+Reconoce:
+
+- Estado constructo.
+- Cadena constructa.
+- Oraciones nominales.
+- Oraciones verbales.
+- Cláusulas relativas.
+- Construcciones de objeto directo.
+- Construcciones preposicionales.
+- Construcciones con sufijos pronominales.
+- Construcciones de infinitivo.
+- Construcciones participiales.
+- Secuencias narrativas.
+- Construcciones condicionales.
+- Construcciones enfáticas.
+- Construcciones de negación.
+- Otras construcciones documentadas.
+
+La identificación debe fundamentarse en reglas y relaciones gramaticales, no solo en patrones de caracteres.
+
+---
+
+7. MOTOR MORFOLÓGICO
+
+El motor debe analizar cada palabra y conservar todas las posibilidades morfológicas justificables.
+
+No debe suponer que una forma superficial tiene necesariamente un solo análisis.
+
+Debe:
+
+1. Identificar la forma.
+2. Normalizarla sin destruir información.
+3. Buscar coincidencias en los recursos locales.
+4. Obtener posibles lemas.
+5. Obtener posibles análisis morfológicos.
+6. Comparar los análisis con los datos del contexto.
+7. Conservar alternativas válidas.
+8. Registrar las fuentes de los datos.
+
+Cada palabra debe producir un objeto estructurado con información como:
+
+- Identificador.
+- Posición.
+- Forma original.
+- Forma normalizada.
+- Idioma.
+- Lema.
+- Morfología.
+- Posibles análisis alternativos.
+- Relaciones conocidas.
+- Fuente de los datos.
+- Nivel de evidencia.
+
+No inventes información morfológica si no se encuentra disponible.
+
+Si no puede determinarse un dato, indica que es desconocido o indeterminado.
+
+---
+
+8. MOTOR SINTÁCTICO
+
+Este módulo es fundamental.
+
+No basta con reconocer el caso de un sustantivo o el tiempo de un verbo.
+
+Debes identificar cómo se relacionan las palabras dentro de la oración.
+
+El motor debe intentar reconocer:
+
+- Sujeto.
+- Predicado.
+- Verbo principal.
+- Objetos.
+- Complementos.
+- Modificadores.
+- Atributos.
+- Predicativos.
+- Complementos preposicionales.
+- Relaciones de subordinación.
+- Relaciones de coordinación.
+- Cláusulas.
+- Frases nominales.
+- Frases verbales.
+- Estructuras complejas.
+
+8.1. Relaciones sintácticas
+
+Cada relación debe contener:
+
+- Palabra dependiente.
+- Palabra principal.
+- Tipo de relación.
+- Regla aplicada.
+- Evidencia.
+- Alternativas posibles.
+- Justificación.
+
+8.2. Análisis de oraciones complejas
+
+El motor debe poder segmentar y analizar:
+
+- Oraciones simples.
+- Oraciones compuestas.
+- Oraciones coordinadas.
+- Oraciones subordinadas.
+- Cláusulas relativas.
+- Cláusulas condicionales.
+- Cláusulas causales.
+- Cláusulas finales.
+- Cláusulas temporales.
+- Cláusulas concesivas.
+- Construcciones infinitivas.
+- Construcciones participiales.
+
+No fuerces una estructura cuando los datos no permitan determinarla.
+
+8.3. Árbol sintáctico
+
+Siempre que sea posible, genera una representación jerárquica de la oración.
+
+Debe permitir identificar visualmente:
+
+- La estructura principal.
+- Los elementos dependientes.
+- Las cláusulas.
+- Las relaciones.
+- Las construcciones especiales.
+
+Cuando existan varias estructuras posibles, genera estructuras alternativas en lugar de ocultarlas.
+
+---
+
+9. MOTOR DE REGLAS GRAMATICALES
+
+Crea un motor de reglas explícitas.
+
+Las reglas deben estar separadas del código de interfaz.
+
+Cada regla debe poder activarse, desactivarse, revisarse y probarse independientemente.
+
+9.1. Estructura de una regla
+
+Cada regla debe incluir:
+
+- ID único.
+- Idioma.
+- Categoría.
+- Nombre.
+- Descripción.
+- Condiciones necesarias.
+- Condiciones suficientes, cuando proceda.
+- Datos requeridos.
+- Acción.
+- Conclusión.
+- Excepciones.
+- Prioridad o ámbito de aplicación.
+- Fuente bibliográfica.
+- Justificación pedagógica.
+- Casos de prueba.
+
+No utilices reglas vagas o ambiguas.
+
+9.2. Aplicación de reglas
+
+El motor debe:
+
+1. Obtener los datos morfológicos.
+2. Identificar las condiciones de cada regla.
+3. Comprobar si se cumplen.
+4. Aplicar las reglas pertinentes.
+5. Registrar los resultados.
+6. Detectar conflictos.
+7. Evaluar excepciones.
+8. Conservar las hipótesis no contradichas.
+
+Una regla no debe aplicarse cuando faltan los datos necesarios para verificarla.
+
+9.3. Conflictos entre reglas
+
+Si dos reglas producen conclusiones incompatibles:
+
+- No ocultes el conflicto.
+- Identifica las reglas implicadas.
+- Examina sus condiciones.
+- Determina si una tiene un ámbito más específico.
+- Comprueba si existe una excepción.
+- Conserva las alternativas si el conflicto no puede resolverse.
+- Explica al usuario qué sucede.
+
+No resuelvas conflictos simplemente escogiendo la regla que se ejecutó primero.
+
+---
+
+10. MOTOR DE HIPÓTESIS E INTERPRETACIONES ALTERNATIVAS
+
+Este módulo es una prioridad absoluta.
+
+Quiero que el motor sea capaz de generar, examinar y comparar diferentes interpretaciones gramaticales.
+
+10.1. Principio obligatorio: no forzar una interpretación única
+
+Implementa una política global denominada:
+
+MULTIPLE_VALID_INTERPRETATIONS_POLICY
+
+Esta política debe aplicarse a todo el motor, tanto al griego como al hebreo.
+
+El sistema nunca debe forzar una interpretación única cuando existan varias alternativas gramaticalmente válidas.
+
+Si existen dos, debe mostrar las dos.
+
+Si existen tres, debe mostrar las tres.
+
+Si existen más, debe conservar y presentar todas las alternativas que pueda justificar.
+
+No establezcas un límite artificial de alternativas.
+
+No elimines interpretaciones válidas únicamente porque otra sea más frecuente.
+
+No elimines interpretaciones válidas porque una traducción tradicional prefiera otra.
+
+No conviertas automáticamente la hipótesis mejor puntuada en una verdad absoluta.
+
+10.2. Generación de hipótesis
+
+El motor debe considerar diferentes posibilidades en:
+
+- Análisis morfológico.
+- Función sintáctica.
+- Relación entre palabras.
+- Función de complementos.
+- Construcciones gramaticales.
+- Estructura de cláusulas.
+- Relaciones semánticas compatibles.
+- Traducción.
+
+Cada hipótesis debe ser una estructura de datos verificable.
+
+10.3. Evaluación de hipótesis
+
+Cada hipótesis debe evaluarse con los mismos criterios pertinentes.
+
+Considera:
+
+- Compatibilidad morfológica.
+- Concordancia.
+- Compatibilidad sintáctica.
+- Régimen verbal.
+- Régimen preposicional.
+- Construcciones documentadas.
+- Contexto inmediato.
+- Contexto de la cláusula.
+- Contexto del versículo.
+- Excepciones gramaticales.
+- Evidencia del corpus.
+- Posibles contradicciones.
+
+No atribuyas automáticamente valor decisivo a la frecuencia estadística.
+
+La frecuencia puede ser una evidencia complementaria, nunca un sustituto de la gramática.
+
+10.4. Comparación de alternativas
+
+Para cada alternativa muestra:
+
+- Qué propone.
+- Qué reglas la respaldan.
+- Qué datos la favorecen.
+- Qué dificultades presenta.
+- Qué reglas contradicen su aplicación, si las hay.
+- Qué información falta.
+- Qué consecuencias tiene para la traducción.
+
+10.5. Estados de las hipótesis
+
+Utiliza estados diferenciados:
+
+1. RESPALDADA: dispone de evidencias favorables y no se han detectado contradicciones relevantes.
+2. POSIBLE: es gramaticalmente admisible, aunque cuenta con menos respaldo.
+3. INDETERMINADA: no hay información suficiente para resolverla.
+4. DESCARTADA: existe una contradicción demostrable con reglas o datos aplicables.
+
+No confundas una alternativa menos respaldada con una alternativa incorrecta.
+
+Una interpretación solo puede marcarse como descartada cuando exista una justificación verificable.
+
+10.6. Empates
+
+Si dos o más hipótesis obtienen respaldo equivalente:
+
+- Conserva todas.
+- No selecciones una ganadora.
+- Explica que no puede establecerse una preferencia objetiva con los datos disponibles.
+- Presenta las diferencias.
+- Explica qué información adicional podría ayudar a distinguirlas, si existe.
+
+10.7. Interpretaciones semánticas
+
+Distingue las alternativas gramaticales de las alternativas interpretativas o semánticas.
+
+No confundas:
+
+- Morfología.
+- Sintaxis.
+- Semántica.
+- Contexto discursivo.
+- Interpretación teológica.
+
+El motor debe limitar sus conclusiones a lo que los datos lingüísticos permiten demostrar.
+
+No debe imponer doctrinas, denominaciones religiosas ni interpretaciones teológicas como si fueran reglas gramaticales.
+
+---
+
+11. MOTOR DE EVIDENCIAS Y JUSTIFICACIONES
+
+Cada conclusión importante debe contar con una explicación verificable.
+
+Implementa un sistema de trazabilidad.
+
+Para cada decisión registra:
+
+- Datos utilizados.
+- Regla aplicada.
+- Condiciones comprobadas.
+- Resultado.
+- Evidencia favorable.
+- Evidencia contraria.
+- Alternativas examinadas.
+- Razón de aceptación.
+- Razón de descarte.
+- Fuente lingüística.
+
+11.1. Justificación de descartes
+
+Cuando se descarte una interpretación, el motor debe explicar:
+
+1. Qué interpretación se examinó.
+2. Por qué parecía posible inicialmente.
+3. Qué regla se comprobó.
+4. Qué condición no se cumple o qué contradicción aparece.
+5. Por qué esa contradicción es relevante.
+6. Qué interpretación alternativa permanece disponible.
+
+Nunca muestres simplemente: "Interpretación incorrecta".
+
+Debes explicar por qué.
+
+11.2. Fuentes bibliográficas
+
+Cuando se disponga de fuentes bibliográficas verificables, registra:
+
+- Autor.
+- Obra.
+- Edición.
+- Sección o página, cuando esté disponible.
+- Regla que respalda.
+- Identificador de la fuente.
+
+No inventes autores, títulos, páginas ni referencias.
+
+Si no existe una referencia comprobada, indica que la regla es interna y está pendiente de documentación.
+
+11.3. Registro del razonamiento
+
+Crea un historial del análisis que permita reconstruir el proceso.
+
+El usuario debe poder consultar:
+
+- Qué detectó el motor.
+- Qué hipótesis generó.
+- Qué reglas aplicó.
+- Qué alternativas examinó.
+- Qué contradicciones encontró.
+- Qué conclusiones conservó.
+
+El historial debe ser reproducible con los mismos datos, reglas y versión del motor.
+
+---
+
+12. MOTOR DE EXPLICACIONES PEDAGÓGICAS
+
+Quiero que el sistema explique gramática de forma completa, pero comprensible para principiantes.
+
+No utilices explicaciones excesivamente técnicas sin definir los términos.
+
+Las explicaciones deben construirse mediante plantillas y fragmentos de contenido predefinido.
+
+No utilices IA generativa.
+
+12.1. Biblioteca de explicaciones
+
+Organiza las explicaciones por:
+
+- Casos.
+- Géneros.
+- Números.
+- Artículos.
+- Sustantivos.
+- Adjetivos.
+- Pronombres.
+- Verbos.
+- Tiempos.
+- Voces.
+- Modos.
+- Participios.
+- Infinitivos.
+- Preposiciones.
+- Conjunciones.
+- Partículas.
+- Construcciones especiales.
+- Funciones sintácticas.
+- Relaciones entre palabras.
+- Estructuras de cláusulas.
+- Alternativas gramaticales.
+- Justificación de descartes.
+
+Mantén bibliotecas independientes para griego y hebreo cuando sus conceptos no sean equivalentes.
+
+12.2. Explicación dinámica
+
+El generador debe combinar los fragmentos correspondientes a los resultados reales del análisis.
+
+Por ejemplo, si una palabra presenta:
+
+- Caso nominativo.
+- Género masculino.
+- Número singular.
+- Función de sujeto.
+
+El sistema debe combinar la explicación del caso, género, número y función sintáctica.
+
+No debe mostrar explicaciones que no correspondan a los datos detectados.
+
+12.3. Explicación de la oración completa
+
+Debe explicar:
+
+- Cómo se organiza la oración.
+- Cuál es su núcleo.
+- Qué palabras dependen de otras.
+- Qué función tiene cada elemento.
+- Cómo se relacionan las cláusulas.
+- Qué construcciones especiales aparecen.
+- Qué alternativas existen.
+- Cómo afecta cada interpretación a la traducción.
+
+12.4. Diferentes niveles de profundidad
+
+Permite que el usuario pueda consultar:
+
+- Explicación sencilla.
+- Explicación intermedia.
+- Explicación técnica.
+
+El nivel de profundidad solo modifica la forma de explicar, no los resultados gramaticales del motor.
+
+---
+
+13. MOTOR DE TRADUCCIÓN GRAMATICAL
+
+El motor debe ayudar a comprender cómo la estructura gramatical afecta la traducción.
+
+Debe diferenciar:
+
+1. Traducción morfológicamente orientativa.
+2. Traducción literal.
+3. Traducción natural.
+4. Traducciones alternativas justificadas por diferentes análisis.
+
+Cuando existan varias interpretaciones gramaticales válidas, presenta las traducciones correspondientes.
+
+Explica qué diferencia gramatical produce cada alternativa.
+
+No presentes una traducción como obligatoria cuando la estructura permite otras posibilidades.
+
+No confundas una traducción posible con una equivalencia palabra por palabra.
+
+No introduzcas interpretaciones teológicas en la explicación lingüística.
+
+---
+
+14. MODELO DE DATOS DEL ANÁLISIS
+
+Diseña una estructura de datos consistente.
+
+Cada análisis de versículo debe conservar:
+
+- Identificador del versículo.
+- Idioma.
+- Texto original.
+- Texto normalizado.
+- Palabras segmentadas.
+- Análisis morfológicos.
+- Análisis alternativos.
+- Relaciones sintácticas.
+- Cláusulas.
+- Construcciones.
+- Reglas aplicadas.
+- Hipótesis.
+- Evidencias.
+- Contradicciones.
+- Explicaciones.
+- Traducciones posibles.
+- Estado de certeza.
+- Versión de los datos.
+- Versión del motor.
+
+La estructura debe permitir exportar, almacenar y volver a consultar los análisis sin repetir innecesariamente todo el procesamiento.
+
+Mantén separados los datos originales y las inferencias generadas por el motor.
+
+---
+
+15. EXPERIENCIA DE USUARIO E INTERFAZ
+
+Integra los resultados en la interfaz actual de Biblia Interlineal Premium.
+
+No rediseñes innecesariamente la aplicación.
+
+Conserva su identidad visual y sus funciones existentes.
+
+El análisis debe ser comprensible para estudiantes principiantes y suficientemente profundo para usuarios avanzados.
+
+15.1. Análisis palabra por palabra
+
+Cada palabra debe mostrar:
+
+- Texto original.
+- Lema.
+- Transliteración, si está disponible.
+- Pronunciación, si existe una fuente fiable.
+- Significado léxico.
+- Información morfológica.
+- Función sintáctica.
+- Relaciones con otras palabras.
+- Explicación pedagógica.
+- Alternativas morfológicas o sintácticas.
+
+15.2. Análisis de la oración
+
+Incluye una vista que permita visualizar:
+
+- Sujeto.
+- Predicado.
+- Verbo principal.
+- Objetos.
+- Complementos.
+- Modificadores.
+- Cláusulas.
+- Construcciones especiales.
+
+15.3. Comparación de interpretaciones
+
+Crea una sección específica denominada:
+
+"Interpretaciones gramaticales alternativas".
+
+Debe mostrar todas las alternativas disponibles.
+
+Cada alternativa debe tener su propia explicación.
+
+Incluye una comparación que permita entender:
+
+- Diferencias.
+- Reglas.
+- Evidencias.
+- Limitaciones.
+- Consecuencias para la traducción.
+
+No ocultes alternativas detrás de una única interpretación principal.
+
+15.4. Justificación del razonamiento
+
+Incluye una sección denominada:
+
+"¿Por qué llega el motor a esta conclusión?"
+
+Muestra el proceso de razonamiento y las reglas utilizadas.
+
+15.5. Información insuficiente
+
+Cuando el motor no tenga información suficiente, muestra claramente:
+
+- Qué dato falta.
+- Qué no puede determinarse.
+- Qué alternativas permanecen abiertas.
+- Qué información permitiría mejorar el análisis.
+
+Nunca inventes resultados para llenar espacios vacíos.
+
+---
+
+16. FUNCIONAMIENTO OFFLINE COMPLETO
+
+Implementa una estrategia real de funcionamiento sin conexión.
+
+16.1. Recursos locales
+
+Los recursos imprescindibles deben estar incluidos en la distribución de la aplicación.
+
+No dependas de:
+
+- CDN obligatorios.
+- Diccionarios remotos.
+- Consultas externas.
+- Servidores de análisis.
+- APIs.
+- Servicios de inteligencia artificial.
+
+16.2. Service Worker
+
+Implementa o amplía el Service Worker existente para almacenar los recursos necesarios.
+
+Debe permitir:
+
+- Abrir la aplicación offline.
+- Consultar los recursos instalados.
+- Ejecutar el motor.
+- Mostrar los análisis.
+- Navegar por las secciones locales.
+
+16.3. IndexedDB
+
+Utiliza IndexedDB cuando resulte conveniente para:
+
+- Corpus.
+- Léxicos.
+- Datos morfológicos.
+- Índices.
+- Resultados de análisis.
+- Preferencias.
+- Recursos auxiliares.
+
+Implementa comprobaciones de disponibilidad y gestión de errores.
+
+16.4. Verificación offline
+
+Crea una prueba que confirme que:
+
+1. La aplicación se abre sin internet.
+2. El motor se inicializa sin internet.
+3. Los diccionarios están disponibles.
+4. Los recursos morfológicos están disponibles.
+5. El análisis funciona sin internet.
+6. Las explicaciones se generan sin internet.
+7. La comparación de alternativas funciona sin internet.
+
+Si algún recurso falta, informa al usuario.
+
+---
+
+17. FUENTES Y CALIDAD DE LOS DATOS LINGÜÍSTICOS
+
+La calidad del motor depende de la calidad de sus datos.
+
+Por tanto:
+
+- Reutiliza los corpus existentes cuando sea posible.
+- Comprueba sus formatos.
+- Comprueba su integridad.
+- Conserva su procedencia.
+- Respeta las licencias.
+- No inventes datos.
+- No generes análisis morfológicos falsos para completar registros.
+- No confundas identificadores Strong con análisis morfológicos completos.
+
+Los datos Strong pueden ayudar a localizar lemas y significados, pero no sustituyen el análisis morfológico ni sintáctico.
+
+Distingue claramente entre:
+
+- Datos del corpus.
+- Datos del diccionario.
+- Datos derivados.
+- Reglas internas.
+- Inferencias.
+
+Si falta un corpus hebreo adecuado, no simules disponer de uno.
+
+Identifica el recurso que falta y prepara una integración local compatible, respetando las licencias y la procedencia.
+
+No incorpores datos protegidos sin autorización.
+
+---
+
+18. SISTEMA DE PRUEBAS Y VALIDACIÓN
+
+No consideres terminado el trabajo simplemente porque la aplicación compila.
+
+Necesitas pruebas funcionales, lingüísticas y de integración.
+
+18.1. Pruebas morfológicas
+
+Comprueba:
+
+- Sustantivos.
+- Artículos.
+- Adjetivos.
+- Pronombres.
+- Verbos.
+- Participios.
+- Infinitivos.
+- Preposiciones.
+- Formas irregulares.
+- Ambigüedades morfológicas.
+
+18.2. Pruebas sintácticas
+
+Comprueba:
+
+- Sujetos.
+- Predicados.
+- Objetos.
+- Complementos.
+- Concordancia.
+- Dependencias.
+- Cláusulas.
+- Oraciones complejas.
+- Construcciones especiales.
+
+18.3. Pruebas de alternativas
+
+Crea casos en los que:
+
+- Solo existe una interpretación válida.
+- Existen dos interpretaciones válidas.
+- Existen tres o más interpretaciones válidas.
+- Dos interpretaciones tienen el mismo respaldo.
+- Una interpretación presenta una contradicción.
+- No existe información suficiente para decidir.
+
+Verifica que el sistema nunca fuerce una conclusión única en los casos ambiguos.
+
+18.4. Pruebas de objetividad
+
+Comprueba que:
+
+- Las reglas aplicadas sean visibles.
+- Las conclusiones sean reproducibles.
+- Las alternativas no se eliminen arbitrariamente.
+- Los descartes estén justificados.
+- Los datos no se inventen.
+- Las referencias bibliográficas sean reales.
+- Las incertidumbres se comuniquen.
+
+18.5. Pruebas de regresión
+
+Después de cada modificación importante, comprueba que las funcionalidades existentes siguen funcionando.
+
+---
+
+19. RENDIMIENTO Y EFICIENCIA
+
+El motor debe ser eficiente.
+
+Evita:
+
+- Reprocesar innecesariamente todos los datos.
+- Cargar diccionarios completos en memoria si no es necesario.
+- Duplicar recursos.
+- Ejecutar operaciones pesadas en el hilo principal sin necesidad.
+- Repetir inferencias idénticas.
+- Crear dependencias circulares.
+
+Utiliza:
+
+- Índices locales.
+- Cachés.
+- Carga bajo demanda de recursos locales.
+- Procesamiento por etapas.
+- Web Workers cuando aporten una mejora real.
+- Almacenamiento de resultados reproducibles.
+
+El sistema debe poder analizar versículos de distinta longitud y estructuras complejas sin bloquear innecesariamente la interfaz.
+
+No sacrifiques exactitud lingüística por velocidad.
+
+---
+
+20. SEGURIDAD Y PRIVACIDAD
+
+La aplicación no debe transmitir el texto bíblico ni los resultados gramaticales a servidores externos durante el análisis.
+
+No agregues telemetría innecesaria.
+
+No introduzcas claves API.
+
+No expongas información sensible.
+
+No ejecutes código descargado dinámicamente.
+
+Las dependencias deben revisarse y mantenerse compatibles con el funcionamiento offline.
+
+---
+
+21. PLAN DE IMPLEMENTACIÓN OBLIGATORIO
+
+No intentes desarrollar todos los componentes simultáneamente sin validar cada etapa.
+
+Trabaja de forma progresiva.
+
+ETAPA 1. Auditoría
+
+- Revisar todo el repositorio.
+- Documentar la arquitectura.
+- Identificar recursos existentes.
+- Identificar carencias.
+- Elaborar un plan de integración.
+
+ETAPA 2. Infraestructura común
+
+- Implementar la estructura del motor.
+- Crear los modelos de datos.
+- Establecer interfaces entre módulos.
+- Separar griego y hebreo.
+- Establecer el registro de reglas y evidencias.
+
+ETAPA 3. Motor morfológico griego
+
+- Revisar el analizador existente.
+- Ampliar sus capacidades.
+- Integrar los recursos locales.
+- Implementar alternativas.
+- Crear pruebas.
+
+ETAPA 4. Motor morfológico hebreo
+
+- Revisar el analizador existente.
+- Ampliar sus capacidades.
+- Implementar normalización.
+- Integrar datos disponibles.
+- Crear pruebas.
+
+ETAPA 5. Motor sintáctico
+
+- Relaciones entre palabras.
+- Funciones sintácticas.
+- Estructuras de cláusulas.
+- Construcciones especiales.
+- Hipótesis alternativas.
+
+ETAPA 6. Motor de reglas e inferencia
+
+- Reglas explícitas.
+- Excepciones.
+- Detección de conflictos.
+- Generación de hipótesis.
+- Comparación.
+- Evaluación de evidencias.
+
+ETAPA 7. Justificación y transparencia
+
+- Registro del razonamiento.
+- Explicación de reglas.
+- Justificación de descartes.
+- Conservación de alternativas.
+- Clasificación de resultados.
+
+ETAPA 8. Generador pedagógico
+
+- Biblioteca de explicaciones.
+- Plantillas dinámicas.
+- Explicación palabra por palabra.
+- Explicación de la oración.
+- Comparación de traducciones.
+
+ETAPA 9. Integración visual
+
+- Incorporar los resultados a la interfaz existente.
+- Mantener la experiencia actual.
+- Añadir las secciones necesarias.
+- Comprobar accesibilidad y claridad.
+
+ETAPA 10. Offline
+
+- Integrar recursos locales.
+- Revisar Service Worker.
+- Configurar almacenamiento.
+- Probar funcionamiento sin internet.
+
+ETAPA 11. Validación integral
+
+- Pruebas morfológicas.
+- Pruebas sintácticas.
+- Pruebas de ambigüedad.
+- Pruebas de razonamiento.
+- Pruebas offline.
+- Pruebas de regresión.
+- Corrección de errores.
+
+---
+
+22. CRITERIOS DE ACEPTACIÓN DEL PROYECTO
+
+El proyecto no se considerará terminado hasta que se cumplan los siguientes criterios.
+
+Arquitectura
+
+- Existe un motor común.
+- Existen motores lingüísticos independientes.
+- Las reglas están separadas de la interfaz.
+- Los datos tienen procedencia.
+- El razonamiento es trazable.
+
+Griego
+
+- Se analiza morfología.
+- Se analizan funciones sintácticas.
+- Se reconocen construcciones.
+- Se conservan ambigüedades.
+- Se justifican conclusiones.
+
+Hebreo
+
+- Se analiza morfología.
+- Se analizan funciones sintácticas.
+- Se reconocen construcciones.
+- Se conservan ambigüedades.
+- Se justifican conclusiones.
+
+Razonamiento
+
+- Se generan hipótesis.
+- Se comparan alternativas.
+- Se explican las reglas.
+- Se justifican los descartes.
+- No se fuerzan conclusiones únicas.
+- Se reconocen datos insuficientes.
+
+Explicaciones
+
+- Son comprensibles para principiantes.
+- Son suficientemente detalladas.
+- Se generan dinámicamente.
+- Se corresponden con el análisis real.
+- No se inventan datos.
+
+Offline
+
+- La aplicación se abre sin internet después de instalar todos los recursos.
+- El motor analiza sin internet.
+- Las bases de datos locales están disponibles.
+- No existen llamadas externas obligatorias.
+
+Integración
+
+- Se conservan las funcionalidades anteriores.
+- No hay errores de compilación.
+- No hay errores críticos de ejecución.
+- Las pruebas de regresión pasan.
+
+---
+
+23. REGLAS DE TRABAJO PARA TI COMO AGENTE DE DESARROLLO
+
+Quiero que sigas estas instrucciones durante toda la implementación.
+
+1. Examina el proyecto antes de modificarlo.
+2. No supongas que los archivos existentes están incompletos sin comprobarlos.
+3. Reutiliza el código válido.
+4. No crees duplicaciones innecesarias.
+5. No sustituyas funcionalidades por simulaciones.
+6. No presentes datos ficticios como si fueran datos reales.
+7. No inventes referencias bibliográficas.
+8. No inventes recursos lingüísticos.
+9. No fuerces interpretaciones gramaticales.
+10. No ocultes las ambigüedades.
+11. No confundas morfología con sintaxis.
+12. No confundas sintaxis con interpretación teológica.
+13. No incorpores APIs de IA.
+14. No introduzcas dependencias de conexión a internet.
+15. Comprueba cada etapa antes de continuar.
+16. Mantén el proyecto compilable.
+17. Documenta las modificaciones.
+18. Informa de las limitaciones reales.
+19. Si una función no puede implementarse correctamente por falta de datos, identifica el problema en lugar de simular que funciona.
+20. No declares una etapa terminada sin pruebas que respalden esa afirmación.
+
+No te limites a proponer cambios o escribir ejemplos de código.
+
+Siempre que tengas acceso a los archivos y herramientas necesarias, realiza las modificaciones reales en el proyecto.
+
+Si no tienes acceso a una función, archivo, recurso o capacidad del entorno, indícalo claramente y no afirmes haberlo modificado.
+
+---
+
+24. RESULTADO FINAL ESPERADO
+
+Quiero que Biblia Interlineal Premium Web disponga de un sistema experto gramatical local capaz de:
+
+- Analizar versículos en griego koiné.
+- Analizar versículos en hebreo bíblico.
+- Identificar la morfología de cada palabra.
+- Reconocer las funciones sintácticas.
+- Establecer relaciones entre palabras.
+- Analizar oraciones simples y complejas.
+- Detectar construcciones gramaticales especiales.
+- Aplicar reglas lingüísticas documentadas.
+- Generar diferentes hipótesis.
+- Comparar interpretaciones alternativas.
+- Justificar cada conclusión.
+- Explicar por qué descarta interpretaciones incompatibles.
+- Conservar todas las interpretaciones gramaticalmente válidas.
+- Mostrar cuando no existe información suficiente para decidir.
+- Explicar las diferencias de traducción.
+- Generar explicaciones comprensibles para principiantes.
+- Funcionar completamente offline.
+- No depender de ninguna IA externa ni API.
+
+El motor debe comportarse como un sistema experto transparente, verificable y reproducible.
+
+Su prioridad no es producir siempre una respuesta única.
+
+Su prioridad es analizar rigurosamente la gramática, mostrar las evidencias y explicar honestamente las posibilidades.
+
+---
+
+25. PRIMERA INSTRUCCIÓN: COMIENZA AHORA
+
+Comienza examinando el repositorio existente.
+
+Primero entrega un diagnóstico de su arquitectura y de los componentes gramaticales disponibles.
+
+Después establece un plan de integración concreto, identificando los archivos que vas a reutilizar, ampliar, crear o modificar.
+
+A continuación, implementa el proyecto progresivamente.
+
+No te detengas después de entregar un plan si tienes capacidad para continuar trabajando en el código.
+
+No marques funcionalidades como terminadas si solamente has creado su interfaz o una demostración visual.
+
+Quiero código funcional, integración real, pruebas y documentación.
+
+Si el entorno permite trabajar con GitHub, realiza los cambios en el proyecto existente y conserva un historial claro de las modificaciones.
+
+Al terminar, entrega un informe que incluya:
+
+1. Archivos creados.
+2. Archivos modificados.
+3. Archivos reutilizados.
+4. Funcionalidades implementadas.
+5. Funcionalidades pendientes.
+6. Recursos lingüísticos incorporados.
+7. Pruebas ejecutadas.
+8. Resultados de las pruebas.
+9. Estado real del funcionamiento offline.
+10. Limitaciones conocidas.
+11. Instrucciones para ejecutar y mantener el proyecto.
+
+PRIORIDAD ABSOLUTA: PRECISIÓN GRAMATICAL, TRANSPARENCIA DEL RAZONAMIENTO, CONSERVACIÓN DE INTERPRETACIONES VÁLIDAS, FUNCIONAMIENTO OFFLINE Y PROTECCIÓN DE LA APLICACIÓN EXISTENTE.

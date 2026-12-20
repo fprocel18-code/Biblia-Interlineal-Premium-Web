@@ -88,7 +88,7 @@ try {
 try {
   pkgJson = JSON.parse(fs.readFileSync(path.join(ROOT, 'package.json'), 'utf8'));
   const jsFiles = fs.existsSync(path.join(ROOT, 'js'))
-    ? fs.readdirSync(path.join(ROOT, 'js')).filter((f) => f.endsWith('.js')).sort()
+    ? walk(path.join(ROOT, 'js')).filter((f) => f.rel.endsWith('.js')).map((f) => f.rel).sort()
     : [];
   const buildScript = String(pkgJson.scripts?.build || '');
   for (const f of jsFiles) {
@@ -144,22 +144,24 @@ if (fs.existsSync(path.join(ROOT, 'css/style.css'))) {
   }
 }
 
-// 6. JS relative ES imports & external URL check
+// 6. JS relative ES imports & external URL check (recursive including js/grammar-engine/**)
 const jsDir = path.join(ROOT, 'js');
 if (fs.existsSync(jsDir)) {
-  for (const file of fs.readdirSync(jsDir).filter((f) => f.endsWith('.js')).sort()) {
-    const content = fs.readFileSync(path.join(jsDir, file), 'utf8');
+  const allJsFiles = walk(jsDir).filter((f) => f.rel.endsWith('.js')).sort((a, b) => a.rel.localeCompare(b.rel));
+  for (const entry of allJsFiles) {
+    const content = fs.readFileSync(entry.full, 'utf8');
+    const fileDir = path.dirname(entry.full);
     for (const match of content.matchAll(/(?:import|export)\s+(?:[^'"]*?\s+from\s+)?['"](\.[^'"]+)['"]/g)) {
-      const target = path.resolve(jsDir, match[1]);
+      const target = path.resolve(fileDir, match[1]);
       if (!fs.existsSync(target)) {
-        fail(`Import relativo inexistente en js/${file}: ${match[1]}`);
+        fail(`Import relativo inexistente en js/${entry.rel}: ${match[1]}`);
       }
     }
     for (const match of content.matchAll(/https?:\/\/[^\s'"`<>)]+/g)) {
-      warn(`URL externa detectada en js/${file}: ${match[0]}`);
+      warn(`URL externa detectada en js/${entry.rel}: ${match[0]}`);
     }
     if (content.includes('/api/')) {
-      fail(`Referencia a ruta de servidor /api/ detectada en js/${file} (no compatible con APK offline)`);
+      fail(`Referencia a ruta de servidor /api/ detectada en js/${entry.rel} (no compatible con APK offline)`);
     }
   }
 }

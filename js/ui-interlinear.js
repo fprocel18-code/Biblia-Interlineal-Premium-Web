@@ -20,6 +20,8 @@ import {
 } from './store.js';
 import { buildPedagogicalGuide } from './ccat-parser.js';
 import { analyzeVerseSyntax } from './syntax-analyzer.js';
+import { analyzeVerseExpert } from './grammar-engine/core/grammar-engine.js';
+import { renderExpertAnalysisSection } from './ui-expert-panel.js';
 import { openBookPickerDialog, openNumberPickerDialog, openNoteEditorDialog } from './ui-dialogs.js';
 
 function getFilteredCatalog() {
@@ -58,7 +60,7 @@ function renderWordTile(word, isSelected) {
   `;
 }
 
-function renderConstructionBreakdown(syntaxReport, words, isHeb) {
+function renderConstructionBreakdown(syntaxReport, words, isHeb, expertReport = null, scopeId = 'corpus') {
   if (!syntaxReport) return '';
   const appliedRules = (syntaxReport.appliedRuleIds || [])
     .map((id) => getGrammarRuleById(id))
@@ -66,6 +68,14 @@ function renderConstructionBreakdown(syntaxReport, words, isHeb) {
 
   return `
     <div class="accordion-body">
+      ${expertReport ? renderExpertAnalysisSection({
+        expertReport,
+        level: state.explanationLevel,
+        showTrace: state.showExpertTrace,
+        showAlternatives: state.showExpertAlternatives,
+        appState: state,
+        scopeId
+      }) : ''}
       ${syntaxReport.constructionSkeleton ? `
         <div class="primary-box">
           <strong style="font-size:12px;color:var(--on-primary-container)">Estructura de la oración</strong>
@@ -219,6 +229,10 @@ function renderBatch1Verses() {
     const parallelState = state.batchParallelStates[String(v.verseGreek)] || null;
     const hasHebrew = (v.hebrewComparison?.hebrewSegment || '').length > 0;
     const batchSyntax = analyzeVerseSyntax(v.words || []);
+    const batchExpert = analyzeVerseExpert(v.words || [], {
+      verseId: `batch1:gen:1:${v.verseGreek}`,
+      existingLiteral: v.continuousTranslationEs || null
+    });
     return `
       <article class="scholar-card">
         <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap">
@@ -257,7 +271,7 @@ function renderBatch1Verses() {
           </button>
           ${notesOpen ? `
             <div class="accordion-body">
-              ${renderConstructionBreakdown(batchSyntax, v.words || [], false)}
+              ${renderConstructionBreakdown(batchSyntax, v.words || [], false, batchExpert, `batch_${v.verseGreek}`)}
               ${(v.syntaxNotes || []).length ? `
                 <div>
                   <div style="font-size:12px;font-weight:700;margin-bottom:3px">Notas filológicas del versículo</div>
@@ -369,7 +383,7 @@ function renderCorpusVerse(activeBook, currentChapterObj, currentVerseRaw) {
             <span>${state.showVerseSyntaxHelper ? ICONS.expandLess : ICONS.expandMore}</span>
           </button>
 
-          ${state.showVerseSyntaxHelper ? renderConstructionBreakdown(syntaxReport, words, isHeb) : ''}
+          ${state.showVerseSyntaxHelper ? renderConstructionBreakdown(syntaxReport, words, isHeb, state.activeVerseExpertReport, 'corpus') : ''}
         </div>
       ` : ''}
     </article>
@@ -679,6 +693,15 @@ export function renderInterlinearScreen(container) {
 
   container.querySelector('#btnToggleVerseSyntax')?.addEventListener('click', () => {
     setState({ showVerseSyntaxHelper: !state.showVerseSyntaxHelper });
+  });
+  container.querySelectorAll('[data-exp-level]').forEach((btn) => {
+    btn.addEventListener('click', () => setState({ explanationLevel: btn.getAttribute('data-exp-level') }));
+  });
+  container.querySelectorAll('[data-toggle-expert-alts]').forEach((btn) => {
+    btn.addEventListener('click', () => setState({ showExpertAlternatives: !state.showExpertAlternatives }));
+  });
+  container.querySelectorAll('[data-toggle-expert-trace]').forEach((btn) => {
+    btn.addEventListener('click', () => setState({ showExpertTrace: !state.showExpertTrace }));
   });
   container.querySelectorAll('[data-open-rule]').forEach((btn) => {
     btn.addEventListener('click', () => openGrammarRule(btn.getAttribute('data-open-rule')));
