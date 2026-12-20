@@ -20,7 +20,10 @@ import {
   MATCH_CLASSES,
   BUILTIN_PATTERNS,
   buildMorphToken,
-  searchPatternsInBooks
+  searchPatternsInBooks,
+  splitVerseIntoClauses,
+  getDefaultClauseIndex,
+  searchSimilarClausesInBooks
 } from '../../engine/grammar-pattern-search.js';
 import { comparePatterns } from '../../engine/pattern-comparison-engine.js';
 import { buildNeutralComparisonReport, NEUTRAL_LABELS } from '../../engine/interpretation-comparison-engine.js';
@@ -133,6 +136,9 @@ export {
   BUILTIN_PATTERNS,
   buildMorphToken,
   searchPatternsInBooks,
+  splitVerseIntoClauses,
+  getDefaultClauseIndex,
+  searchSimilarClausesInBooks,
   comparePatterns,
   buildNeutralComparisonReport,
   NEUTRAL_LABELS,

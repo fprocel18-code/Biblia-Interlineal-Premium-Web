@@ -189,6 +189,27 @@ function hasPrepBefore(tokens, idx, dist = 3) {
   return null;
 }
 
+const GREEK_DEFINITE_PRONOUN_LEMMAS = new Set([
+  'εγω', 'συ', 'ημεισ', 'υμεισ', 'αυτοσ', 'ουτοσ', 'εκεινοσ', 'εαυτου', 'σεαυτου', 'εμαυτου'
+]);
+
+function normalizeGreekSimple(str) {
+  return String(str || '')
+    .normalize('NFD')
+    .replace(/[\u0300-\u036f]/g, '')
+    .replace(/[··;.,:?!"'«»()[\]{}—–]/g, '')
+    .replace(/ς/g, 'σ')
+    .toLowerCase()
+    .trim();
+}
+
+function normalizeHebrewSimple(str) {
+  return String(str || '')
+    .replace(/[\u0591-\u05C7]/g, '')
+    .replace(/[־׃׀;.,:?!"'«»()[\]{}—–]/g, '')
+    .trim();
+}
+
 function findGreekAnarthrousPredCop(tokens) {
   const hits = [];
   for (let i = 0; i < tokens.length; i++) {
@@ -197,17 +218,43 @@ function findGreekAnarthrousPredCop(tokens) {
     if (hasArtBefore(tokens, i, 2)) continue;
     const copIdx = tokens.findIndex((c, idx) => idx > i && idx - i <= 3 && c.isCopulativeLemma);
     if (copIdx < 0) continue;
+    // Evitar cruzar otro verbo finito o conjunción fuerte entre predicado y cópula
+    const betweenPredCop = tokens.slice(i + 1, copIdx);
+    if (betweenPredCop.some((b) => b.isFiniteVerb || b.pos === 'conjunction')) continue;
+
     const cop = tokens[copIdx];
-    const artSubj = tokens.find((s, idx) => idx > copIdx && idx - copIdx <= 3 && s.case === 'nominativo' && s.pos === 'noun' && hasArtBefore(tokens, idx, 2));
+    const postWindow = tokens.slice(copIdx + 1, Math.min(tokens.length, copIdx + 4));
+    const artSubj = postWindow.find(
+      (s) => s.case === 'nominativo' && (s.pos === 'noun' || s.pos === 'participle' || s.pos === 'adjective') && hasArtBefore(tokens, tokens.indexOf(s), 2)
+    );
+    const pronSubj = !artSubj
+      ? postWindow.find((s) => {
+          if (s.pos !== 'pronoun') return false;
+          if (s.case && s.case !== 'nominativo') return false;
+          const normL = normalizeGreekSimple(s.lemma || s.original);
+          const normF = normalizeGreekSimple(s.original);
+          return s.case === 'nominativo' || GREEK_DEFINITE_PRONOUN_LEMMAS.has(normL) || GREEK_DEFINITE_PRONOUN_LEMMAS.has(normF);
+        })
+      : null;
+    const subj = artSubj || pronSubj || null;
+
     const shared = ['Nominal nominativo anartro preverbal', 'Verbo copulativo posterior'];
-    if (artSubj) shared.push('Sujeto nominativo articulado posverbal');
-    const differences = artSubj ? [] : ['Sin sujeto nominativo articulado inmediato después del verbo'];
+    const differences = [];
+    if (artSubj) {
+      shared.push('Sujeto nominativo articulado posverbal');
+    } else if (pronSubj) {
+      shared.push('Sujeto nominativo definido posverbal (pronombre)');
+      differences.push(`El sujeto posverbal es un pronombre definido («${pronSubj.original}»), no un sustantivo con artículo`);
+    } else {
+      differences.push('Sin sujeto nominativo definido inmediato después del verbo');
+    }
+
     hits.push({
-      matchedTokens: [t, cop, ...(artSubj ? [artSubj] : [])],
-      matchClass: artSubj ? MATCH_CLASSES.EXACT : MATCH_CLASSES.HIGH,
+      matchedTokens: [t, cop, ...(subj ? [subj] : [])],
+      matchClass: subj ? MATCH_CLASSES.EXACT : MATCH_CLASSES.HIGH,
       sharedFeatures: shared,
       differences,
-      structureLabel: `${t.original} (anartro) + ${cop.original}${artSubj ? ` + … ${artSubj.original}` : ''}`
+      structureLabel: `${t.original} (anartro) + ${cop.original}${subj ? ` + ${artSubj ? '… ' : ''}${subj.original}` : ''}`
     });
   }
   return hits;
@@ -487,7 +534,12 @@ export function searchPatternsInBooks({
       for (const vs of ch.vs || []) {
         totalScannedVerses++;
         const words = buildVerseWordDataList({ verse: vs, book, chapterKey: ch.c, verseKey: vs.v });
-        const tokens = words.map((w) => buildMorphToken(w, targetLang));
+        const tokens = words.map((w, idx) => {
+          const tok = buildMorphToken(w, targetLang);
+          if (!tok.transliteration && w.transliteration) tok.transliteration = w.transliteration;
+          if (!tok.position) tok.position = idx + 1;
+          return tok;
+        });
 
         const hits = pattern
           ? pattern.matcher(tokens)
@@ -513,14 +565,18 @@ export function searchPatternsInBooks({
             matchClass: hit.matchClass,
             scoreRank,
             structureLabel: hit.structureLabel,
-            matchedWords: hit.matchedTokens.map((t) => ({
-              position: t.position,
-              form: t.original,
-              lemma: t.lemma,
-              morphCode: t.morphCode,
-              gloss: t.glossEs,
-              pos: t.pos
-            })),
+            matchedWords: hit.matchedTokens.map((t) => {
+              const srcWord = words[t.position - 1] || words.find((w) => w.greekForm === t.original);
+              return {
+                position: t.position,
+                form: t.original,
+                transliteration: t.transliteration || srcWord?.transliteration || '',
+                lemma: t.lemma,
+                morphCode: t.morphCode,
+                gloss: t.glossEs || srcWord?.glossEs || '',
+                pos: t.pos
+              };
+            }),
             sharedFeatures: hit.sharedFeatures,
             differences: hit.differences,
             dataSource: book.source || (targetLang === 'hebrew' ? 'Interlineal Hebreo AT (hgib)' : 'CCAT/TAGNT'),
@@ -597,3 +653,568 @@ function matchCustomCriteria(tokens, criteria = {}) {
   }
   return hits;
 }
+
+const GREEK_CLAUSE_STARTERS = new Set([
+  'οτι', 'ινα', 'εαν', 'ει', 'οτε', 'οταν', 'ωσ', 'καθωσ', 'επει',
+  'διοτι', 'ωστε', 'αλλα', 'ουτε', 'μητε', 'μηδε', 'ουδε', 'επειδη', 'αν'
+]);
+
+const GREEK_POSTPOSITIVES = new Set(['δε', 'γαρ', 'ουν']);
+
+const HEBREW_CLAUSE_STARTERS = new Set([
+  'לאמר', 'כי', 'אשר', 'אם', 'פן', 'למען', 'כאשר', 'יען', 'ולכן', 'לכן'
+]);
+
+const PATTERN_SPECIFICITY = Object.freeze({
+  gr_anarthrous_pred_cop: 100,
+  gr_art_kai_single: 95,
+  gr_genitive_absolute: 92,
+  gr_articular_infinitive: 88,
+  heb_elohim_sg_verb: 95,
+  heb_inf_abs_emphatic: 92,
+  heb_nominal_verbless: 80,
+  heb_et_direct_obj: 72,
+  heb_construct_chain: 68,
+  heb_wayyiqtol_sequence: 62,
+  gr_subj_verb_obj: 65,
+  gr_participle_construction: 50,
+  gr_genitive_chain: 42,
+  gr_prep_phrase: 30
+});
+
+function hasHardEndPunct(word, language) {
+  const punct = `${word?.punct || ''}${word?.trailingPunct || ''}${word?.greekForm || ''}${word?.original || ''}`;
+  if (language === 'hebrew') {
+    return /[׃׀;.:?!]/.test(punct);
+  }
+  return /[··;.:?!]/.test(punct);
+}
+
+function isTokenFiniteVerb(tok, language) {
+  if (!tok) return false;
+  if (language === 'hebrew') {
+    return tok.pos === 'verb' && tok.conjugation !== 'participio' && tok.conjugation !== 'infinitivo constructo' && tok.conjugation !== 'infinitivo absoluto';
+  }
+  return Boolean(tok.isFiniteVerb || (tok.pos === 'verb' && tok.mood !== 'participio' && tok.mood !== 'infinitivo'));
+}
+
+function detectPatternsInTokens(tokens, language) {
+  const detected = [];
+  for (const pat of BUILTIN_PATTERNS) {
+    if (pat.language !== language) continue;
+    let hits = [];
+    try {
+      hits = pat.matcher(tokens) || [];
+    } catch {
+      hits = [];
+    }
+    if (hits.length) {
+      detected.push({
+        pattern: pat,
+        count: hits.length,
+        matchClass: hits[0].matchClass,
+        sampleLabel: hits[0].structureLabel || '',
+        hits
+      });
+    }
+  }
+  detected.sort((a, b) => (PATTERN_SPECIFICITY[b.pattern.id] || 10) - (PATTERN_SPECIFICITY[a.pattern.id] || 10));
+  return detected;
+}
+
+function normalizePosForSignature(tok, language) {
+  if (!tok) return 'other';
+  if (language === 'greek') {
+    if (tok.isCopulativeLemma) return 'cop';
+    if (isTokenFiniteVerb(tok, 'greek')) return 'vfin';
+    if (tok.pos === 'noun' || tok.pos === 'adjective' || tok.pos === 'participle') {
+      return tok.case ? `${tok.pos}:${tok.case.slice(0, 3)}` : tok.pos;
+    }
+    if (tok.pos === 'article') return tok.case ? `art:${tok.case.slice(0, 3)}` : 'art';
+    if (tok.pos === 'pronoun') return tok.case ? `pron:${tok.case.slice(0, 3)}` : 'pron';
+    return tok.pos || 'other';
+  }
+  if (tok.pos === 'verb') return tok.conjugation === 'wayyiqtol' ? 'wayyiqtol' : (isTokenFiniteVerb(tok, 'hebrew') ? 'vfin' : (tok.conjugation || 'vnonfin'));
+  if (tok.pos === 'noun' && tok.state === 'constructo') return 'noun:cstr';
+  return tok.pos || 'other';
+}
+
+function getCoreClauseTokens(tokens, language) {
+  // Omite conjunción/partícula introductoria de cláusula (καί, ὅτι, δέ, γάρ, οὖν) solo al inicio
+  let start = 0;
+  while (start < tokens.length - 1) {
+    const t = tokens[start];
+    if (language === 'greek') {
+      const n = normalizeGreekSimple(t.original || t.lemma);
+      if (t.pos === 'conjunction' || n === 'και' || GREEK_CLAUSE_STARTERS.has(n) || GREEK_POSTPOSITIVES.has(n)) {
+        start++;
+        continue;
+      }
+    } else {
+      const n = normalizeHebrewSimple(t.original || t.lemma);
+      if (HEBREW_CLAUSE_STARTERS.has(n)) {
+        start++;
+        continue;
+      }
+    }
+    break;
+  }
+  return tokens.slice(start);
+}
+
+function buildClauseSignature(tokens, language, detectedPatterns) {
+  const coreTokens = getCoreClauseTokens(tokens, language);
+  const posSeq = coreTokens.map((t) => normalizePosForSignature(t, language));
+  const posClasses = coreTokens.map((t) => {
+    if (t.isCopulativeLemma) return 'cop';
+    if (isTokenFiniteVerb(t, language)) return 'vfin';
+    return t.pos || 'other';
+  });
+  const detectedIds = detectedPatterns.map((d) => d.pattern.id);
+  const primary = detectedPatterns[0] || null;
+  const hasCop = tokens.some((t) => t.isCopulativeLemma);
+  const hasFinite = tokens.some((t) => isTokenFiniteVerb(t, language));
+  const hasAnarthrousPredCop = detectedIds.includes('gr_anarthrous_pred_cop');
+
+  let summaryLabel = '';
+  let shortTag = '';
+  if (hasAnarthrousPredCop) {
+    summaryLabel = 'Predicado nominal sin artículo + verbo copulativo';
+    shortTag = 'Pred. nom. anartro + cop.';
+  } else if (primary) {
+    summaryLabel = primary.pattern.label;
+    shortTag = primary.pattern.label.length > 34
+      ? `${primary.pattern.label.slice(0, 32).trim()}…`
+      : primary.pattern.label;
+  } else if (language === 'greek' && hasCop) {
+    summaryLabel = 'Oración copulativa';
+    shortTag = 'Copulativa';
+  } else if (hasFinite) {
+    summaryLabel = 'Oración verbal';
+    shortTag = 'Verbal';
+  } else {
+    summaryLabel = 'Oración nominal / frase';
+    shortTag = 'Nominal';
+  }
+
+  return {
+    language,
+    posSeq,
+    posClasses,
+    coreLength: coreTokens.length,
+    detectedPatternIds: detectedIds,
+    primaryPatternId: primary ? primary.pattern.id : null,
+    primaryPatternLabel: primary ? primary.pattern.label : null,
+    hasCopulativeVerb: hasCop,
+    hasFiniteVerb: hasFinite,
+    hasAnarthrousPredCop,
+    summaryLabel,
+    shortTag
+  };
+}
+
+/**
+ * Segmenta un versículo (lista de palabras interlineales) en oraciones / cláusulas
+ * seleccionables, preservando pronunciación (transliteración) y glosa española.
+ */
+export function splitVerseIntoClauses(words = [], language = 'greek') {
+  const safeWords = Array.isArray(words) ? words : [];
+  if (!safeWords.length) return [];
+
+  const tokens = safeWords.map((w, idx) => {
+    const tok = buildMorphToken(w, language);
+    if (!tok.transliteration && w.transliteration) tok.transliteration = w.transliteration;
+    if (!tok.glossEs && w.glossEs) tok.glossEs = w.glossEs;
+    if (!tok.position) tok.position = idx + 1;
+    return tok;
+  });
+
+  const isGreekClauseStarter = (tok, norm) => {
+    if (!tok || !GREEK_CLAUSE_STARTERS.has(norm)) return false;
+    // Evitar confundir homógrafos verbales/nominales (p. ej., εἶ «eres» vs. εἰ «si», ὤν vs. ἄν)
+    if (tok.isCopulativeLemma || isTokenFiniteVerb(tok, 'greek')) return false;
+    if (tok.pos === 'verb' || tok.pos === 'noun' || tok.pos === 'adjective' || tok.pos === 'pronoun' || tok.pos === 'participle' || tok.pos === 'article') return false;
+    return true;
+  };
+
+  const isGreekKai = (tok, norm) => (
+    norm === 'και' && tok && !tok.isCopulativeLemma && tok.pos !== 'verb' && tok.pos !== 'noun'
+  );
+
+  const isGreekPostpositive = (tok, norm) => (
+    GREEK_POSTPOSITIVES.has(norm) && tok && !tok.isCopulativeLemma && tok.pos !== 'verb' && tok.pos !== 'noun'
+  );
+
+  const isHebrewClauseStarter = (tok, norm) => (
+    Boolean(tok && HEBREW_CLAUSE_STARTERS.has(norm) && tok.pos !== 'verb' && tok.pos !== 'noun')
+  );
+
+  const segmentHasFiniteVerb = (startIdx) => {
+    for (let j = startIdx; j < tokens.length; j++) {
+      const w = safeWords[j];
+      const t = tokens[j];
+      const norm = language === 'greek'
+        ? normalizeGreekSimple(t.original || t.lemma)
+        : normalizeHebrewSimple(t.original || t.lemma);
+      if (j > startIdx) {
+        if (language === 'greek' && (isGreekKai(t, norm) || isGreekClauseStarter(t, norm))) break;
+        if (language === 'hebrew' && (isHebrewClauseStarter(t, norm) || t.conjugation === 'wayyiqtol')) break;
+      }
+      if (isTokenFiniteVerb(t, language)) return true;
+      if (hasHardEndPunct(w, language)) break;
+    }
+    return false;
+  };
+
+  const groups = [];
+  let current = [];
+  let currentHasFinite = false;
+
+  for (let i = 0; i < safeWords.length; i++) {
+    const w = safeWords[i];
+    const t = tokens[i];
+    const norm = language === 'greek'
+      ? normalizeGreekSimple(t.original || t.lemma)
+      : normalizeHebrewSimple(t.original || t.lemma);
+
+    // Cortes por inicio de nueva cláusula antes del token actual
+    if (current.length > 0 && currentHasFinite) {
+      let shouldSplitBefore = false;
+      let movePrevToNew = false;
+
+      if (language === 'greek') {
+        if (isGreekClauseStarter(t, norm) && segmentHasFiniteVerb(i + 1)) {
+          shouldSplitBefore = true;
+        } else if (isGreekKai(t, norm) && segmentHasFiniteVerb(i + 1)) {
+          shouldSplitBefore = true;
+        } else if (isGreekPostpositive(t, norm) && current.length >= 3 && segmentHasFiniteVerb(i + 1)) {
+          const prevTok = current[current.length - 1].tok;
+          if (prevTok && prevTok.pos !== 'conjunction' && !isTokenFiniteVerb(prevTok, language)) {
+            shouldSplitBefore = true;
+            movePrevToNew = true;
+          }
+        }
+      } else {
+        if ((isHebrewClauseStarter(t, norm) || t.conjugation === 'wayyiqtol') && segmentHasFiniteVerb(i)) {
+          shouldSplitBefore = true;
+        }
+      }
+
+      if (shouldSplitBefore) {
+        if (movePrevToNew) {
+          const carried = current.pop();
+          groups.push(current);
+          current = [carried];
+          currentHasFinite = isTokenFiniteVerb(carried.tok, language);
+        } else {
+          groups.push(current);
+          current = [];
+          currentHasFinite = false;
+        }
+      }
+    }
+
+    current.push({ word: w, tok: t });
+    if (isTokenFiniteVerb(t, language)) currentHasFinite = true;
+
+    // Corte tras puntuación fuerte de cierre de cláusula
+    if (hasHardEndPunct(w, language) && i < safeWords.length - 1) {
+      groups.push(current);
+      current = [];
+      currentHasFinite = false;
+    }
+  }
+  if (current.length) groups.push(current);
+
+  // Unir fragmentos huérfanos de 1 palabra sin verbo finito si no terminaban en puntuación fuerte
+  const merged = [];
+  for (let i = 0; i < groups.length; i++) {
+    const g = groups[i];
+    const hasVerb = g.some((item) => isTokenFiniteVerb(item.tok, language));
+    const endsHard = hasHardEndPunct(g[g.length - 1].word, language);
+    if (g.length === 1 && !hasVerb && !endsHard && i + 1 < groups.length) {
+      groups[i + 1] = [...g, ...groups[i + 1]];
+      continue;
+    }
+    if (g.length === 1 && !hasVerb && merged.length > 0 && !hasHardEndPunct(merged[merged.length - 1][merged[merged.length - 1].length - 1].word, language)) {
+      merged[merged.length - 1] = [...merged[merged.length - 1], ...g];
+      continue;
+    }
+    merged.push(g);
+  }
+
+  const total = merged.length;
+  return merged.map((g, idx) => {
+    const cWords = g.map((x) => x.word);
+    const cTokens = g.map((x) => x.tok);
+    const detectedPatterns = detectPatternsInTokens(cTokens, language);
+    const signature = buildClauseSignature(cTokens, language, detectedPatterns);
+    const originalText = cWords.map((w) => w.greekForm || '').filter(Boolean).join(' ');
+    const translitText = cWords.map((w) => w.transliteration || '').filter(Boolean).join(' ');
+    const glossText = cWords.map((w) => w.glossEs || '').filter(Boolean).join(' ');
+
+    return {
+      index: idx,
+      number: idx + 1,
+      count: total,
+      label: total > 1 ? `Oración ${idx + 1} de ${total}` : 'Oración única',
+      shortLabel: `Oración ${idx + 1}`,
+      words: cWords,
+      tokens: cTokens,
+      originalText,
+      translitText,
+      glossText,
+      detectedPatterns,
+      signature
+    };
+  });
+}
+
+/**
+ * Selecciona por defecto la cláusula con mayor especificidad sintáctica del versículo
+ * (por ejemplo, en Juan 1:1 prioriza «καὶ θεὸς ἦν ὁ λόγος»).
+ */
+export function getDefaultClauseIndex(clauses = []) {
+  if (!Array.isArray(clauses) || clauses.length <= 1) return 0;
+  let bestIdx = 0;
+  let bestScore = -1;
+
+  for (let i = 0; i < clauses.length; i++) {
+    const cl = clauses[i];
+    const sig = cl.signature || {};
+    let score = 0;
+    if (sig.primaryPatternId) {
+      score += PATTERN_SPECIFICITY[sig.primaryPatternId] || 20;
+    }
+    if (sig.hasAnarthrousPredCop) score += 25;
+    if (sig.hasCopulativeVerb) score += 6;
+    if (sig.hasFiniteVerb) score += 3;
+    score += Math.min(cl.words.length, 6) * 0.2;
+
+    if (score > bestScore) {
+      bestScore = score;
+      bestIdx = i;
+    }
+  }
+  return bestIdx;
+}
+
+function compareClauseSequenceSimilarity(targetSig, candClause) {
+  const candSig = candClause.signature;
+  if (!targetSig || !candSig) return null;
+
+  const seqA = targetSig.posSeq || [];
+  const seqB = candSig.posSeq || [];
+  if (!seqA.length || !seqB.length) return null;
+
+  // Subsecuencia común más larga (LCS) sobre etiquetas POS/caso normalizadas
+  const m = seqA.length;
+  const n = seqB.length;
+  const dp = Array.from({ length: m + 1 }, () => new Array(n + 1).fill(0));
+  for (let i = 1; i <= m; i++) {
+    for (let j = 1; j <= n; j++) {
+      dp[i][j] = seqA[i - 1] === seqB[j - 1]
+        ? dp[i - 1][j - 1] + 1
+        : Math.max(dp[i - 1][j], dp[i][j - 1]);
+    }
+  }
+  const lcsLen = dp[m][n];
+  const ratio = lcsLen / Math.max(m, n);
+
+  const exactSeq = m === n && seqA.every((tok, idx) => tok === seqB[idx]);
+  if (!exactSeq && ratio < 0.6) return null;
+
+  const shared = [];
+  const differences = [];
+  if (exactSeq) {
+    shared.push(`Secuencia gramatical idéntica (${seqA.join(' → ')})`);
+  } else {
+    shared.push(`Secuencia similar (${lcsLen}/${Math.max(m, n)} posiciones coincidentes)`);
+    differences.push(`Patrón origen: ${seqA.join(' → ')} | Candidato: ${seqB.join(' → ')}`);
+  }
+  if (targetSig.hasCopulativeVerb && candSig.hasCopulativeVerb) {
+    shared.push('Ambas incluyen verbo copulativo');
+  } else if (targetSig.hasCopulativeVerb !== candSig.hasCopulativeVerb) {
+    differences.push(candSig.hasCopulativeVerb ? 'La oración candidata sí usa verbo copulativo' : 'La oración candidata no usa verbo copulativo');
+  }
+
+  return {
+    matchedTokens: candClause.tokens.slice(0, 6),
+    matchClass: exactSeq ? MATCH_CLASSES.EXACT : (ratio >= 0.78 ? MATCH_CLASSES.HIGH : MATCH_CLASSES.PARTIAL),
+    sharedFeatures: shared,
+    differences,
+    structureLabel: candClause.originalText
+  };
+}
+
+/**
+ * Busca ORACIONES / CLÁUSULAS con la misma estructura gramatical (no versículos completos).
+ * - Si `patternId === 'AUTO_CLAUSE'`, replica la estructura principal de `targetClause`
+ *   (por ejemplo, en Jn 1:1 oración 3 «καὶ θεὸς ἦν ὁ λόγος» busca `gr_anarthrous_pred_cop`
+ *   estrictamente a nivel de oración y localiza Jn 4:19 «ὅτι προφήτης εἶ σύ» como EXACTA).
+ * - Si se pasa un `patternId` de `BUILTIN_PATTERNS` o `customCriteria`, evalúa únicamente
+ *   dentro de los límites de cada oración individual.
+ */
+export function searchSimilarClausesInBooks({
+  books = [],
+  targetClause = null,
+  patternId = 'AUTO_CLAUSE',
+  customCriteria = null,
+  maxResults = 150,
+  sortBy = 'SCORE',
+  excludeClauseRef = null
+}) {
+  const isAuto = !customCriteria && (!patternId || patternId === 'AUTO_CLAUSE');
+  let resolvedPattern = null;
+  let useSequenceFallback = false;
+
+  if (isAuto) {
+    const primaryId = targetClause?.signature?.primaryPatternId || null;
+    if (primaryId) {
+      resolvedPattern = BUILTIN_PATTERNS.find((p) => p.id === primaryId) || null;
+    }
+    if (!resolvedPattern) {
+      useSequenceFallback = Boolean(targetClause?.signature?.posSeq?.length);
+    }
+  } else if (patternId && !customCriteria) {
+    resolvedPattern = BUILTIN_PATTERNS.find((p) => p.id === patternId) || null;
+  }
+
+  if (!resolvedPattern && !customCriteria && !useSequenceFallback) {
+    return {
+      query: null,
+      mode: isAuto ? 'AUTO_CLAUSE' : 'PATTERN',
+      totalScannedVerses: 0,
+      totalScannedClauses: 0,
+      totalMatches: 0,
+      countsByClass: {},
+      results: []
+    };
+  }
+
+  const targetLang = resolvedPattern
+    ? resolvedPattern.language
+    : (customCriteria?.language || targetClause?.signature?.language || 'greek');
+
+  const results = [];
+  let totalScannedVerses = 0;
+  let totalScannedClauses = 0;
+
+  for (const book of books) {
+    const bookLang = book.testament === 'HEB' ? 'hebrew' : 'greek';
+    if (bookLang !== targetLang) continue;
+
+    for (const ch of book.chapters || []) {
+      for (const vs of ch.vs || []) {
+        totalScannedVerses++;
+        const words = buildVerseWordDataList({ verse: vs, book, chapterKey: ch.c, verseKey: vs.v });
+        const clauses = splitVerseIntoClauses(words, targetLang);
+
+        for (const cl of clauses) {
+          totalScannedClauses++;
+          if (
+            excludeClauseRef &&
+            book.id === excludeClauseRef.bookId &&
+            String(ch.c) === String(excludeClauseRef.chapterKey) &&
+            String(vs.v) === String(excludeClauseRef.verseKey) &&
+            cl.index === excludeClauseRef.clauseIndex
+          ) {
+            continue;
+          }
+
+          let hits = [];
+          if (resolvedPattern) {
+            hits = resolvedPattern.matcher(cl.tokens) || [];
+          } else if (customCriteria) {
+            hits = matchCustomCriteria(cl.tokens, customCriteria) || [];
+          } else if (useSequenceFallback) {
+            const seqHit = compareClauseSequenceSimilarity(targetClause.signature, cl);
+            if (seqHit) hits = [seqHit];
+          }
+
+          for (const hit of hits) {
+            const scoreRank = hit.matchClass === MATCH_CLASSES.EXACT ? 4
+              : hit.matchClass === MATCH_CLASSES.CONTEXTUAL ? 3
+              : hit.matchClass === MATCH_CLASSES.HIGH ? 2 : 1;
+
+            const hasNoDiffBonus = (hit.differences || []).length === 0 ? 1 : 0;
+
+            results.push({
+              id: `${book.id}:${ch.c}:${vs.v}:cl${cl.index}:${hit.matchedTokens.map((t) => t.position).join('-')}`,
+              bookId: book.id,
+              bookNameEs: book.nameEs || book.id,
+              chapterKey: String(ch.c),
+              verseKey: String(vs.v),
+              ref: `${book.nameEs || book.id} ${vs.sp || `${ch.c}:${vs.v}`}`,
+              language: targetLang,
+              clauseIndex: cl.index,
+              clauseCount: cl.count,
+              clauseLabel: cl.label,
+              clauseOriginal: cl.originalText,
+              clauseTranslit: cl.translitText,
+              clauseGloss: cl.glossText,
+              originalText: cl.originalText,
+              glossPreview: cl.glossText,
+              patternId: resolvedPattern ? resolvedPattern.id : (customCriteria ? 'custom' : 'auto_sequence'),
+              patternLabel: resolvedPattern
+                ? resolvedPattern.label
+                : (customCriteria ? (customCriteria.label || 'Búsqueda morfológica libre') : `Secuencia similar a: ${targetClause.originalText}`),
+              matchClass: hit.matchClass,
+              scoreRank,
+              hasNoDiffBonus,
+              structureLabel: hit.structureLabel,
+              matchedWords: hit.matchedTokens.map((t) => {
+                const srcWord = words[t.position - 1] || cl.words.find((w) => w.greekForm === t.original);
+                return {
+                  position: t.position,
+                  form: t.original,
+                  transliteration: t.transliteration || srcWord?.transliteration || '',
+                  lemma: t.lemma,
+                  morphCode: t.morphCode,
+                  gloss: t.glossEs || srcWord?.glossEs || '',
+                  pos: t.pos
+                };
+              }),
+              sharedFeatures: hit.sharedFeatures,
+              differences: hit.differences,
+              dataSource: book.source || (targetLang === 'hebrew' ? 'Interlineal Hebreo AT (hgib)' : 'CCAT/TAGNT'),
+              annotationType: targetLang === 'hebrew' ? 'Morfología hgib + segmentación por oraciones' : 'Morfología corpus + segmentación por oraciones',
+              limitation: 'Una semejanza estructural entre dos oraciones no garantiza idéntico significado contextual; verifica siempre el contexto.'
+            });
+          }
+        }
+      }
+    }
+  }
+
+  if (sortBy === 'BOOK' || sortBy === 'REF') {
+    results.sort((a, b) => a.bookId.localeCompare(b.bookId) || Number(a.chapterKey) - Number(b.chapterKey) || Number(a.verseKey) - Number(b.verseKey) || a.clauseIndex - b.clauseIndex);
+  } else {
+    results.sort((a, b) =>
+      b.scoreRank - a.scoreRank ||
+      b.hasNoDiffBonus - a.hasNoDiffBonus ||
+      a.bookId.localeCompare(b.bookId) ||
+      Number(a.chapterKey) - Number(b.chapterKey) ||
+      Number(a.verseKey) - Number(b.verseKey) ||
+      a.clauseIndex - b.clauseIndex
+    );
+  }
+
+  const countsByClass = {};
+  for (const r of results) {
+    countsByClass[r.matchClass] = (countsByClass[r.matchClass] || 0) + 1;
+  }
+
+  return {
+    query: resolvedPattern
+      ? { id: resolvedPattern.id, label: resolvedPattern.label, language: resolvedPattern.language }
+      : (customCriteria || { id: 'auto_sequence', label: targetClause?.signature?.summaryLabel || 'Estructura de la oración', language: targetLang }),
+    mode: isAuto ? 'AUTO_CLAUSE' : (customCriteria ? 'CUSTOM' : 'PATTERN'),
+    totalScannedVerses,
+    totalScannedClauses,
+    totalMatches: results.length,
+    countsByClass,
+    results: results.slice(0, maxResults)
+  };
+}
+

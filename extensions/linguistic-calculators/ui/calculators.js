@@ -11,7 +11,8 @@ import {
   resolveParallelVerseRow,
   EXPLANATION_LEVELS,
   BUILTIN_PATTERNS,
-  searchPatternsInBooks,
+  splitVerseIntoClauses,
+  getDefaultClauseIndex,
   buildNeutralComparisonReport,
   buildEvidenceChain,
   buildReadOnlyRuleCatalog,
@@ -40,6 +41,16 @@ import { compareStructuralSimilarity } from '../comparison/structural-similarity
 import { buildBalancedConstructionComparison } from '../comparison/construction-context-calc.js';
 import { buildTranslationComparison } from '../comparison/translation-comparator-calc.js';
 import { buildTwelveStepGuidedFlow } from '../pedagogy/calculator-guided-flow.js';
+import {
+  buildWordLookup,
+  enrichQuotedText,
+  collectQuotedWordEntries,
+  renderWordPronGlossChips,
+  formatMatchedWordsLine,
+  buildInterlinearReturnUrl,
+  buildExtensionVerseUrl,
+  readVerseParamsFromUrl
+} from '../../engine/word-display-helper.js';
 
 const THEME_KEY = 'bip-lc-theme-v1';
 
@@ -59,6 +70,9 @@ const state = {
   edition: 'NT_TAGNT',
   chapterKey: '1',
   verseKey: '1',
+  mode: 'CORPUS',
+  ntMode: 'HGIB',
+  originVerse: null,
   level: EXPLANATION_LEVELS.SIMPLE,
   tool: 'morph',
 
@@ -89,7 +103,8 @@ const state = {
   concResult: null,
   statsScope: 'current',
   statsResult: null,
-  patternId: 'gr_anarthrous_pred_cop',
+  clauseIndex: null,
+  patternId: 'AUTO_CLAUSE',
   patternScope: 'current',
   balancedResult: null,
   simSlotA: null,
@@ -280,9 +295,10 @@ async function loadActiveVerse() {
       maxExercises: 5
     });
 
-    if (!BUILTIN_PATTERNS.some((p) => p.id === state.patternId && p.language === lang)) {
-      const first = BUILTIN_PATTERNS.find((p) => p.language === lang);
-      if (first) state.patternId = first.id;
+    const verseClauses = splitVerseIntoClauses(words, lang);
+    state.clauseIndex = getDefaultClauseIndex(verseClauses);
+    if (state.patternId !== 'AUTO_CLAUSE' && !BUILTIN_PATTERNS.some((p) => p.id === state.patternId && p.language === lang)) {
+      state.patternId = 'AUTO_CLAUSE';
     }
 
     const firstStrong = words.find((w) => normalizeStrongCode(w.strongsId))?.strongsId;
@@ -302,24 +318,66 @@ async function loadActiveVerse() {
   renderTool();
 }
 
+function formatVerseRef(bookId, ch, v) {
+  const meta = getBookMeta(bookId);
+  return `${meta?.nameEs || bookId} ${ch}:${v}`;
+}
+
+function syncHeaderLinks() {
+  const origin = state.originVerse || {
+    bookId: state.bookId,
+    chapterKey: state.chapterKey,
+    verseKey: state.verseKey,
+    edition: state.edition,
+    mode: state.mode || 'CORPUS',
+    ntMode: state.ntMode || 'HGIB',
+    refLabel: formatVerseRef(state.bookId, state.chapterKey, state.verseKey)
+  };
+  if (els.backLink) {
+    const lbl = origin.refLabel || formatVerseRef(origin.bookId, origin.chapterKey, origin.verseKey);
+    els.backLink.href = buildInterlinearReturnUrl('../../../index.html', origin);
+    els.backLink.textContent = `← Volver a ${lbl}`;
+  }
+  if (els.studioLink) {
+    els.studioLink.href = buildExtensionVerseUrl('../../studio.html', {
+      bookId: state.bookId,
+      chapterKey: state.chapterKey,
+      verseKey: state.verseKey,
+      edition: state.edition,
+      mode: state.mode || 'CORPUS',
+      ntMode: state.ntMode || 'HGIB',
+      refLabel: formatVerseRef(state.bookId, state.chapterKey, state.verseKey)
+    });
+  }
+}
+
 function renderHero() {
+  syncHeaderLinks();
   if (!state.currentReport) {
     els.verseHero.innerHTML = '<div class="ext-empty">Selecciona un pasaje bíblico para comenzar.</div>';
     return;
   }
   const meta = getBookMeta(state.bookId);
   const lang = state.currentReport.language;
+  const isHeb = lang === 'hebrew';
+  const heroEntries = (state.currentWords || []).map((w) => ({
+    id: w.id || '',
+    form: w.greekForm || '',
+    translit: w.transliteration || '',
+    gloss: w.glossEs || ''
+  })).filter((e) => e.form);
   els.verseHero.innerHTML = `
     <div class="ext-verse-ref">
       <h2>${esc(meta?.nameEs || state.bookId)} ${esc(state.chapterKey)}:${esc(state.verseKey)}</h2>
       <div>
-        <span class="ext-tag ext-tag-primary">${lang === 'hebrew' ? 'Hebreo Bíblico' : 'Griego Koiné'}</span>
+        <span class="ext-tag ext-tag-primary">${isHeb ? 'Hebreo Bíblico' : 'Griego Koiné'}</span>
         <span class="ext-tag">${esc(state.edition)}</span>
         <span class="ext-tag">${state.currentWords.length} palabras</span>
         <span class="ext-tag">${esc(LEVEL_META[state.level].label)}</span>
       </div>
     </div>
-    <div class="ext-original-text ${lang === 'hebrew' ? 'rtl' : ''}">${esc(state.currentReport.originalText)}</div>
+    <div class="ext-original-text ${isHeb ? 'rtl' : ''}">${esc(state.currentReport.originalText)}</div>
+    ${heroEntries.length ? `<div style="margin-top:8px;direction:${isHeb ? 'rtl' : 'ltr'}">${renderWordPronGlossChips(heroEntries, isHeb)}</div>` : ''}
   `;
 }
 
@@ -794,17 +852,79 @@ async function getScopeBooks(scope, lang) {
 
 function renderContextCompareTool() {
   const lang = activeLanguage();
+  const isHeb = lang === 'hebrew';
+  const clauses = splitVerseIntoClauses(state.currentWords, lang);
+  const selectedClauseIdx = (state.clauseIndex !== null && state.clauseIndex >= 0 && state.clauseIndex < clauses.length)
+    ? state.clauseIndex
+    : getDefaultClauseIndex(clauses);
+  state.clauseIndex = selectedClauseIdx;
+  const activeClause = clauses[selectedClauseIdx] || null;
+  const detectedInClause = activeClause?.detectedPatterns || [];
+  const detectedIds = new Set(detectedInClause.map((d) => d.pattern.id));
   const patterns = BUILTIN_PATTERNS.filter((p) => p.language === lang);
+  const otherPatterns = patterns.filter((p) => !detectedIds.has(p.id));
   const b = state.balancedResult;
+
+  const renderMatchItem = (m, idx, grp) => `
+    <li style="margin-bottom:8px;">
+      <div>
+        <strong>${esc(m.ref)}</strong>
+        ${m.clauseLabel ? `<span class="ext-tag">${esc(m.clauseLabel)}</span>` : ''}
+        <button type="button" class="ext-btn ext-btn-sm" data-sim-pick="${grp}|${idx}|A">A</button>
+        <button type="button" class="ext-btn ext-btn-sm" data-sim-pick="${grp}|${idx}|B">B</button>
+      </div>
+      <div style="margin-top:2px;direction:${m.language === 'hebrew' ? 'rtl' : 'ltr'};">
+        <span class="${m.language === 'hebrew' ? 'ext-hebrew' : 'ext-greek'}" style="font-weight:700;">${esc(m.clauseOriginal || m.originalText || m.structureLabel)}</span>
+      </div>
+      <div style="font-size:11.5px;color:var(--text-secondary);">
+        ${m.clauseTranslit ? `<span style="font-style:italic">${esc(m.clauseTranslit)}</span>` : ''}
+        ${m.clauseTranslit && m.clauseGloss ? ' · ' : ''}
+        ${m.clauseGloss ? `«${esc(m.clauseGloss)}»` : ''}
+      </div>
+      ${(m.matchedWords || []).length ? `<div style="margin-top:2px;">${formatMatchedWordsLine(m.matchedWords, m.language === 'hebrew')}</div>` : ''}
+      <small style="color:var(--text-muted);">${esc(m.selectionReason)}</small>
+    </li>`;
+
   els.panel.innerHTML = `
     <div class="ext-card">
-      <h3>Calculadora 8 · Comparador equilibrado de construcciones y contextos</h3>
-      <p>Muestra tanto coincidencias cercanas como casos parciales o con excepciones para evitar sesgo de confirmación.</p>
+      <h3>Calculadora 8 · Comparador equilibrado de oraciones y contextos</h3>
+      <p>Elige una <strong>oración (cláusula)</strong> concreta del versículo actual y compárala contra otras oraciones del corpus, mostrando tanto coincidencias exactas como casos con diferencias para evitar sesgo de confirmación.</p>
+
+      ${clauses.length ? `
+        <div style="margin-bottom:10px;display:flex;flex-direction:column;gap:5px;">
+          <div style="font-size:12px;font-weight:700;color:var(--text-secondary);">1. Oración del versículo actual:</div>
+          ${clauses.map((cl) => {
+            const active = cl.index === selectedClauseIdx;
+            return `
+              <button type="button" data-bc-clause="${cl.index}"
+                style="text-align:left;cursor:pointer;padding:8px 10px;border-radius:10px;border:1.5px solid ${active ? 'var(--primary)' : 'var(--border)'};background:${active ? 'var(--primary-container)' : 'var(--bg)'};color:var(--text-primary);display:flex;flex-direction:column;gap:2px;">
+                <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;">
+                  <strong style="font-size:12.5px;color:${active ? 'var(--primary)' : 'var(--text-primary)'}">${esc(cl.label)}${active ? ' · Seleccionada' : ''}</strong>
+                  <span class="ext-tag">${esc(cl.signature.shortTag)}</span>
+                </div>
+                <div class="${isHeb ? 'ext-hebrew' : 'ext-greek'}" style="font-size:15px;font-weight:600;direction:${isHeb ? 'rtl' : 'ltr'};">${esc(cl.originalText)}</div>
+                <div style="font-size:11.5px;color:var(--text-muted);">
+                  ${cl.translitText ? `<span style="font-style:italic">${esc(cl.translitText)}</span>` : ''}
+                  ${cl.translitText && cl.glossText ? ' · ' : ''}
+                  ${cl.glossText ? `«${esc(cl.glossText)}»` : ''}
+                </div>
+              </button>
+            `;
+          }).join('')}
+        </div>
+      ` : ''}
+
       <div class="ext-controls-bar" style="border:none;padding:0;background:transparent;margin-bottom:10px;">
         <div class="ext-field">
-          <label for="bc-pat">Patrón</label>
+          <label for="bc-pat">2. Estructura a comparar</label>
           <select id="bc-pat" class="ext-select">
-            ${patterns.map((p) => `<option value="${esc(p.id)}"${p.id === state.patternId ? ' selected' : ''}>${esc(p.label)}</option>`).join('')}
+            <option value="AUTO_CLAUSE"${state.patternId === 'AUTO_CLAUSE' ? ' selected' : ''}>Estructura de esta oración: ${esc(activeClause?.signature?.summaryLabel || 'automática')}</option>
+            ${detectedInClause.length ? `<optgroup label="Detectadas en esta oración">
+              ${detectedInClause.map((d) => `<option value="${esc(d.pattern.id)}"${d.pattern.id === state.patternId ? ' selected' : ''}>${esc(d.pattern.label)}</option>`).join('')}
+            </optgroup>` : ''}
+            <optgroup label="Otros patrones (${isHeb ? 'hebreo' : 'griego'})">
+              ${otherPatterns.map((p) => `<option value="${esc(p.id)}"${p.id === state.patternId ? ' selected' : ''}>${esc(p.label)}</option>`).join('')}
+            </optgroup>
           </select>
         </div>
         <div class="ext-field">
@@ -817,55 +937,73 @@ function renderContextCompareTool() {
           </select>
         </div>
         <div class="ext-field">
-          <button type="button" id="bc-run-btn" class="ext-btn ext-btn-primary">Comparar corpus</button>
+          <button type="button" id="bc-run-btn" class="ext-btn ext-btn-primary">Comparar oraciones</button>
         </div>
       </div>
       ${b ? `
         <div class="ext-banner ext-banner-neutral">${esc(b.antiBiasNote)}</div>
         <p>${esc(pickLayeredText(b.explanation, state.level))}</p>
-        <h4>Coincidencias cercanas (${b.supportingMatches.length})</h4>
-        <ul class="ext-list">${b.supportingMatches.map((m, idx) => `<li><strong>${esc(m.ref)}</strong> — ${esc(m.structureLabel)} <small style="color:var(--text-muted);">(${esc(m.selectionReason)})</small>
-          <button type="button" class="ext-btn ext-btn-sm" data-sim-pick="sup|${idx}|A">A</button>
-          <button type="button" class="ext-btn ext-btn-sm" data-sim-pick="sup|${idx}|B">B</button></li>`).join('') || '<li>Sin coincidencias exactas en este alcance.</li>'}</ul>
-        <h4>Casos con diferencias o excepciones (${b.challengingMatches.length})</h4>
-        <ul class="ext-list">${b.challengingMatches.map((m, idx) => `<li><strong>${esc(m.ref)}</strong> — ${esc(m.structureLabel)} <small style="color:var(--text-muted);">(${esc(m.selectionReason)})</small>
-          <button type="button" class="ext-btn ext-btn-sm" data-sim-pick="cha|${idx}|A">A</button>
-          <button type="button" class="ext-btn ext-btn-sm" data-sim-pick="cha|${idx}|B">B</button></li>`).join('') || '<li>Sin casos parciales/con excepciones en este alcance.</li>'}</ul>
-      ` : '<div class="ext-empty">Pulsa «Comparar corpus» para obtener una comparación equilibrada.</div>'}
+        <h4>Oraciones exactas sin diferencias (${b.supportingMatches.length})</h4>
+        <ul class="ext-list">${b.supportingMatches.map((m, idx) => renderMatchItem(m, idx, 'sup')).join('') || '<li>Sin coincidencias exactas sin diferencias en este alcance.</li>'}</ul>
+        <h4>Oraciones coincidentes con diferencias o excepciones (${b.challengingMatches.length})</h4>
+        <ul class="ext-list">${b.challengingMatches.map((m, idx) => renderMatchItem(m, idx, 'cha')).join('') || '<li>Sin casos parciales o con diferencias en este alcance.</li>'}</ul>
+        ${(b.otherMatches || []).length ? `<h4>Otras coincidencias cercanas (${b.otherMatches.length})</h4><ul class="ext-list">${b.otherMatches.map((m, idx) => renderMatchItem(m, idx, 'oth')).join('')}</ul>` : ''}
+      ` : '<div class="ext-empty">Selecciona una oración y pulsa «Comparar oraciones» para obtener una comparación equilibrada.</div>'}
     </div>
   `;
 
+  for (const btn of els.panel.querySelectorAll('[data-bc-clause]')) {
+    btn.addEventListener('click', () => {
+      state.clauseIndex = Number(btn.dataset.bcClause);
+      state.patternId = 'AUTO_CLAUSE';
+      state.balancedResult = null;
+      renderContextCompareTool();
+    });
+  }
   document.getElementById('bc-pat').addEventListener('change', (e) => { state.patternId = e.target.value; });
   document.getElementById('bc-scope').addEventListener('change', (e) => { state.patternScope = e.target.value; });
   document.getElementById('bc-run-btn').addEventListener('click', async () => {
-    setStatus('Ejecutando comparación equilibrada de construcciones…');
+    setStatus('Ejecutando comparación equilibrada de oraciones…');
     const books = await getScopeBooks(state.patternScope, lang);
+    const clausesNow = splitVerseIntoClauses(state.currentWords, lang);
+    const cIdx = (state.clauseIndex !== null && state.clauseIndex >= 0 && state.clauseIndex < clausesNow.length)
+      ? state.clauseIndex
+      : getDefaultClauseIndex(clausesNow);
+    const targetClause = clausesNow[cIdx] || null;
     state.balancedResult = buildBalancedConstructionComparison({
       sourceBook: state.currentBook,
       sourceChapter: state.chapterKey,
       sourceVerse: state.verseKey,
       searchBooks: books,
-      patternId: state.patternId,
-      maxPerGroup: 10
+      patternId: state.patternId || 'AUTO_CLAUSE',
+      targetClause,
+      maxPerGroup: 15
     });
-    const pairPool = [...(state.balancedResult.supportingMatches || []), ...(state.balancedResult.challengingMatches || [])];
+    const pairPool = [
+      ...(state.balancedResult.supportingMatches || []),
+      ...(state.balancedResult.challengingMatches || []),
+      ...(state.balancedResult.otherMatches || [])
+    ];
     if (pairPool.length >= 2) {
       state.simSlotA = pairPool[0];
       state.simSlotB = pairPool[1];
       state.simResult = compareStructuralSimilarity(state.simSlotA, state.simSlotB);
     }
-    setStatus(`Comparación lista: ${state.balancedResult.totalMatches} coincidencia(s).`, 'ok');
+    setStatus(`Comparación lista: ${state.balancedResult.totalMatches} oración(es) en ${state.balancedResult.totalScannedClauses} analizadas.`, 'ok');
     renderContextCompareTool();
   });
   for (const btn of els.panel.querySelectorAll('[data-sim-pick]')) {
     btn.addEventListener('click', () => {
       const [group, idxStr, slot] = btn.dataset.simPick.split('|');
-      const item = group === 'sup' ? state.balancedResult.supportingMatches[Number(idxStr)] : state.balancedResult.challengingMatches[Number(idxStr)];
+      const arr = group === 'sup'
+        ? state.balancedResult.supportingMatches
+        : (group === 'cha' ? state.balancedResult.challengingMatches : state.balancedResult.otherMatches);
+      const item = arr?.[Number(idxStr)];
       if (!item) return;
       if (slot === 'A') state.simSlotA = item;
       else state.simSlotB = item;
       if (state.simSlotA && state.simSlotB) state.simResult = compareStructuralSimilarity(state.simSlotA, state.simSlotB);
-      setStatus(`Fijado ${item.ref} en ranura ${slot} para Calculadora 7.`, 'ok');
+      setStatus(`Fijado ${item.ref} (${item.clauseLabel || ''}) en ranura ${slot} para Calculadora 7.`, 'ok');
     });
   }
 }
@@ -947,22 +1085,29 @@ function renderRulesEvidenceTool() {
   const filtered = queryRules(state.ruleCatalog, { language: state.ruleLangFilter, search: state.ruleSearch });
   const chain = state.evidenceChain;
   const nr = state.neutralReport;
+  const isHeb = activeLanguage() === 'hebrew';
+  const lookup = buildWordLookup(state.currentWords, state.currentReport?.wordAnalyses || []);
+  const fmt = (txt) => enrichQuotedText(txt, lookup);
 
   els.panel.innerHTML = `
     ${chain ? `<div class="ext-card">
       <h3>Cadena trazable de evidencias (9 pasos)</h3>
       ${chain.steps.map((st) => `<details style="margin-bottom:6px;">
         <summary style="cursor:pointer;font-size:13px;font-weight:600;">${esc(st.label)} ${badgeHtml(st.layer)} (${st.count})</summary>
-        <ul class="ext-list">${st.items.slice(0, 12).map((it) => `<li><strong>${esc(it.label)}:</strong> ${esc(it.detail)}</li>`).join('') || '<li>Sin elementos.</li>'}</ul>
+        <ul class="ext-list">${st.items.slice(0, 12).map((it) => `<li><strong>${fmt(it.label)}:</strong> ${fmt(it.detail)}</li>`).join('') || '<li>Sin elementos.</li>'}</ul>
       </details>`).join('')}
     </div>` : ''}
 
     ${nr?.knowledgeLayers?.D_interpretacion_linguistica?.groups?.length ? `<div class="ext-card">
       <h3>Alternativas interpretativas (neutralidad estricta)</h3>
-      ${nr.knowledgeLayers.D_interpretacion_linguistica.groups.map((g) => `<div class="ext-step-block">
-        <h4>${esc(g.topic)} ${g.hasTie ? '<span class="ext-tag ext-tag-warn">Empate preservado</span>' : ''}</h4>
-        ${g.alternatives.map((h) => `<p><strong>${esc(h.label)}</strong> (${esc(h.status)}): ${esc(h.proposal)}</p>`).join('')}
-      </div>`).join('')}
+      ${nr.knowledgeLayers.D_interpretacion_linguistica.groups.map((g) => {
+        const gEntries = collectQuotedWordEntries([g.topic || '', ...(g.alternatives || []).map((h) => h.proposal || '')], lookup);
+        return `<div class="ext-step-block">
+          <h4>${fmt(g.topic)} ${g.hasTie ? '<span class="ext-tag ext-tag-warn">Empate preservado</span>' : ''}</h4>
+          ${renderWordPronGlossChips(gEntries, isHeb)}
+          ${g.alternatives.map((h) => `<p><strong>${fmt(h.label)}</strong> (${esc(h.status)}): ${fmt(h.proposal)}</p>`).join('')}
+        </div>`;
+      }).join('')}
       <div class="ext-banner ext-banner-neutral"><strong>${esc(nr.knowledgeLayers.E_interpretacion_teologica.title)}:</strong> ${esc(nr.knowledgeLayers.E_interpretacion_teologica.content)}</div>
     </div>` : ''}
 
@@ -1042,6 +1187,27 @@ async function bootstrap() {
   els.panel = document.getElementById('lc-panel');
   els.themeToggle = document.getElementById('lc-theme-toggle');
   els.progressFooter = document.getElementById('lc-progress-footer');
+  els.backLink = document.getElementById('lc-back-link');
+  els.studioLink = document.getElementById('lc-studio-link');
+
+  const urlParams = readVerseParamsFromUrl();
+  if (urlParams?.bookId) {
+    state.bookId = urlParams.bookId;
+    state.chapterKey = urlParams.chapterKey || '1';
+    state.verseKey = urlParams.verseKey || '1';
+    state.edition = urlParams.edition || (isOtBook(state.bookId) ? 'LXX' : 'NT_TAGNT');
+    state.mode = urlParams.mode || 'CORPUS';
+    state.ntMode = urlParams.ntMode || 'HGIB';
+    state.originVerse = {
+      bookId: state.bookId,
+      chapterKey: state.chapterKey,
+      verseKey: state.verseKey,
+      edition: state.edition,
+      mode: state.mode,
+      ntMode: state.ntMode,
+      refLabel: urlParams.refLabel || ''
+    };
+  }
 
   initTheme();
   els.themeToggle.addEventListener('click', () => {

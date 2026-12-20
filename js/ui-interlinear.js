@@ -16,7 +16,10 @@ import {
   openGrammarRule,
   addStudyNote,
   loadParallelVersionsForActiveVerse,
-  loadBatch1ParallelForVerse
+  loadBatch1ParallelForVerse,
+  pushVerseReturnPoint,
+  returnToPreviousVerse,
+  clearVerseReturnStack
 } from './store.js';
 import { buildPedagogicalGuide } from './ccat-parser.js';
 import { analyzeVerseSyntax } from './syntax-analyzer.js';
@@ -26,9 +29,17 @@ import { openBookPickerDialog, openNumberPickerDialog, openNoteEditorDialog } fr
 import { loadBook } from './data-loader.js';
 import {
   BUILTIN_PATTERNS,
-  buildMorphToken,
-  searchPatternsInBooks
+  splitVerseIntoClauses,
+  getDefaultClauseIndex,
+  searchSimilarClausesInBooks
 } from '../extensions/engine/grammar-pattern-search.js';
+import {
+  buildWordLookup,
+  enrichQuotedText,
+  enrichSnippetText,
+  formatMatchedWordsLine,
+  buildExtensionVerseUrl
+} from '../extensions/engine/word-display-helper.js';
 
 const SAME_STRUCT_SAMPLES = {
   NT: { label: 'Muestra NT (Jn, Tit, Mt, Rom)', ids: ['nt_jhn', 'nt_tit', 'nt_mat', 'nt_rom'] },
@@ -50,39 +61,18 @@ function getSameStructureState(structKey) {
   if (!sameStructureStates.has(structKey)) {
     sameStructureStates.set(structKey, {
       open: false,
-      patternId: null,
+      clauseIndex: null,
+      patternId: 'AUTO_CLAUSE',
       scope: 'CURRENT', // 'CURRENT' | 'SAMPLE'
       loading: false,
       error: null,
       result: null,
       searchedPatternId: null,
+      searchedClauseIndex: null,
       searchedScope: null
     });
   }
   return sameStructureStates.get(structKey);
-}
-
-function detectPatternsForVerse(words, isHeb) {
-  const lang = isHeb ? 'hebrew' : 'greek';
-  const tokens = (words || []).map((w) => buildMorphToken(w, lang));
-  const detected = [];
-  for (const pat of BUILTIN_PATTERNS) {
-    if (pat.language !== lang) continue;
-    let hits = [];
-    try {
-      hits = pat.matcher(tokens) || [];
-    } catch {
-      hits = [];
-    }
-    if (hits.length) {
-      detected.push({
-        pattern: pat,
-        count: hits.length,
-        sampleLabel: hits[0].structureLabel || ''
-      });
-    }
-  }
-  return detected;
 }
 
 function getSampleConfig(bookId, isHeb) {
@@ -101,16 +91,24 @@ function renderSameStructureSection({
   refLabel
 }) {
   const lang = isHeb ? 'hebrew' : 'greek';
-  const detected = detectPatternsForVerse(words, isHeb);
+  const clauses = splitVerseIntoClauses(words, lang);
+  const ss = getSameStructureState(structKey);
+
+  const defaultClauseIdx = getDefaultClauseIndex(clauses);
+  const selectedClauseIdx = (ss.clauseIndex !== null && ss.clauseIndex >= 0 && ss.clauseIndex < clauses.length)
+    ? ss.clauseIndex
+    : defaultClauseIdx;
+  ss.clauseIndex = selectedClauseIdx;
+  const activeClause = clauses[selectedClauseIdx] || null;
+
+  const detected = activeClause?.detectedPatterns || [];
   const detectedIds = new Set(detected.map((d) => d.pattern.id));
   const allLangPatterns = BUILTIN_PATTERNS.filter((p) => p.language === lang);
   const otherPatterns = allLangPatterns.filter((p) => !detectedIds.has(p.id));
-  const ss = getSameStructureState(structKey);
 
-  const defaultPatternId = detected[0]?.pattern.id || allLangPatterns[0]?.id || '';
-  const selectedPatternId = ss.patternId && allLangPatterns.some((p) => p.id === ss.patternId)
+  const selectedPatternId = ss.patternId === 'AUTO_CLAUSE' || (ss.patternId && allLangPatterns.some((p) => p.id === ss.patternId))
     ? ss.patternId
-    : defaultPatternId;
+    : 'AUTO_CLAUSE';
   ss.patternId = selectedPatternId;
 
   sameStructureMeta.set(structKey, {
@@ -120,15 +118,23 @@ function renderSameStructureSection({
     isHeb,
     lang,
     refLabel,
+    clauses,
+    clauseIndex: selectedClauseIdx,
+    activeClause,
     patternId: selectedPatternId
   });
 
   const sampleCfg = getSampleConfig(bookId, isHeb);
-  const selectedPattern = allLangPatterns.find((p) => p.id === selectedPatternId) || null;
+  const selectedPattern = selectedPatternId === 'AUTO_CLAUSE'
+    ? (detected[0]?.pattern || null)
+    : (allLangPatterns.find((p) => p.id === selectedPatternId) || null);
   const currentBookName = getBookMeta(bookId)?.nameEs || bookId;
-  const subtitle = detected.length
-    ? `${detected.length} estructura(s) detectada(s) en ${refLabel}: ${detected[0].pattern.label}`
-    : `Sin patrón predefinido automático en ${refLabel}; puedes elegir uno manualmente.`;
+  const dir = isHeb ? 'rtl' : 'ltr';
+  const scriptCls = isHeb ? 'hebrew-font' : 'greek-font';
+
+  const subtitle = activeClause
+    ? `${clauses.length} oración${clauses.length === 1 ? '' : 'es'} en ${refLabel} · Seleccionada: «${activeClause.originalText}» (${activeClause.signature.summaryLabel})`
+    : `Selecciona una oración de ${refLabel} para buscar estructuras paralelas.`;
 
   const res = ss.result;
   const displayResults = res?.filteredResults || [];
@@ -139,8 +145,8 @@ function renderSameStructureSection({
       <button type="button" class="accordion-trigger" data-toggle-same-struct="${esc(structKey)}">
         <div style="min-width:0;flex:1">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-            <span class="accordion-title">Buscar textos con la misma estructura gramatical</span>
-            ${detected.length ? `<span class="parallel-count-pill">${detected.length} detectada${detected.length === 1 ? '' : 's'}</span>` : ''}
+            <span class="accordion-title">Buscar oraciones con la misma estructura gramatical</span>
+            ${clauses.length > 1 ? `<span class="parallel-count-pill">${clauses.length} oraciones</span>` : ''}
           </div>
           <div class="accordion-subtitle parallel-subtitle-clamp">${esc(subtitle)}</div>
         </div>
@@ -149,29 +155,69 @@ function renderSameStructureSection({
 
       ${!ss.open ? `
         <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap;padding:0 12px 10px 12px">
-          ${detected.slice(0, 3).map((d) => `
-            <button type="button" class="pill-btn" data-quick-same-struct="${esc(structKey)}" data-pattern-id="${esc(d.pattern.id)}" title="${esc(d.pattern.description)}">
-              ${esc(d.pattern.label)}
+          ${clauses.slice(0, 4).map((cl) => `
+            <button type="button" class="pill-btn ${cl.index === selectedClauseIdx ? 'active-primary' : ''}" data-quick-same-clause="${esc(structKey)}" data-clause-idx="${cl.index}" title="${esc(cl.glossText || cl.signature.summaryLabel)}" style="text-align:left">
+              <strong>${esc(cl.shortLabel)}:</strong> <span class="${scriptCls}">${esc(cl.originalText)}</span>
             </button>
           `).join('')}
-          ${!detected.length && selectedPattern ? `
-            <button type="button" class="pill-btn" data-quick-same-struct="${esc(structKey)}" data-pattern-id="${esc(selectedPattern.id)}">
-              Explorar patrones (${lang === 'hebrew' ? 'hebreo' : 'griego'})
-            </button>
-          ` : ''}
-          <a class="pill-btn" href="extensions/studio.html" style="text-decoration:none">Estudio extendido</a>
-          <a class="pill-btn" href="extensions/linguistic-calculators/ui/calculators.html" style="text-decoration:none">Calculadoras</a>
+          <a class="pill-btn" href="${esc(buildExtensionVerseUrl('extensions/studio.html', {
+            bookId,
+            chapterKey,
+            verseKey,
+            isHeb,
+            mode: structKey.startsWith('batch1:') ? 'BATCH1' : state.interlinearMode,
+            ntMode: state.ntTextFilterMode,
+            refLabel
+          }))}" style="text-decoration:none">Estudio extendido</a>
+          <a class="pill-btn" href="${esc(buildExtensionVerseUrl('extensions/linguistic-calculators/ui/calculators.html', {
+            bookId,
+            chapterKey,
+            verseKey,
+            isHeb,
+            mode: structKey.startsWith('batch1:') ? 'BATCH1' : state.interlinearMode,
+            ntMode: state.ntTextFilterMode,
+            refLabel
+          }))}" style="text-decoration:none">Calculadoras</a>
         </div>
       ` : ''}
 
       ${ss.open ? `
         <div class="accordion-body">
-          <div class="flow-row" style="align-items:center;gap:8px;flex-wrap:wrap">
+          ${clauses.length ? `
+            <div style="display:flex;flex-direction:column;gap:6px">
+              <span class="muted" style="font-size:11px;font-weight:700">1. Elige la oración del versículo cuya estructura quieres buscar:</span>
+              <div style="display:flex;flex-direction:column;gap:5px">
+                ${clauses.map((cl) => {
+                  const isActive = cl.index === selectedClauseIdx;
+                  return `
+                    <button type="button" data-select-struct-clause="${esc(structKey)}" data-clause-idx="${cl.index}"
+                      style="text-align:left;cursor:pointer;width:100%;padding:8px 10px;border-radius:10px;border:1.5px solid ${isActive ? 'var(--primary)' : 'var(--border)'};background:${isActive ? 'var(--primary-container)' : 'var(--surface)'};color:var(--text-primary);display:flex;flex-direction:column;gap:2px">
+                      <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+                        <strong style="font-size:12px;color:${isActive ? 'var(--primary)' : 'var(--text-primary)'}">${esc(cl.label)}${isActive ? ' · Seleccionada' : ''}</strong>
+                        <span class="mono-font" style="font-size:10px;color:${isActive ? 'var(--primary)' : 'var(--text-secondary)'}">${esc(cl.signature.shortTag)}</span>
+                      </div>
+                      <div class="${scriptCls}" style="font-size:15px;font-weight:600;direction:${dir}">${esc(cl.originalText)}</div>
+                      <div class="muted" style="font-size:11px;line-height:15px">
+                        ${cl.translitText ? `<span style="font-style:italic">${esc(cl.translitText)}</span>` : ''}
+                        ${cl.translitText && cl.glossText ? ' · ' : ''}
+                        ${cl.glossText ? `<span>«${esc(cl.glossText)}»</span>` : ''}
+                      </div>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          <div class="flow-row" style="align-items:center;gap:8px;flex-wrap:wrap;margin-top:4px">
             <label style="display:flex;flex-direction:column;gap:3px;min-width:210px;flex:2">
-              <span class="muted" style="font-size:11px;font-weight:600">Estructura gramatical (${lang === 'hebrew' ? 'Hebreo AT' : 'Griego'})</span>
+              <span class="muted" style="font-size:11px;font-weight:600">2. Qué comparar en otras oraciones</span>
               <select data-struct-pattern="${esc(structKey)}" style="padding:7px 8px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text-primary);font-size:12px">
+                <option value="AUTO_CLAUSE" ${selectedPatternId === 'AUTO_CLAUSE' ? 'selected' : ''}>
+                  Estructura de esta oración: ${esc(activeClause?.signature?.summaryLabel || 'automática')}
+                </option>
                 ${detected.length ? `
-                  <optgroup label="Detectadas en este versículo">
+                  <optgroup label="Patrones detectados en ${esc(activeClause?.shortLabel || 'esta oración')}">
                     ${detected.map((d) => `
                       <option value="${esc(d.pattern.id)}" ${d.pattern.id === selectedPatternId ? 'selected' : ''}>
                         ${esc(d.pattern.label)} (${d.count})
@@ -180,7 +226,7 @@ function renderSameStructureSection({
                   </optgroup>
                 ` : ''}
                 ${otherPatterns.length ? `
-                  <optgroup label="Otros patrones disponibles (${lang === 'hebrew' ? 'hebreo' : 'griego'})">
+                  <optgroup label="Otros patrones (${lang === 'hebrew' ? 'hebreo' : 'griego'})">
                     ${otherPatterns.map((p) => `
                       <option value="${esc(p.id)}" ${p.id === selectedPatternId ? 'selected' : ''}>
                         ${esc(p.label)}
@@ -192,7 +238,7 @@ function renderSameStructureSection({
             </label>
 
             <label style="display:flex;flex-direction:column;gap:3px;min-width:170px;flex:1">
-              <span class="muted" style="font-size:11px;font-weight:600">Alcance de búsqueda</span>
+              <span class="muted" style="font-size:11px;font-weight:600">3. Alcance</span>
               <select data-struct-scope="${esc(structKey)}" style="padding:7px 8px;border-radius:8px;border:1px solid var(--border);background:var(--surface);color:var(--text-primary);font-size:12px">
                 <option value="CURRENT" ${ss.scope === 'CURRENT' ? 'selected' : ''}>Libro actual (${esc(currentBookName)})</option>
                 <option value="SAMPLE" ${ss.scope === 'SAMPLE' ? 'selected' : ''}>${esc(sampleCfg.label)}</option>
@@ -200,25 +246,25 @@ function renderSameStructureSection({
             </label>
 
             <button type="button" class="control-chip active-primary" data-run-same-struct="${esc(structKey)}" ${ss.loading ? 'disabled' : ''} style="align-self:flex-end;padding:8px 14px">
-              ${ss.loading ? 'Buscando…' : 'Buscar paralelos'}
+              ${ss.loading ? 'Buscando…' : 'Buscar oraciones'}
             </button>
           </div>
 
           ${selectedPattern ? `
             <div class="muted" style="font-size:11px;line-height:16px">
-              ${esc(selectedPattern.description)}
+              Criterio activo: <strong>${esc(selectedPattern.label)}</strong> — ${esc(selectedPattern.description)}
             </div>
           ` : ''}
 
           ${ss.loading ? `
             <div class="progress-bar"><div></div></div>
-            <div class="muted" style="font-size:12px">Analizando morfología y sintaxis de los versículos seleccionados…</div>
+            <div class="muted" style="font-size:12px">Segmentando y comparando oraciones del corpus seleccionado…</div>
           ` : ss.error ? `
             <div class="error-banner" style="margin-top:0">${esc(ss.error)}</div>
           ` : res ? `
             <div class="subtle-box" style="display:flex;flex-direction:column;gap:6px">
               <div style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
-                <strong style="font-size:12px">${displayResults.length} coincidencia(s) en otros versículos (${res.totalScannedVerses} analizados)</strong>
+                <strong style="font-size:12px">${displayResults.length} oración(es) coincidente(s) (${res.totalScannedClauses || 0} oraciones analizadas en ${res.totalScannedVerses} vers.)</strong>
                 <div class="flow-row" style="gap:4px">
                   ${Object.entries(counts).map(([cls, n]) => {
                     const meta = MATCH_CLASS_META[cls] || { label: cls, color: 'var(--text-secondary)' };
@@ -227,38 +273,71 @@ function renderSameStructureSection({
                 </div>
               </div>
               <div class="muted" style="font-size:11px">
-                Nota: Una semejanza estructural no garantiza idéntico significado contextual; verifica siempre el contexto.
+                Nota: Una semejanza estructural entre oraciones no garantiza idéntico significado contextual; verifica siempre el contexto.
               </div>
             </div>
 
             ${displayResults.length ? `
-              <div style="display:flex;flex-direction:column;gap:6px;max-height:320px;overflow-y:auto;padding-right:2px">
-                ${displayResults.slice(0, 40).map((r) => {
+              <div style="display:flex;flex-direction:column;gap:6px;max-height:360px;overflow-y:auto;padding-right:2px">
+                ${displayResults.slice(0, 60).map((r) => {
                   const meta = MATCH_CLASS_META[r.matchClass] || { label: r.matchClass, color: 'var(--text-secondary)' };
+                  const rIsHeb = r.language === 'hebrew';
+                  const rScriptCls = rIsHeb ? 'hebrew-font' : 'greek-font';
                   return `
-                    <button type="button" class="scholar-card compact" data-jump-struct="${esc(r.bookId)}|${esc(r.chapterKey)}|${esc(r.verseKey)}|${esc(r.language)}" style="text-align:left;cursor:pointer;width:100%;display:flex;flex-direction:column;gap:3px">
+                    <button type="button" class="scholar-card compact" data-jump-struct="${esc(r.bookId)}|${esc(r.chapterKey)}|${esc(r.verseKey)}|${esc(r.language)}" data-origin-key="${esc(structKey)}" style="text-align:left;cursor:pointer;width:100%;display:flex;flex-direction:column;gap:4px">
                       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
-                        <strong style="font-size:13px;color:var(--primary)">${esc(r.ref)}</strong>
-                        <span class="mono-font" style="font-size:10px;color:${meta.color}">${esc(meta.label)}</span>
+                        <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+                          <strong style="font-size:13px;color:var(--primary)">${esc(r.ref)}</strong>
+                          <span class="muted" style="font-size:11px">${esc(r.clauseLabel || '')}</span>
+                        </div>
+                        <span class="mono-font" style="font-size:10px;padding:1px 6px;border-radius:999px;border:1px solid ${meta.color};color:${meta.color}">${esc(meta.label)}</span>
                       </div>
-                      <div class="${r.language === 'hebrew' ? 'hebrew-font' : 'greek-font'}" style="font-size:14px;font-weight:600;color:var(--text-primary);direction:${r.language === 'hebrew' ? 'rtl' : 'ltr'}">${esc(r.structureLabel)}</div>
+                      <div style="padding:5px 8px;border-radius:6px;background:var(--surface-variant);direction:${rIsHeb ? 'rtl' : 'ltr'}">
+                        <div class="${rScriptCls}" style="font-size:15px;font-weight:700;color:var(--text-primary)">${esc(r.clauseOriginal || r.originalText || r.structureLabel)}</div>
+                        <div style="font-size:11px;color:var(--text-secondary);direction:ltr;text-align:left">
+                          ${r.clauseTranslit ? `<span style="font-style:italic">${esc(r.clauseTranslit)}</span>` : ''}
+                          ${r.clauseTranslit && r.clauseGloss ? ' · ' : ''}
+                          ${r.clauseGloss ? `<span>«${esc(r.clauseGloss)}»</span>` : ''}
+                        </div>
+                      </div>
+                      <div style="display:flex;flex-wrap:wrap;align-items:baseline;gap:2px;direction:${rIsHeb ? 'rtl' : 'ltr'}">
+                        ${(r.matchedWords || []).length
+                          ? formatMatchedWordsLine(r.matchedWords, rIsHeb)
+                          : `<span class="${rScriptCls}" style="font-size:13px;font-weight:600;color:var(--text-primary)">${esc(r.structureLabel)}</span>`}
+                      </div>
                       ${(r.sharedFeatures || []).length ? `<div class="muted" style="font-size:11px">Coincide: ${esc(r.sharedFeatures.join(' · '))}</div>` : ''}
                       ${(r.differences || []).length ? `<div style="font-size:11px;color:var(--tertiary)">Diferencia: ${esc(r.differences.join(' · '))}</div>` : ''}
                     </button>
                   `;
                 }).join('')}
               </div>
-              ${displayResults.length > 40 ? `<div class="muted" style="font-size:11px">Mostrando los primeros 40 de ${displayResults.length} resultados ordenados por cercanía estructural.</div>` : ''}
+              ${displayResults.length > 60 ? `<div class="muted" style="font-size:11px">Mostrando las primeras 60 de ${displayResults.length} oraciones ordenadas por cercanía estructural.</div>` : ''}
             ` : `
-              <div class="muted" style="font-size:12px">No se encontraron otros versículos con este patrón en el alcance seleccionado. Prueba con «${esc(sampleCfg.label)}».</div>
+              <div class="muted" style="font-size:12px">No se encontraron otras oraciones con esta estructura en el alcance seleccionado. Prueba con «${esc(sampleCfg.label)}».</div>
             `}
           ` : `
-            <div class="muted" style="font-size:12px">Selecciona una estructura y pulsa «Buscar paralelos» para localizar otros versículos con la misma construcción.</div>
+            <div class="muted" style="font-size:12px">Elige una oración arriba y pulsa «Buscar oraciones» para localizar otras oraciones con la misma estructura gramatical.</div>
           `}
 
           <div class="flow-row" style="gap:6px;padding-top:2px">
-            <a class="pill-btn" href="extensions/studio.html" style="text-decoration:none">Abrir Estudio Extendido</a>
-            <a class="pill-btn" href="extensions/linguistic-calculators/ui/calculators.html" style="text-decoration:none">Abrir Calculadoras Lingüísticas</a>
+            <a class="pill-btn" href="${esc(buildExtensionVerseUrl('extensions/studio.html', {
+              bookId,
+              chapterKey,
+              verseKey,
+              isHeb,
+              mode: structKey.startsWith('batch1:') ? 'BATCH1' : state.interlinearMode,
+              ntMode: state.ntTextFilterMode,
+              refLabel
+            }))}" style="text-decoration:none">Abrir Estudio Extendido</a>
+            <a class="pill-btn" href="${esc(buildExtensionVerseUrl('extensions/linguistic-calculators/ui/calculators.html', {
+              bookId,
+              chapterKey,
+              verseKey,
+              isHeb,
+              mode: structKey.startsWith('batch1:') ? 'BATCH1' : state.interlinearMode,
+              ntMode: state.ntTextFilterMode,
+              refLabel
+            }))}" style="text-decoration:none">Abrir Calculadoras Lingüísticas</a>
           </div>
         </div>
       ` : ''}
@@ -270,8 +349,7 @@ async function runSameStructureSearch(structKey) {
   const meta = sameStructureMeta.get(structKey);
   if (!meta) return;
   const ss = getSameStructureState(structKey);
-  const patternId = ss.patternId;
-  if (!patternId) return;
+  const patternId = ss.patternId || 'AUTO_CLAUSE';
 
   ss.open = true;
   ss.loading = true;
@@ -310,23 +388,33 @@ async function runSameStructureSearch(structKey) {
       );
     }
 
-    const raw = searchPatternsInBooks({
+    const chosenClauseIdx = (ss.clauseIndex !== null && ss.clauseIndex >= 0 && ss.clauseIndex < (meta.clauses?.length || 0))
+      ? ss.clauseIndex
+      : meta.clauseIndex;
+    const targetClause = meta.clauses?.[chosenClauseIdx] || meta.activeClause || null;
+
+    const excludeClauseRef = {
+      bookId: meta.bookId,
+      chapterKey: meta.chapterKey,
+      verseKey: meta.verseKey,
+      clauseIndex: chosenClauseIdx
+    };
+
+    const raw = searchSimilarClausesInBooks({
       books,
+      targetClause,
       patternId,
       maxResults: 150,
-      sortBy: 'SCORE'
+      sortBy: 'SCORE',
+      excludeClauseRef
     });
 
-    const filteredResults = (raw.results || []).filter(
-      (r) => !(r.bookId === meta.bookId && String(r.chapterKey) === meta.chapterKey && String(r.verseKey) === meta.verseKey)
-    );
-    const countsByClass = {};
-    for (const r of filteredResults) {
-      countsByClass[r.matchClass] = (countsByClass[r.matchClass] || 0) + 1;
-    }
+    const filteredResults = raw.results || [];
+    const countsByClass = raw.countsByClass || {};
 
     ss.loading = false;
     ss.searchedPatternId = patternId;
+    ss.searchedClauseIndex = meta.clauseIndex;
     ss.searchedScope = ss.scope;
     ss.result = {
       ...raw,
@@ -336,7 +424,7 @@ async function runSameStructureSearch(structKey) {
     setState({});
   } catch (err) {
     ss.loading = false;
-    ss.error = `Error al buscar estructuras: ${err?.message || err}`;
+    ss.error = `Error al buscar oraciones: ${err?.message || err}`;
     setState({});
   }
 }
@@ -387,68 +475,84 @@ function renderConstructionBreakdown(syntaxReport, words, isHeb, expertReport = 
     <div class="accordion-body">
       ${expertReport ? renderExpertAnalysisSection({
         expertReport,
+        words,
         level: state.explanationLevel,
         showTrace: state.showExpertTrace,
         showAlternatives: state.showExpertAlternatives,
         appState: state,
         scopeId
       }) : ''}
-      ${syntaxReport.constructionSkeleton ? `
-        <div class="primary-box">
-          <strong style="font-size:12px;color:var(--on-primary-container)">Estructura de la oración</strong>
-          <div style="font-size:13px;font-weight:600;color:var(--text-primary)">${esc(syntaxReport.constructionSkeleton)}</div>
-          ${syntaxReport.constructionDummies ? `
-            <div style="font-size:12px;line-height:18px;color:var(--text-secondary)">
-              <strong>Con peras y manzanas:</strong> ${esc(syntaxReport.constructionDummies)}
+      ${(() => {
+        const cbLookup = buildWordLookup(words, expertReport?.wordAnalyses || []);
+        const fmtCb = (txt) => enrichQuotedText(txt, cbLookup);
+        return `
+          ${syntaxReport.constructionSkeleton ? `
+            <div class="primary-box">
+              <strong style="font-size:12px;color:var(--on-primary-container)">Estructura de la oración</strong>
+              <div style="font-size:13px;font-weight:600;color:var(--text-primary)">${fmtCb(syntaxReport.constructionSkeleton)}</div>
+              ${syntaxReport.constructionDummies ? `
+                <div style="font-size:12px;line-height:18px;color:var(--text-secondary)">
+                  <strong>Con peras y manzanas:</strong> ${fmtCb(syntaxReport.constructionDummies)}
+                </div>
+              ` : ''}
             </div>
           ` : ''}
-        </div>
-      ` : ''}
 
-      ${(syntaxReport.items || []).map((item) => {
-        const linkedRule = item.ruleId ? getGrammarRuleById(item.ruleId) : null;
-        return `
-          <div class="scholar-card compact" style="background:${item.isConfirmedSource ? 'var(--surface-variant)' : 'var(--surface)'}">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
-              <strong style="font-size:13px">${esc(item.title)}</strong>
-              <span class="mono-font" style="font-size:10px;color:${item.isConfirmedSource ? 'var(--secondary)' : 'var(--tertiary)'}">
-                ${item.isConfirmedSource ? 'Biblioteca + Morfología' : 'Inferencia contextual'}
-              </span>
-            </div>
-            ${item.greekSnippet ? `<div class="${isHeb ? 'hebrew-font' : 'greek-font'} text-primary" style="font-size:15px;font-weight:700">${esc(item.greekSnippet)}</div>` : ''}
-            <div style="font-size:12px;line-height:18px">${esc(item.description)}</div>
-            ${item.dummiesTip ? `
-              <div class="subtle-box" style="background:var(--secondary-container);border-color:var(--secondary)">
-                <strong style="font-size:11px;color:var(--on-secondary-container)">Explicación sencilla</strong>
-                <div style="font-size:12px;color:var(--text-primary)">${esc(item.dummiesTip)}</div>
+          ${(syntaxReport.items || []).map((item) => {
+            const linkedRule = item.ruleId ? getGrammarRuleById(item.ruleId) : null;
+            const snippetHint = item.greekSnippet ? enrichSnippetText(item.greekSnippet, cbLookup) : '';
+            return `
+              <div class="scholar-card compact" style="background:${item.isConfirmedSource ? 'var(--surface-variant)' : 'var(--surface)'}">
+                <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+                  <strong style="font-size:13px">${fmtCb(item.title)}</strong>
+                  <span class="mono-font" style="font-size:10px;color:${item.isConfirmedSource ? 'var(--secondary)' : 'var(--tertiary)'}">
+                    ${item.isConfirmedSource ? 'Biblioteca + Morfología' : 'Inferencia contextual'}
+                  </span>
+                </div>
+                ${item.greekSnippet ? `
+                  <div style="display:flex;align-items:baseline;gap:8px;flex-wrap:wrap">
+                    <span class="${isHeb ? 'hebrew-font' : 'greek-font'} text-primary" style="font-size:15px;font-weight:700">${esc(item.greekSnippet)}</span>
+                    ${snippetHint}
+                  </div>
+                ` : ''}
+                <div style="font-size:12px;line-height:18px">${fmtCb(item.description)}</div>
+                ${item.dummiesTip ? `
+                  <div class="subtle-box" style="background:var(--secondary-container);border-color:var(--secondary)">
+                    <strong style="font-size:11px;color:var(--on-secondary-container)">Explicación sencilla</strong>
+                    <div style="font-size:12px;color:var(--text-primary)">${fmtCb(item.dummiesTip)}</div>
+                  </div>
+                ` : ''}
+                <div class="flow-row">
+                  ${item.ruleId ? `<button type="button" class="pill-btn" data-open-rule="${esc(item.ruleId)}">${linkedRule ? esc(linkedRule.title) : 'Ver regla gramatical'}</button>` : ''}
+                  ${(item.parallelRefs || []).map((p) => `
+                    <button type="button" class="pill-btn" data-jump-parallel="${esc(p.bookId)}|${esc(p.chapterKey)}|${esc(p.verseKey)}">${esc(p.label)}</button>
+                  `).join('')}
+                </div>
               </div>
-            ` : ''}
-            <div class="flow-row">
-              ${item.ruleId ? `<button type="button" class="pill-btn" data-open-rule="${esc(item.ruleId)}">${linkedRule ? esc(linkedRule.title) : 'Ver regla gramatical'}</button>` : ''}
-              ${(item.parallelRefs || []).map((p) => `
-                <button type="button" class="pill-btn" data-jump-parallel="${esc(p.bookId)}|${esc(p.chapterKey)}|${esc(p.verseKey)}">${esc(p.label)}</button>
-              `).join('')}
-            </div>
-          </div>
-        `;
-      }).join('')}
+            `;
+          }).join('')}
 
-      ${words?.length ? `
-        <div class="scholar-card compact">
-          <strong style="font-size:12px">Mapa palabra por palabra en esta oración (toca para inspeccionar)</strong>
-          <div class="flow-row ${isHeb ? 'rtl' : ''}" style="direction:${isHeb ? 'rtl' : 'ltr'}">
-            ${words.map((w) => {
-              const roleTag = syntaxReport.wordRoleTags?.[w.id] || '';
-              return `
-                <button type="button" class="pill-btn" style="direction:ltr;flex-direction:column;align-items:flex-start;gap:1px;padding:5px 8px" data-word-id="${esc(w.id)}">
-                  <span class="${isHeb ? 'hebrew-font' : 'greek-font'}" style="font-size:14px;font-weight:700;color:var(--text-primary)">${esc(w.greekForm)}</span>
-                  <span class="muted" style="font-size:10px">${esc(w.glossEs)} · ${esc(roleTag)}</span>
-                </button>
-              `;
-            }).join('')}
-          </div>
-        </div>
-      ` : ''}
+          ${words?.length ? `
+            <div class="scholar-card compact">
+              <strong style="font-size:12px">Mapa palabra por palabra en esta oración (toca para inspeccionar)</strong>
+              <div class="flow-row ${isHeb ? 'rtl' : ''}" style="direction:${isHeb ? 'rtl' : 'ltr'}">
+                ${words.map((w) => {
+                  const roleTag = syntaxReport.wordRoleTags?.[w.id] || '';
+                  return `
+                    <button type="button" class="pill-btn" style="direction:ltr;flex-direction:column;align-items:flex-start;gap:1px;padding:5px 8px" data-word-id="${esc(w.id)}">
+                      <span style="display:flex;align-items:baseline;gap:5px">
+                        <span class="${isHeb ? 'hebrew-font' : 'greek-font'}" style="font-size:14px;font-weight:700;color:var(--text-primary)">${esc(w.greekForm)}</span>
+                        ${w.transliteration ? `<span class="muted" style="font-size:10px;font-style:italic">${esc(w.transliteration)}</span>` : ''}
+                      </span>
+                      <span class="muted" style="font-size:10px">“${esc(w.glossEs)}” · ${esc(roleTag)}</span>
+                    </button>
+                  `;
+                }).join('')}
+              </div>
+            </div>
+          ` : ''}
+        `;
+      })()}
 
       ${appliedRules.length ? `
         <div class="subtle-box">
@@ -551,7 +655,7 @@ function renderBatch1Verses() {
       existingLiteral: v.continuousTranslationEs || null
     });
     return `
-      <article class="scholar-card">
+      <article class="scholar-card" data-batch-verse="${esc(v.verseGreek)}">
         <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap">
           <div style="display:flex;align-items:baseline;gap:6px;flex-wrap:wrap">
             <strong style="font-size:16px">${esc(v.refDisplay)}</strong>
@@ -854,6 +958,34 @@ export function renderInterlinearScreen(container) {
         ` : ''}
       </section>
 
+      <!-- Return-to-Origin Banner -->
+      ${state.verseReturnStack?.length ? (() => {
+        const stack = state.verseReturnStack;
+        const prev = stack[stack.length - 1];
+        const first = stack[0];
+        const showOriginShortcut = stack.length > 1;
+        const reasonText = prev.reason === 'same-structure'
+          ? `Abierto desde coincidencia gramatical de ${prev.refLabel}`
+          : `Llegaste aquí desde ${prev.refLabel}`;
+        return `
+          <section class="scholar-card compact" id="verseReturnBanner" style="background:var(--primary-container);border:1px solid var(--primary);display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap">
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;min-width:0;flex:1">
+              <button type="button" class="control-chip active-primary" id="btnReturnPrevVerse" style="display:inline-flex;align-items:center;gap:5px;padding:7px 12px">
+                <span style="display:inline-flex">${ICONS.back}</span>
+                <span>Regresar a ${esc(prev.refLabel)}</span>
+              </button>
+              ${showOriginShortcut ? `
+                <button type="button" class="pill-btn" id="btnReturnOriginVerse" style="background:var(--surface)">
+                  Inicio: ${esc(first.refLabel)}
+                </button>
+              ` : ''}
+              <span class="muted" style="font-size:11px;color:var(--on-primary-container)">${esc(reasonText)}</span>
+            </div>
+            <button type="button" class="btn-text" id="btnDismissReturnStack" aria-label="Ocultar botón regresar" title="Ocultar botón regresar" style="padding:4px 6px;min-width:auto">${ICONS.close}</button>
+          </section>
+        `;
+      })() : ''}
+
       <!-- Reading Content -->
       ${state.interlinearMode === 'BATCH1'
         ? renderBatch1Verses()
@@ -1043,10 +1175,59 @@ export function renderInterlinearScreen(container) {
   container.querySelectorAll('[data-open-rule]').forEach((btn) => {
     btn.addEventListener('click', () => openGrammarRule(btn.getAttribute('data-open-rule')));
   });
+  container.querySelector('#btnReturnPrevVerse')?.addEventListener('click', () => {
+    const target = returnToPreviousVerse({ toOrigin: false });
+    if (target) {
+      requestAnimationFrame(() => {
+        if (target.interlinearMode === 'BATCH1') {
+          document.querySelector(`[data-batch-verse="${target.verseKey}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      });
+    }
+  });
+
+  container.querySelector('#btnReturnOriginVerse')?.addEventListener('click', () => {
+    const target = returnToPreviousVerse({ toOrigin: true });
+    if (target) {
+      requestAnimationFrame(() => {
+        if (target.interlinearMode === 'BATCH1') {
+          document.querySelector(`[data-batch-verse="${target.verseKey}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      });
+    }
+  });
+
+  container.querySelector('#btnDismissReturnStack')?.addEventListener('click', () => {
+    clearVerseReturnStack();
+  });
+
   container.querySelectorAll('[data-jump-parallel]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const [bId, ch, vs] = btn.getAttribute('data-jump-parallel').split('|');
+      const originRef = state.interlinearMode === 'BATCH1'
+        ? `Génesis 1:${state.activeVerseKey || '1'}`
+        : (computeActiveVerseDisplayRef() || `${getBookMeta(state.activeBookId)?.nameEs || state.activeBookId} ${state.activeChapterKey}:${state.activeVerseKey}`);
+      pushVerseReturnPoint({
+        bookId: state.interlinearMode === 'BATCH1' ? 'lxx_gen' : state.activeBookId,
+        chapterKey: state.interlinearMode === 'BATCH1' ? '1' : state.activeChapterKey,
+        verseKey: state.activeVerseKey,
+        interlinearMode: state.interlinearMode,
+        otTextEdition: state.otTextEdition,
+        ntTextFilterMode: state.ntTextFilterMode,
+        refLabel: originRef,
+        reason: 'parallel'
+      });
+      try {
+        window.history.pushState({ bipVerseJump: true }, '');
+      } catch {
+        // ignore history restrictions in embedded frames
+      }
       jumpToBookVerse(bId, ch, vs);
+      requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
     });
   });
 
@@ -1060,14 +1241,28 @@ export function renderInterlinearScreen(container) {
     });
   });
 
-  container.querySelectorAll('[data-quick-same-struct]').forEach((btn) => {
+  container.querySelectorAll('[data-quick-same-clause]').forEach((btn) => {
     btn.addEventListener('click', () => {
-      const key = btn.getAttribute('data-quick-same-struct');
-      const patId = btn.getAttribute('data-pattern-id');
+      const key = btn.getAttribute('data-quick-same-clause');
+      const idx = Number(btn.getAttribute('data-clause-idx'));
       const ss = getSameStructureState(key);
-      ss.patternId = patId;
+      ss.clauseIndex = Number.isNaN(idx) ? 0 : idx;
+      ss.patternId = 'AUTO_CLAUSE';
       ss.open = true;
       runSameStructureSearch(key);
+    });
+  });
+
+  container.querySelectorAll('[data-select-struct-clause]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const key = btn.getAttribute('data-select-struct-clause');
+      const idx = Number(btn.getAttribute('data-clause-idx'));
+      const ss = getSameStructureState(key);
+      ss.clauseIndex = Number.isNaN(idx) ? 0 : idx;
+      ss.patternId = 'AUTO_CLAUSE';
+      ss.result = null;
+      ss.error = null;
+      setState({});
     });
   });
 
@@ -1099,10 +1294,29 @@ export function renderInterlinearScreen(container) {
   container.querySelectorAll('[data-jump-struct]').forEach((btn) => {
     btn.addEventListener('click', () => {
       const [bId, ch, vs, lang] = btn.getAttribute('data-jump-struct').split('|');
+      const originKey = btn.getAttribute('data-origin-key');
+      const originMeta = originKey ? sameStructureMeta.get(originKey) : null;
+      const originMode = originKey && originKey.startsWith('batch1:') ? 'BATCH1' : state.interlinearMode;
+      pushVerseReturnPoint({
+        bookId: originMeta?.bookId || state.activeBookId,
+        chapterKey: originMeta?.chapterKey || state.activeChapterKey,
+        verseKey: originMeta?.verseKey || state.activeVerseKey,
+        interlinearMode: originMode,
+        otTextEdition: originMeta ? (originMeta.isHeb ? 'HEBREW' : 'LXX') : state.otTextEdition,
+        ntTextFilterMode: state.ntTextFilterMode,
+        refLabel: originMeta?.refLabel || computeActiveVerseDisplayRef() || `${getBookMeta(state.activeBookId)?.nameEs || state.activeBookId} ${state.activeChapterKey}:${state.activeVerseKey}`,
+        reason: 'same-structure'
+      });
+      try {
+        window.history.pushState({ bipVerseJump: true }, '');
+      } catch {
+        // ignore history restrictions in embedded frames
+      }
       if (bId.startsWith('lxx_')) {
         state.otTextEdition = lang === 'hebrew' ? 'HEBREW' : 'LXX';
       }
       jumpToBookVerse(bId, ch, vs);
+      requestAnimationFrame(() => window.scrollTo({ top: 0, behavior: 'smooth' }));
     });
   });
 }

@@ -6,6 +6,7 @@
  */
 import {
   searchPatternsInBooks,
+  searchSimilarClausesInBooks,
   buildVerseContextSnapshot,
   compareVerseContexts,
   extractWordsForVerse,
@@ -19,6 +20,7 @@ export function buildBalancedConstructionComparison({
   sourceVerse,
   searchBooks = [],
   patternId = null,
+  targetClause = null,
   customCriteria = null,
   maxPerGroup = 10
 }) {
@@ -32,18 +34,42 @@ export function buildBalancedConstructionComparison({
     radius: 1
   });
 
-  const searchRes = searchPatternsInBooks({
-    books: searchBooks.length ? searchBooks : [sourceBook],
-    patternId,
-    customCriteria,
-    maxResults: 300,
-    sortBy: 'SCORE'
-  });
+  const excludeClauseRef = targetClause
+    ? {
+        bookId: sourceBook.id,
+        chapterKey: sourceChapter,
+        verseKey: sourceVerse,
+        clauseIndex: targetClause.index
+      }
+    : null;
+
+  const searchRes = targetClause || patternId === 'AUTO_CLAUSE'
+    ? searchSimilarClausesInBooks({
+        books: searchBooks.length ? searchBooks : [sourceBook],
+        targetClause,
+        patternId: patternId || 'AUTO_CLAUSE',
+        customCriteria,
+        maxResults: 300,
+        sortBy: 'SCORE',
+        excludeClauseRef
+      })
+    : searchPatternsInBooks({
+        books: searchBooks.length ? searchBooks : [sourceBook],
+        patternId,
+        customCriteria,
+        maxResults: 300,
+        sortBy: 'SCORE'
+      });
 
   const bookMap = new Map((searchBooks.length ? searchBooks : [sourceBook]).map((b) => [b.id, b]));
   const excludeKey = `${sourceBook.id}:${sourceChapter}:${sourceVerse}`;
 
-  const candidates = searchRes.results.filter((r) => `${r.bookId}:${r.chapterKey}:${r.verseKey}` !== excludeKey);
+  const candidates = (searchRes.results || []).filter((r) => {
+    if (excludeClauseRef) {
+      return !(r.bookId === excludeClauseRef.bookId && String(r.chapterKey) === String(excludeClauseRef.chapterKey) && String(r.verseKey) === String(excludeClauseRef.verseKey) && r.clauseIndex === excludeClauseRef.clauseIndex);
+    }
+    return `${r.bookId}:${r.chapterKey}:${r.verseKey}` !== excludeKey;
+  });
   const supporting = candidates.filter((r) => r.matchClass === MATCH_CLASSES.EXACT && (r.differences || []).length === 0).slice(0, maxPerGroup);
   const challenging = candidates.filter((r) => r.matchClass === MATCH_CLASSES.PARTIAL || (r.differences || []).length > 0).slice(0, maxPerGroup);
   const neutralOther = candidates.filter((r) => !supporting.includes(r) && !challenging.includes(r)).slice(0, maxPerGroup);
@@ -69,18 +95,21 @@ export function buildBalancedConstructionComparison({
   return {
     calculatorId: 'calc_8_construction_context',
     sourceRef: sourceCtx.ref,
+    sourceClauseLabel: targetClause?.label || null,
+    sourceClauseOriginal: targetClause?.originalText || null,
     query: searchRes.query,
     totalScannedVerses: searchRes.totalScannedVerses,
+    totalScannedClauses: searchRes.totalScannedClauses || 0,
     totalMatches: searchRes.totalMatches,
     countsByClass: searchRes.countsByClass,
     supportingMatches: supporting.map((m) => enrich(m, 'COINCIDENCIA_CERCANA')),
     challengingMatches: challenging.map((m) => enrich(m, 'CON_DIFERENCIAS_O_EXCEPCIONES')),
     otherMatches: neutralOther.map((m) => enrich(m, 'OTRA_COINCIDENCIA')),
-    antiBiasNote: 'Por política de neutralidad, esta calculadora muestra tanto paralelos cercanos como casos parciales o con excepciones para evitar seleccionar únicamente ejemplos favorables.',
+    antiBiasNote: 'Por política de neutralidad, esta calculadora muestra tanto oraciones paralelas exactas como casos con diferencias (por ejemplo, sujeto pronominal frente a sustantivo articulado) para evitar sesgo de confirmación.',
     explanation: createLayeredBlock({
-      simple: `Desde ${sourceCtx.ref} encontramos ${candidates.length} otro(s) pasaje(s) comparable(s): ${supporting.length} cercano(s) y ${challenging.length} con diferencias o excepciones visibles.`,
-      intermediate: `Búsqueda objetiva sobre ${searchRes.totalScannedVerses} versículos sin filtrar por afinidad doctrinal. Se incluyen paralelos que respaldan y casos que matizan o dificultan una generalización.`,
-      technical: `Patrón=${searchRes.query?.id || 'custom'} · ExactosSinDiff=${supporting.length} · Parciales/ConDiff=${challenging.length} · Otros=${neutralOther.length}.`
+      simple: `Desde ${sourceCtx.ref}${targetClause ? ` (${targetClause.shortLabel})` : ''} encontramos ${candidates.length} otra(s) oración(es) comparable(s): ${supporting.length} exacta(s) sin diferencias y ${challenging.length} con diferencias o excepciones visibles.`,
+      intermediate: `Búsqueda por oración sobre ${searchRes.totalScannedClauses || searchRes.totalScannedVerses} oración(es)/versículo(s) sin filtrar por afinidad doctrinal. Incluye paralelos cercanos y casos que matizan o diferencian la construcción.`,
+      technical: `Patrón=${searchRes.query?.id || 'custom'} · Oración=${targetClause?.label || 'versículo completo'} · ExactasSinDiff=${supporting.length} · Parciales/ConDiff=${challenging.length} · Otras=${neutralOther.length}.`
     })
   };
 }

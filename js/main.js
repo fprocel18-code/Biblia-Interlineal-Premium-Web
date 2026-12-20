@@ -6,7 +6,8 @@ import {
   setActiveTab,
   toggleDarkMode,
   getBookMeta,
-  initializeApp
+  initializeApp,
+  returnToPreviousVerse
 } from './store.js';
 import { closeDialog } from './ui-dialogs.js';
 import { renderHomeScreen } from './ui-home.js';
@@ -144,6 +145,20 @@ function bindShellEvents() {
       setState({ showGrammarSheet: false });
     } else if (state.showInspectorSheet) {
       setState({ showInspectorSheet: false });
+    }
+  });
+
+  window.addEventListener('popstate', () => {
+    if (!state.verseReturnStack?.length) return;
+    const target = returnToPreviousVerse({ toOrigin: false });
+    if (target) {
+      requestAnimationFrame(() => {
+        if (target.interlinearMode === 'BATCH1') {
+          document.querySelector(`[data-batch-verse="${target.verseKey}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        } else {
+          window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+      });
     }
   });
 

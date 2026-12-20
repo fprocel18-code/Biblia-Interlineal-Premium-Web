@@ -142,9 +142,18 @@ export function parseGreekMorphology(word) {
     return null;
   })();
 
+  const copVerbForms = [
+    'ην', 'ησ', 'ησθα', 'ημην', 'ημεν', 'ητε', 'ησαν',
+    'εστιν', 'εστι', 'ειμι', 'ει', 'εσμεν', 'εστε', 'εισιν', 'εισι',
+    'εσται', 'εσομαι', 'εση', 'εσομεθα', 'εσεσθε', 'εσονται',
+    'ειναι', 'ων', 'ουσα', 'ον',
+    'η', 'ω', 'ωμεν', 'ωσιν', 'ωσι',
+    'γεγονεν', 'εγενετο', 'εγενοντο', 'γενηται', 'γινεται', 'γινομαι', 'γινονται',
+    'υπαρχει', 'υπαρχω', 'υπαρχουσιν', 'υπαρχουσι', 'υπαρχοντες', 'υπαρχων'
+  ];
   const isCopulativeLemma = ['εἰμί', 'ειμι', 'γίγνομαι', 'γίνομαι', 'ὑπάρχω'].includes(normLemma.normalizedKey) ||
     ['εἰμί', 'γίγνομαι', 'γίνομαι', 'ὑπάρχω'].includes(word.lemma) ||
-    ['ην', 'εστιν', 'εστι', 'εισιν', 'εσται', 'ειναι', 'γεγονεν', 'εγενετο'].includes(norm.normalizedKey);
+    (pos === 'verb' && copVerbForms.includes(norm.normalizedKey));
 
   // Detectar ambigüedades morfológicas reales que deben preservarse
   const alternatives = [];

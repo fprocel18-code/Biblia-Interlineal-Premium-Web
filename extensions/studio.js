@@ -14,7 +14,9 @@ import {
 } from './engine/extension-adapter.js';
 import {
   BUILTIN_PATTERNS,
-  searchPatternsInBooks
+  splitVerseIntoClauses,
+  getDefaultClauseIndex,
+  searchSimilarClausesInBooks
 } from './engine/grammar-pattern-search.js';
 import { comparePatterns } from './engine/pattern-comparison-engine.js';
 import {
@@ -42,6 +44,15 @@ import {
   resetLearningProgress,
   getLearningSummary
 } from './learning/learning-progress-extension.js';
+import {
+  buildWordLookup,
+  enrichQuotedText,
+  collectQuotedWordEntries,
+  renderWordPronGlossChips,
+  formatMatchedWordsLine,
+  buildInterlinearReturnUrl,
+  readVerseParamsFromUrl
+} from './engine/word-display-helper.js';
 
 const THEME_KEY = 'bip-ext-theme-v1';
 
@@ -58,6 +69,9 @@ const state = {
   edition: 'NT_TAGNT', // LXX | HEBREW | NT_HGIB | NT_TAGNT
   chapterKey: '1',
   verseKey: '1',
+  mode: 'CORPUS',
+  ntMode: 'HGIB',
+  originVerse: null,
   level: EXPLANATION_LEVELS.SIMPLE,
   tab: 'guided',
 
@@ -69,8 +83,9 @@ const state = {
   currentExercises: [],
   currentEvidence: null,
 
-  // Estado de pestaña Buscador de patrones
-  patternId: 'gr_anarthrous_pred_cop',
+  // Estado de pestaña Buscador de patrones (por oración/cláusula)
+  clauseIndex: null,
+  patternId: 'AUTO_CLAUSE',
   patternScope: 'current', // 'current' | 'sample_nt' | 'sample_ot'
   patternSort: 'SCORE',
   patternResults: null,
@@ -272,10 +287,11 @@ async function loadActiveVerse() {
     });
 
     const lang = activeLanguage();
-    // Asegurar que el patrón seleccionado coincida con el idioma activo
-    if (!BUILTIN_PATTERNS.some((p) => p.id === state.patternId && p.language === lang)) {
-      const firstMatch = BUILTIN_PATTERNS.find((p) => p.language === lang);
-      if (firstMatch) state.patternId = firstMatch.id;
+    const verseClauses = splitVerseIntoClauses(words, lang);
+    state.clauseIndex = getDefaultClauseIndex(verseClauses);
+    // Asegurar que el patrón seleccionado sea AUTO_CLAUSE o coincida con el idioma activo
+    if (state.patternId !== 'AUTO_CLAUSE' && !BUILTIN_PATTERNS.some((p) => p.id === state.patternId && p.language === lang)) {
+      state.patternId = 'AUTO_CLAUSE';
     }
     state.customCriteria.language = lang;
 
@@ -309,14 +325,66 @@ async function loadActiveVerse() {
   }
 }
 
+function formatVerseRef(bookId, ch, v) {
+  const meta = getBookMeta(bookId);
+  return `${meta?.nameEs || bookId} ${ch}:${v}`;
+}
+
+function syncBackLinks() {
+  if (!els.backLink) return;
+  const origin = state.originVerse || {
+    bookId: state.bookId,
+    chapterKey: state.chapterKey,
+    verseKey: state.verseKey,
+    edition: state.edition,
+    mode: state.mode || 'CORPUS',
+    ntMode: state.ntMode || 'HGIB',
+    refLabel: formatVerseRef(state.bookId, state.chapterKey, state.verseKey)
+  };
+  const backLabel = origin.refLabel || formatVerseRef(origin.bookId, origin.chapterKey, origin.verseKey);
+  els.backLink.href = buildInterlinearReturnUrl('../index.html', origin);
+  els.backLink.textContent = `← Volver a ${backLabel}`;
+
+  if (els.openCurrentLink) {
+    const movedAway = state.originVerse && (
+      state.bookId !== state.originVerse.bookId ||
+      String(state.chapterKey) !== String(state.originVerse.chapterKey) ||
+      String(state.verseKey) !== String(state.originVerse.verseKey) ||
+      state.edition !== state.originVerse.edition
+    );
+    if (movedAway) {
+      els.openCurrentLink.style.display = '';
+      els.openCurrentLink.href = buildInterlinearReturnUrl('../index.html', {
+        bookId: state.bookId,
+        chapterKey: state.chapterKey,
+        verseKey: state.verseKey,
+        edition: state.edition,
+        mode: 'CORPUS',
+        ntMode: state.ntMode || 'HGIB'
+      });
+      els.openCurrentLink.textContent = `Abrir ${formatVerseRef(state.bookId, state.chapterKey, state.verseKey)} en lector`;
+    } else {
+      els.openCurrentLink.style.display = 'none';
+    }
+  }
+}
+
 function renderHero() {
+  syncBackLinks();
   if (!state.currentReport) {
     els.verseHero.innerHTML = `<div class="ext-empty">${state.error ? esc(state.error) : 'Selecciona un pasaje para comenzar.'}</div>`;
     return;
   }
   const meta = getBookMeta(state.bookId);
   const lang = state.currentReport.language;
-  const dirClass = lang === 'hebrew' ? 'rtl' : '';
+  const isHeb = lang === 'hebrew';
+  const dirClass = isHeb ? 'rtl' : '';
+  const heroEntries = (state.currentWords || []).map((w) => ({
+    id: w.id || '',
+    form: w.greekForm || '',
+    translit: w.transliteration || '',
+    gloss: w.glossEs || ''
+  })).filter((e) => e.form);
   const parallelHtml = state.currentParallelVersions.slice(0, 4).map((v) =>
     `<div class="ext-parallel-row">
       <span class="ext-parallel-abbr">${esc(v.abbr)}</span>
@@ -328,12 +396,13 @@ function renderHero() {
     <div class="ext-verse-ref">
       <h2>${esc(meta?.nameEs || state.bookId)} ${esc(state.chapterKey)}:${esc(state.verseKey)}</h2>
       <div>
-        <span class="ext-tag ext-tag-primary">${lang === 'hebrew' ? 'Hebreo Bíblico' : 'Griego Koiné'}</span>
+        <span class="ext-tag ext-tag-primary">${isHeb ? 'Hebreo Bíblico' : 'Griego Koiné'}</span>
         <span class="ext-tag">${esc(state.edition)}</span>
         <span class="ext-tag">${state.currentWords.length} palabras</span>
       </div>
     </div>
     <div class="ext-original-text ${dirClass}">${esc(state.currentReport.originalText)}</div>
+    ${heroEntries.length ? `<div style="margin-top:8px;direction:${isHeb ? 'rtl' : 'ltr'}">${renderWordPronGlossChips(heroEntries, isHeb)}</div>` : ''}
     ${parallelHtml ? `<details><summary style="cursor:pointer;font-size:12.5px;color:var(--text-muted);margin-top:6px;">Ver traducciones paralelas (TNM 1987 y TNM 2019 primero)</summary><div style="margin-top:8px;">${parallelHtml}</div></details>` : ''}
   `;
 }
@@ -372,6 +441,12 @@ function renderGuidedTab() {
     practiceExercises: state.currentExercises
   });
 
+  const isHeb = study.language === 'hebrew';
+  const lookup = buildWordLookup(state.currentWords, state.currentReport.wordAnalyses || []);
+  const fmt = (txt) => enrichQuotedText(txt, lookup);
+  const wordsByPos = new Map((state.currentWords || []).map((w, idx) => [String(w.position || idx + 1), w]));
+  const wordsByForm = new Map((state.currentWords || []).map((w) => [String(w.greekForm || '').trim(), w]));
+
   const html = [
     `<div class="ext-banner"><strong>Nivel activo: ${esc(study.levelMeta.label)}</strong> — ${esc(study.levelMeta.description)} Cambiar de nivel modifica la claridad expositiva sin alterar hallazgos, reglas ni hipótesis.</div>`
   ];
@@ -381,25 +456,32 @@ function renderGuidedTab() {
     if (sec.id === 'overview') {
       html.push(`<article class="ext-card">
         <h3>${esc(sec.title)}</h3>
-        <p>${esc(sec.body)}</p>
+        <p>${fmt(sec.body)}</p>
         ${sec.parallelVersions?.length ? `<h4>Traducciones paralelas (orden prioritario)</h4>${sec.parallelVersions.map((v) =>
           `<div class="ext-parallel-row"><span class="ext-parallel-abbr">${esc(v.abbr)}</span><span>${esc(v.text || '—')}</span></div>`
         ).join('')}` : ''}
       </article>`);
     } else if (sec.id === 'words') {
-      const wordClass = study.language === 'hebrew' ? 'ext-hebrew' : 'ext-greek';
+      const wordClass = isHeb ? 'ext-hebrew' : 'ext-greek';
       html.push(`<article class="ext-card">
         <h3>${esc(sec.title)} <span class="ext-tag">${sec.items.length} unidades</span></h3>
         <p>${esc(sec.intro)}</p>
         <div class="ext-table-wrap"><table class="ext-table">
-          <thead><tr><th>#</th><th>Forma</th><th>Lema</th><th>Análisis (${esc(study.levelMeta.label)})</th></tr></thead>
+          <thead><tr><th>#</th><th>Forma</th><th>Pronunciación</th><th>Traducción ES</th><th>Lema</th><th>Análisis (${esc(study.levelMeta.label)})</th></tr></thead>
           <tbody>
-            ${sec.items.map((w) => `<tr>
-              <td class="ext-mono">${esc(w.position)}</td>
-              <td class="${wordClass}">${esc(w.form)}</td>
-              <td class="${wordClass}">${esc(w.lemma)}</td>
-              <td>${esc(w.summary)}${w.ambiguities?.length ? ` <span class="ext-tag ext-tag-warn">${w.ambiguities.length} ambig.</span>` : ''}</td>
-            </tr>`).join('')}
+            ${sec.items.map((w) => {
+              const src = wordsByPos.get(String(w.position)) || wordsByForm.get(String(w.form || '').trim());
+              const translit = w.transliteration || src?.transliteration || '—';
+              const gloss = w.glossEs || src?.glossEs || '—';
+              return `<tr>
+                <td class="ext-mono">${esc(w.position)}</td>
+                <td class="${wordClass}">${esc(w.form)}</td>
+                <td style="font-style:italic;color:var(--text-secondary)">${esc(translit)}</td>
+                <td style="font-weight:600;color:var(--primary)">${esc(gloss)}</td>
+                <td class="${wordClass}">${esc(w.lemma)}</td>
+                <td>${fmt(w.summary)}${w.ambiguities?.length ? ` <span class="ext-tag ext-tag-warn">${w.ambiguities.length} ambig.</span>` : ''}</td>
+              </tr>`;
+            }).join('')}
           </tbody>
         </table></div>
       </article>`);
@@ -407,48 +489,52 @@ function renderGuidedTab() {
       html.push(`<article class="ext-card">
         <h3>${esc(sec.title)}</h3>
         <div class="ext-banner ${state.currentReport.hasAnnotatedSyntaxCorpus ? '' : 'ext-banner-warn'}" style="margin-bottom:10px;">${esc(sec.annotationWarning)}</div>
-        ${sec.contextHint ? `<p><strong>Perfil discursivo estimado:</strong> ${esc(sec.contextHint)}</p>` : ''}
-        ${sec.clauses.length ? `<h4>Cláusulas</h4><ul class="ext-list">${sec.clauses.map((c) => `<li><strong>${esc(c.type)}:</strong> ${esc(c.label)}</li>`).join('')}</ul>` : ''}
-        ${sec.constructions.length ? `<h4>Construcciones detectadas</h4><ul class="ext-list">${sec.constructions.map((cn) => `<li><strong>${esc(cn.label)}</strong> <span class="ext-tag">${esc(cn.evidenceType)}</span><br>${esc(cn.explanation)}</li>`).join('')}</ul>` : ''}
+        ${sec.contextHint ? `<p><strong>Perfil discursivo estimado:</strong> ${fmt(sec.contextHint)}</p>` : ''}
+        ${sec.clauses.length ? `<h4>Cláusulas</h4><ul class="ext-list">${sec.clauses.map((c) => `<li><strong>${esc(c.type)}:</strong> ${fmt(c.label)}</li>`).join('')}</ul>` : ''}
+        ${sec.constructions.length ? `<h4>Construcciones detectadas</h4><ul class="ext-list">${sec.constructions.map((cn) => `<li><strong>${fmt(cn.label)}</strong> <span class="ext-tag">${esc(cn.evidenceType)}</span><br>${fmt(cn.explanation)}</li>`).join('')}</ul>` : ''}
       </article>`);
     } else if (sec.id === 'interpretations') {
       html.push(`<article class="ext-card">
         <h3>${esc(sec.title)} <span class="ext-tag ext-tag-secondary">Neutralidad</span></h3>
         <p>${esc(sec.intro)}</p>
-        ${sec.groups.map((g) => `<div class="ext-step-block">
-          <h4>${esc(g.topic)} ${g.hasTie ? '<span class="ext-tag ext-tag-warn">Empate preservado</span>' : ''}</h4>
-          ${g.tieExplanation ? `<p>${esc(g.tieExplanation)}</p>` : ''}
-          ${g.alternatives.map((h) => `<div style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;margin-bottom:8px;background:var(--bg);">
-            <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
-              <strong>${esc(h.label)}</strong>
-              <span class="ext-tag ${h.status === 'DESCARTADA' ? 'ext-tag-error' : h.status === 'RESPALDADA' ? 'ext-tag-secondary' : 'ext-tag-warn'}">${esc(h.neutralTag)} · ${esc(h.status)}</span>
-            </div>
-            <p>${esc(h.proposal)}</p>
-            ${h.favorableEvidence.length ? `<p><strong>Evidencia favorable:</strong> ${esc(h.favorableEvidence.map((e) => typeof e === 'string' ? e : e.detail || e.summary || '').join(' · '))}</p>` : ''}
-            ${h.contraryEvidence.length ? `<p><strong>Evidencia contraria:</strong> ${esc(h.contraryEvidence.map((e) => typeof e === 'string' ? e : e.detail || e.summary || '').join(' · '))}</p>` : ''}
-            ${h.translationImpact ? `<p><strong>Impacto en traducción:</strong> ${esc(h.translationImpact)}</p>` : ''}
-          </div>`).join('')}
-        </div>`).join('')}
+        ${sec.groups.map((g) => {
+          const gEntries = collectQuotedWordEntries([g.topic || '', ...(g.alternatives || []).map((h) => h.proposal || '')], lookup);
+          return `<div class="ext-step-block">
+            <h4>${fmt(g.topic)} ${g.hasTie ? '<span class="ext-tag ext-tag-warn">Empate preservado</span>' : ''}</h4>
+            ${renderWordPronGlossChips(gEntries, isHeb)}
+            ${g.tieExplanation ? `<p>${fmt(g.tieExplanation)}</p>` : ''}
+            ${g.alternatives.map((h) => `<div style="padding:8px 10px;border:1px solid var(--border);border-radius:8px;margin-bottom:8px;background:var(--bg);">
+              <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+                <strong>${fmt(h.label)}</strong>
+                <span class="ext-tag ${h.status === 'DESCARTADA' ? 'ext-tag-error' : h.status === 'RESPALDADA' ? 'ext-tag-secondary' : 'ext-tag-warn'}">${esc(h.neutralTag)} · ${esc(h.status)}</span>
+              </div>
+              <p>${fmt(h.proposal)}</p>
+              ${h.favorableEvidence.length ? `<p><strong>Evidencia favorable:</strong> ${h.favorableEvidence.map((e) => fmt(typeof e === 'string' ? e : e.detail || e.summary || '')).join(' · ')}</p>` : ''}
+              ${h.contraryEvidence.length ? `<p><strong>Evidencia contraria:</strong> ${h.contraryEvidence.map((e) => fmt(typeof e === 'string' ? e : e.detail || e.summary || '')).join(' · ')}</p>` : ''}
+              ${h.translationImpact ? `<p><strong>Impacto en traducción:</strong> ${fmt(h.translationImpact)}</p>` : ''}
+            </div>`).join('')}
+          </div>`;
+        }).join('')}
         <div class="ext-banner ext-banner-neutral"><strong>${esc(sec.theologicalBoundary.title)}:</strong> ${esc(sec.theologicalBoundary.content)}</div>
       </article>`);
     } else if (sec.id === 'parallels') {
       html.push(`<article class="ext-card">
         <h3>${esc(sec.title)} <span class="ext-tag">${sec.items.length}</span></h3>
         <p>${esc(sec.intro)}</p>
-        <ul class="ext-list">${sec.items.map((m) => `<li><strong>${esc(m.ref)}</strong> <span class="ext-tag">${esc(m.matchClass)}</span> — ${esc(m.structureLabel)}</li>`).join('')}</ul>
+        <ul class="ext-list">${sec.items.map((m) => `<li><strong>${esc(m.ref)}</strong> <span class="ext-tag">${esc(m.matchClass)}</span> — ${(m.matchedWords || []).length ? formatMatchedWordsLine(m.matchedWords, m.language === 'hebrew') : esc(m.structureLabel)}</li>`).join('')}</ul>
       </article>`);
     } else if (sec.id === 'rules') {
       html.push(`<article class="ext-card">
         <h3>${esc(sec.title)}</h3>
-        <ul class="ext-list">${sec.items.map((r) => `<li><strong>${esc(r.title)}</strong> <span class="ext-tag">${esc(r.category)}</span><br>${esc(r.summary)}</li>`).join('')}</ul>
+        <ul class="ext-list">${sec.items.map((r) => `<li><strong>${esc(r.title)}</strong> <span class="ext-tag">${esc(r.category)}</span><br>${fmt(r.summary)}</li>`).join('')}</ul>
       </article>`);
     } else if (sec.id === 'evidence') {
       html.push(`<article class="ext-card">
         <h3>${esc(sec.title)} <span class="ext-tag ext-tag-primary">Cadena trazable</span></h3>
         <p>Traza determinística de 9 pasos que separa datos de corpus, morfología, sintaxis, inferencias e hipótesis.</p>
-        ${sec.chain.steps.map((st) => `<details style="margin-bottom:6px;"${st.stepIndex <= 4 ? '' : ''}>
+        ${sec.chain.steps.map((st) => `<details style="margin-bottom:6px;">
           <summary style="cursor:pointer;font-size:13px;font-weight:600;">${esc(st.label)} <span class="ext-tag">${esc(st.layer)}</span> (${st.count})</summary>
-          <ul class="ext-list">${st.items.slice(0, 12).map((it) => `<li><strong>${esc(it.label)}:</strong> ${esc(it.detail)}</li>`).join('') || '<li>Sin elementos en este paso.</li>'}</ul>
+          <ul class="ext-list">${st.items.slice(0, 12).map((it) => `<li><strong>${fmt(it.label)}:</strong> ${fmt(it.detail)}</li>`).join('') || '<li>Sin elementos en este paso.</li>'}</ul>
         </details>`).join('')}
       </article>`);
     } else if (sec.id === 'technical') {
@@ -483,18 +569,61 @@ function renderGuidedTab() {
 
 function renderPatternsTab() {
   const lang = activeLanguage();
+  const isHeb = lang === 'hebrew';
+  const clauses = splitVerseIntoClauses(state.currentWords, lang);
+  const selectedClauseIdx = (state.clauseIndex !== null && state.clauseIndex >= 0 && state.clauseIndex < clauses.length)
+    ? state.clauseIndex
+    : getDefaultClauseIndex(clauses);
+  state.clauseIndex = selectedClauseIdx;
+  const activeClause = clauses[selectedClauseIdx] || null;
+  const detectedInClause = activeClause?.detectedPatterns || [];
+  const detectedIds = new Set(detectedInClause.map((d) => d.pattern.id));
   const availablePatterns = BUILTIN_PATTERNS.filter((p) => p.language === lang);
+  const otherPatterns = availablePatterns.filter((p) => !detectedIds.has(p.id));
   const res = state.patternResults;
 
   els.panel.innerHTML = `
     <div class="ext-card">
-      <h3>Buscador universal de patrones (${lang === 'hebrew' ? 'Hebreo Bíblico' : 'Griego Koiné'})</h3>
-      <p>Busca estructuras reales sin sesgo doctrinal en el libro actual o en una muestra multi-libro local. Clasifica resultados en EXACTA, ALTA, PARCIAL y CONTEXTUAL.</p>
+      <h3>Buscador de oraciones con la misma estructura (${isHeb ? 'Hebreo Bíblico' : 'Griego Koiné'})</h3>
+      <p>Elige la <strong>oración (cláusula)</strong> concreta del versículo y busca otras oraciones con su misma estructura gramatical (sin sesgo doctrinal). Clasifica en EXACTA, ALTA, PARCIAL y CONTEXTUAL.</p>
+
+      ${clauses.length ? `
+        <div style="margin-bottom:10px;display:flex;flex-direction:column;gap:6px;">
+          <div style="font-size:12px;font-weight:700;color:var(--text-secondary);">1. Oración del versículo actual:</div>
+          <div style="display:flex;flex-direction:column;gap:6px;">
+            ${clauses.map((cl) => {
+              const active = cl.index === selectedClauseIdx;
+              return `
+                <button type="button" data-studio-clause="${cl.index}"
+                  style="text-align:left;cursor:pointer;padding:8px 10px;border-radius:10px;border:1.5px solid ${active ? 'var(--primary)' : 'var(--border)'};background:${active ? 'var(--primary-container)' : 'var(--bg)'};color:var(--text-primary);display:flex;flex-direction:column;gap:2px;">
+                  <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center;">
+                    <strong style="font-size:12.5px;color:${active ? 'var(--primary)' : 'var(--text-primary)'}">${esc(cl.label)}${active ? ' · Seleccionada' : ''}</strong>
+                    <span class="ext-tag">${esc(cl.signature.shortTag)}</span>
+                  </div>
+                  <div class="${isHeb ? 'ext-hebrew' : 'ext-greek'}" style="font-size:15px;font-weight:600;direction:${isHeb ? 'rtl' : 'ltr'};">${esc(cl.originalText)}</div>
+                  <div style="font-size:11.5px;color:var(--text-muted);">
+                    ${cl.translitText ? `<span style="font-style:italic">${esc(cl.translitText)}</span>` : ''}
+                    ${cl.translitText && cl.glossText ? ' · ' : ''}
+                    ${cl.glossText ? `«${esc(cl.glossText)}»` : ''}
+                  </div>
+                </button>
+              `;
+            }).join('')}
+          </div>
+        </div>
+      ` : ''}
+
       <div class="ext-controls-bar" style="margin-bottom:10px;border:none;padding:0;background:transparent;">
         <div class="ext-field">
-          <label for="pat-select">Patrón predefinido</label>
+          <label for="pat-select">2. Estructura a buscar</label>
           <select id="pat-select" class="ext-select">
-            ${availablePatterns.map((p) => `<option value="${esc(p.id)}"${p.id === state.patternId ? ' selected' : ''}>${esc(p.label)}</option>`).join('')}
+            <option value="AUTO_CLAUSE"${state.patternId === 'AUTO_CLAUSE' ? ' selected' : ''}>Estructura de esta oración: ${esc(activeClause?.signature?.summaryLabel || 'automática')}</option>
+            ${detectedInClause.length ? `<optgroup label="Detectadas en esta oración">
+              ${detectedInClause.map((d) => `<option value="${esc(d.pattern.id)}"${d.pattern.id === state.patternId ? ' selected' : ''}>${esc(d.pattern.label)}</option>`).join('')}
+            </optgroup>` : ''}
+            <optgroup label="Otros patrones (${isHeb ? 'hebreo' : 'griego'})">
+              ${otherPatterns.map((p) => `<option value="${esc(p.id)}"${p.id === state.patternId ? ' selected' : ''}>${esc(p.label)}</option>`).join('')}
+            </optgroup>
           </select>
         </div>
         <div class="ext-field">
@@ -514,7 +643,7 @@ function renderPatternsTab() {
           </select>
         </div>
         <div class="ext-field">
-          <button type="button" id="pat-run-btn" class="ext-btn ext-btn-primary">Buscar patrón</button>
+          <button type="button" id="pat-run-btn" class="ext-btn ext-btn-primary">Buscar oraciones</button>
         </div>
       </div>
 
@@ -586,15 +715,29 @@ function renderPatternsTab() {
     </div>
 
     ${res ? `<div class="ext-card">
-      <h3>Resultados: ${res.totalMatches} coincidencia(s) en ${res.totalScannedVerses} versículo(s)</h3>
+      <h3>Resultados: ${res.totalMatches} oración(es) en ${res.totalScannedClauses || 0} oraciones analizadas (${res.totalScannedVerses} vers.)</h3>
       <p>${Object.entries(res.countsByClass || {}).map(([k, v]) => `<span class="ext-tag">${esc(k)}: ${v}</span>`).join(' ') || 'Sin coincidencias en el alcance seleccionado.'}</p>
       <div class="ext-table-wrap"><table class="ext-table">
-        <thead><tr><th>Referencia</th><th>Clase</th><th>Estructura</th><th>Acciones</th></tr></thead>
+        <thead><tr><th>Referencia y oración</th><th>Clase</th><th>Oración coincidente</th><th>Acciones</th></tr></thead>
         <tbody>
           ${res.results.slice(0, 60).map((r, i) => `<tr>
-            <td><strong>${esc(r.ref)}</strong></td>
+            <td><strong>${esc(r.ref)}</strong><br><small style="color:var(--text-muted);">${esc(r.clauseLabel || '')}</small></td>
             <td><span class="ext-tag ${r.matchClass === 'COINCIDENCIA_EXACTA' ? 'ext-tag-secondary' : ''}">${esc(r.matchClass)}</span></td>
-            <td class="${lang === 'hebrew' ? 'ext-hebrew' : 'ext-greek'}">${esc(r.structureLabel)}<br><small style="font-family:var(--font-sans);color:var(--text-muted);">${esc(r.sharedFeatures.join(' · '))}</small></td>
+            <td>
+              <div class="${lang === 'hebrew' ? 'ext-hebrew' : 'ext-greek'}" style="font-weight:700;direction:${lang === 'hebrew' ? 'rtl' : 'ltr'};">${esc(r.clauseOriginal || r.originalText || r.structureLabel)}</div>
+              <div style="font-size:11.5px;color:var(--text-secondary);">
+                ${r.clauseTranslit ? `<span style="font-style:italic">${esc(r.clauseTranslit)}</span>` : ''}
+                ${r.clauseTranslit && r.clauseGloss ? ' · ' : ''}
+                ${r.clauseGloss ? `«${esc(r.clauseGloss)}»` : ''}
+              </div>
+              <div style="margin-top:3px;">
+                ${(r.matchedWords || []).length
+                  ? formatMatchedWordsLine(r.matchedWords, lang === 'hebrew')
+                  : ''}
+              </div>
+              <small style="font-family:var(--font-sans);color:var(--text-muted);">Coincide: ${esc(r.sharedFeatures.join(' · '))}</small>
+              ${(r.differences || []).length ? `<br><small style="font-family:var(--font-sans);color:var(--tertiary);">Diferencia: ${esc(r.differences.join(' · '))}</small>` : ''}
+            </td>
             <td style="white-space:nowrap;">
               <button type="button" class="ext-btn ext-btn-sm" data-open-ref="${esc(r.bookId)}|${esc(r.chapterKey)}|${esc(r.verseKey)}">Ir</button>
               <button type="button" class="ext-btn ext-btn-sm" data-cmp-slot="A" data-res-idx="${i}">Fijar A</button>
@@ -603,10 +746,18 @@ function renderPatternsTab() {
           </tr>`).join('')}
         </tbody>
       </table></div>
-      ${res.results.length ? '<div class="ext-banner ext-banner-warn" style="margin-top:10px;">Una semejanza estructural NO garantiza idéntico significado contextual. Verifica el contexto antes de sacar conclusiones.</div>' : ''}
-    </div>` : '<div class="ext-empty">Pulsa «Buscar patrón» para recorrer el corpus local.</div>'}
+      ${res.results.length ? '<div class="ext-banner ext-banner-warn" style="margin-top:10px;">Una semejanza estructural entre oraciones NO garantiza idéntico significado contextual. Verifica el contexto antes de sacar conclusiones.</div>' : ''}
+    </div>` : '<div class="ext-empty">Selecciona una oración y pulsa «Buscar oraciones» para recorrer el corpus local.</div>'}
   `;
 
+  for (const b of els.panel.querySelectorAll('[data-studio-clause]')) {
+    b.addEventListener('click', () => {
+      state.clauseIndex = Number(b.dataset.studioClause);
+      state.patternId = 'AUTO_CLAUSE';
+      state.patternResults = null;
+      renderPatternsTab();
+    });
+  }
   document.getElementById('pat-select').addEventListener('change', (e) => { state.patternId = e.target.value; });
   document.getElementById('pat-scope').addEventListener('change', (e) => { state.patternScope = e.target.value; });
   document.getElementById('pat-sort').addEventListener('change', (e) => { state.patternSort = e.target.value; });
@@ -656,23 +807,36 @@ async function getScopeBooks(scope, lang) {
 
 async function runPatternSearch() {
   const lang = activeLanguage();
-  setStatus('Recorriendo libros locales para buscar el patrón seleccionado…');
+  setStatus('Segmentando y buscando oraciones con la misma estructura gramatical…');
   try {
     const books = await getScopeBooks(state.patternScope, lang);
-    state.patternResults = searchPatternsInBooks({
+    const clauses = splitVerseIntoClauses(state.currentWords, lang);
+    const cIdx = (state.clauseIndex !== null && state.clauseIndex >= 0 && state.clauseIndex < clauses.length)
+      ? state.clauseIndex
+      : getDefaultClauseIndex(clauses);
+    const targetClause = clauses[cIdx] || null;
+
+    state.patternResults = searchSimilarClausesInBooks({
       books,
-      patternId: state.patternId,
+      targetClause,
+      patternId: state.patternId || 'AUTO_CLAUSE',
       maxResults: 150,
-      sortBy: state.patternSort
+      sortBy: state.patternSort,
+      excludeClauseRef: targetClause ? {
+        bookId: state.bookId,
+        chapterKey: state.chapterKey,
+        verseKey: state.verseKey,
+        clauseIndex: targetClause.index
+      } : null
     });
     if (state.patternResults.results.length >= 2 && !state.compareSelectionA && !state.compareSelectionB) {
       state.compareSelectionA = state.patternResults.results[0];
       state.compareSelectionB = state.patternResults.results[1];
       state.compareResult = comparePatterns(state.compareSelectionA, state.compareSelectionB);
     }
-    setStatus(`Búsqueda completada: ${state.patternResults.totalMatches} coincidencia(s) en ${state.patternResults.totalScannedVerses} versículo(s).`, 'ok');
+    setStatus(`Búsqueda completada: ${state.patternResults.totalMatches} oración(es) en ${state.patternResults.totalScannedClauses} oraciones (${state.patternResults.totalScannedVerses} vers.).`, 'ok');
   } catch (err) {
-    setStatus(`Error en búsqueda de patrones: ${err.message}`, 'warn');
+    setStatus(`Error en búsqueda de oraciones: ${err.message}`, 'warn');
   }
   renderPatternsTab();
 }
@@ -690,10 +854,10 @@ async function runCustomSearch() {
     allowPartial: true
   };
   state.customCriteria = criteria;
-  setStatus('Ejecutando búsqueda morfológica libre…');
+  setStatus('Ejecutando búsqueda morfológica libre por oración…');
   try {
     const books = await getScopeBooks(state.patternScope, lang);
-    state.patternResults = searchPatternsInBooks({
+    state.patternResults = searchSimilarClausesInBooks({
       books,
       customCriteria: criteria,
       maxResults: 150,
@@ -1058,6 +1222,28 @@ async function bootstrap() {
   els.panel = document.getElementById('ext-panel');
   els.themeToggle = document.getElementById('ext-theme-toggle');
   els.progressFooter = document.getElementById('ext-progress-footer');
+  els.backLink = document.getElementById('ext-back-link');
+  els.openCurrentLink = document.getElementById('ext-open-current-link');
+
+  // Restaurar el versículo exacto enviado desde el lector principal
+  const urlParams = readVerseParamsFromUrl();
+  if (urlParams?.bookId) {
+    state.bookId = urlParams.bookId;
+    state.chapterKey = urlParams.chapterKey || '1';
+    state.verseKey = urlParams.verseKey || '1';
+    state.edition = urlParams.edition || defaultEditionForBook(state.bookId);
+    state.mode = urlParams.mode || 'CORPUS';
+    state.ntMode = urlParams.ntMode || 'HGIB';
+    state.originVerse = {
+      bookId: state.bookId,
+      chapterKey: state.chapterKey,
+      verseKey: state.verseKey,
+      edition: state.edition,
+      mode: state.mode,
+      ntMode: state.ntMode,
+      refLabel: urlParams.refLabel || ''
+    };
+  }
 
   initTheme();
   els.themeToggle.addEventListener('click', toggleTheme);

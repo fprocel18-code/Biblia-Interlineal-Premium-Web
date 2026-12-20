@@ -141,6 +141,7 @@ export const state = {
   otTextEdition: 'LXX', // 'LXX' | 'HEBREW'
   ntTextFilterMode: 'HGIB', // 'NA28' | 'TR' | 'TAGNT' | 'HGIB'
   testamentFilter: 'ALL', // 'ALL' | 'LXX' | 'NT'
+  verseReturnStack: [], // Stack of origin verse snapshots for "Regresar" navigation
 
   // Interlinear UI Toggles
   showTranslit: true,
@@ -541,6 +542,72 @@ export function jumpToBookVerse(bookId, chapterKey = '1', verseKey = '1') {
   loadBookById(bookId, { chapterKey, verseKey });
 }
 
+export function pushVerseReturnPoint(snapshot) {
+  if (!snapshot || !snapshot.bookId) return;
+  const normalized = {
+    bookId: String(snapshot.bookId),
+    chapterKey: String(snapshot.chapterKey || '1'),
+    verseKey: String(snapshot.verseKey || '1'),
+    interlinearMode: snapshot.interlinearMode === 'BATCH1' ? 'BATCH1' : 'CORPUS',
+    otTextEdition: snapshot.otTextEdition === 'HEBREW' ? 'HEBREW' : 'LXX',
+    ntTextFilterMode: snapshot.ntTextFilterMode || state.ntTextFilterMode || 'HGIB',
+    refLabel: String(snapshot.refLabel || `${snapshot.bookId} ${snapshot.chapterKey}:${snapshot.verseKey}`),
+    reason: snapshot.reason || 'parallel'
+  };
+  const top = state.verseReturnStack[state.verseReturnStack.length - 1];
+  if (
+    top &&
+    top.bookId === normalized.bookId &&
+    top.chapterKey === normalized.chapterKey &&
+    top.verseKey === normalized.verseKey &&
+    top.interlinearMode === normalized.interlinearMode &&
+    top.otTextEdition === normalized.otTextEdition &&
+    top.ntTextFilterMode === normalized.ntTextFilterMode
+  ) {
+    return;
+  }
+  state.verseReturnStack = [...state.verseReturnStack, normalized].slice(-20);
+}
+
+export function returnToPreviousVerse({ toOrigin = false } = {}) {
+  if (!state.verseReturnStack.length) return false;
+  const target = toOrigin
+    ? state.verseReturnStack[0]
+    : state.verseReturnStack[state.verseReturnStack.length - 1];
+  state.verseReturnStack = toOrigin
+    ? []
+    : state.verseReturnStack.slice(0, -1);
+
+  state.activeTab = 'interlinear';
+  state.otTextEdition = target.otTextEdition || state.otTextEdition;
+  state.ntTextFilterMode = target.ntTextFilterMode || state.ntTextFilterMode;
+  state.interlinearMode = target.interlinearMode || 'CORPUS';
+
+  if (target.interlinearMode === 'BATCH1') {
+    state.activeBookId = target.bookId || 'lxx_gen';
+    state.activeChapterKey = target.chapterKey || '1';
+    state.activeVerseKey = target.verseKey || '1';
+    notify();
+    return target;
+  }
+
+  const expectedTestament = target.bookId.startsWith('lxx_')
+    ? (state.otTextEdition === 'HEBREW' ? 'HEB' : 'LXX')
+    : 'NT';
+  if (state.activeBook?.id === target.bookId && state.activeBook.testament === expectedTestament) {
+    navigateInBook(target.chapterKey, target.verseKey);
+  } else {
+    loadBookById(target.bookId, { chapterKey: target.chapterKey, verseKey: target.verseKey });
+  }
+  return target;
+}
+
+export function clearVerseReturnStack() {
+  if (!state.verseReturnStack.length) return;
+  state.verseReturnStack = [];
+  notify();
+}
+
 export function jumpFromRefString(refString) {
   const text = String(refString || '');
   const parenMatch = /\((?:LXX\s+)?(Prolog|\d+):([0-9]+[a-z]?)\)/.exec(text);
@@ -876,6 +943,34 @@ export function retryStrongsLoad() {
 }
 
 export async function initializeApp() {
+  // Restore exact verse when returning from complementary pages (studio.html / calculators.html)
+  let returnTarget = null;
+  if (typeof window !== 'undefined' && window.location?.search) {
+    try {
+      const params = new URLSearchParams(window.location.search);
+      if (params.get('tab') === 'interlinear' && params.get('book')) {
+        returnTarget = {
+          bookId: params.get('book'),
+          chapterKey: params.get('ch') || '1',
+          verseKey: params.get('v') || '1',
+          otEd: params.get('otEd') === 'HEBREW' ? 'HEBREW' : 'LXX',
+          ntMode: params.get('ntMode') || '',
+          mode: params.get('mode') === 'BATCH1' ? 'BATCH1' : 'CORPUS'
+        };
+        state.activeTab = 'interlinear';
+        state.interlinearMode = returnTarget.mode;
+        state.activeBookId = returnTarget.bookId;
+        state.activeChapterKey = returnTarget.chapterKey;
+        state.activeVerseKey = returnTarget.verseKey;
+        state.otTextEdition = returnTarget.otEd;
+        if (returnTarget.ntMode) state.ntTextFilterMode = returnTarget.ntMode;
+        window.history.replaceState({}, '', window.location.pathname);
+      }
+    } catch {
+      // ignore URL parsing errors
+    }
+  }
+
   // Phase 1: load critical catalog and Batch 1 immediately so Home + Batch 1 work without waiting
   try {
     const [catalog, batch1] = await Promise.all([
@@ -885,9 +980,16 @@ export async function initializeApp() {
     state.catalog = catalog;
     state.batch1 = batch1;
     loadBatch1ParallelForVerse(1);
-    if (batch1?.verses?.[0]?.words?.[0]) {
-      const v1 = batch1.verses[0];
-      await selectWord(v1.words[0], v1.refDisplay, v1.words, false);
+    if (state.interlinearMode === 'BATCH1' && batch1?.verses?.[0]?.words?.[0]) {
+      const targetV = returnTarget?.mode === 'BATCH1'
+        ? (batch1.verses.find((x) => String(x.verseGreek) === String(returnTarget.verseKey)) || batch1.verses[0])
+        : batch1.verses[0];
+      await selectWord(targetV.words[0], targetV.refDisplay, targetV.words, false);
+      if (returnTarget?.mode === 'BATCH1' && typeof requestAnimationFrame !== 'undefined') {
+        requestAnimationFrame(() => {
+          document.querySelector(`[data-batch-verse="${returnTarget.verseKey}"]`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        });
+      }
     } else {
       notify();
     }
@@ -930,7 +1032,7 @@ export async function initializeApp() {
       notify();
     });
 
-  // Load initial book (lxx_gen) in background so Corpus mode & Genesis chapters are ready
+  // Load initial/returned book so Corpus mode & target verse are ready immediately
   loadBookById(state.activeBookId, { chapterKey: state.activeChapterKey, verseKey: state.activeVerseKey })
     .catch(() => {});
 
