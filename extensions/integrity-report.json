@@ -1,0 +1,28 @@
+{
+  "baselineCapturedAt": "2026-12-20T04:37:12.300Z",
+  "checkedAt": "2026-12-20T04:42:16.996Z",
+  "totalBaselineFiles": 374,
+  "totalBaselineBytes": 210311650,
+  "matchedIntact": 374,
+  "modifiedFiles": [],
+  "deletedFiles": [],
+  "newExtensionFiles": [
+    "extensions/engine/context-comparison-engine.js",
+    "extensions/engine/evidence-explorer.js",
+    "extensions/engine/extension-adapter.js",
+    "extensions/engine/grammar-pattern-search.js",
+    "extensions/engine/grammar-rule-explorer.js",
+    "extensions/engine/guided-study-engine.js",
+    "extensions/engine/interpretation-comparison-engine.js",
+    "extensions/engine/linguistic-statistics.js",
+    "extensions/engine/pattern-comparison-engine.js",
+    "extensions/learning/learning-progress-extension.js",
+    "extensions/learning/practice-generator.js",
+    "extensions/pedagogy/greek-concepts.json",
+    "extensions/pedagogy/hebrew-concepts.json",
+    "extensions/studio.css",
+    "extensions/studio.html",
+    "extensions/studio.js",
+    "extensions/test-extensions.mjs"
+  ]
+}

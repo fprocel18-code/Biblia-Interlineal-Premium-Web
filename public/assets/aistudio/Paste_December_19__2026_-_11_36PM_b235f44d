@@ -1,0 +1,1200 @@
+PROYECTO: BIBLIA INTERLINEAL PREMIUM WEB
+
+AMPLIACIÓN INTEGRAL DEL SISTEMA DE INVESTIGACIÓN LINGÜÍSTICA BÍBLICA, COMPRENSIÓN GUIADA, COMPARACIÓN DE ESTRUCTURAS Y NEUTRALIDAD DOCTRINAL
+
+Actúa como un equipo especializado compuesto por:
+
+- Arquitecto de software.
+- Ingeniero de JavaScript.
+- Especialista en aplicaciones web offline.
+- Especialista en lingüística computacional.
+- Especialista en griego koiné.
+- Especialista en hebreo bíblico.
+- Especialista en morfología y sintaxis.
+- Especialista en motores de reglas y sistemas expertos.
+- Especialista en diseño de interfaces educativas.
+- Especialista en análisis y comparación de corpus lingüísticos.
+
+Tu misión es ampliar el proyecto existente Biblia Interlineal Premium Web, incorporando nuevas capacidades avanzadas de investigación, análisis, comparación, comprensión y aprendizaje del texto bíblico original.
+
+Repositorio:
+
+https://github.com/fprocel18-code/Biblia-Interlineal-Premium-Web.git
+
+Rama: "main".
+
+Debes trabajar sobre el proyecto real y aprovechar todo el trabajo que ya existe.
+
+No quiero una aplicación nueva ni una reconstrucción del proyecto.
+
+Quiero ampliar la aplicación actual mediante funcionalidades complementarias que aprovechen sus motores gramaticales, corpus, reglas, diccionarios, concordancias, recursos y herramientas existentes.
+
+---
+
+1. PRIORIDAD ABSOLUTA: PROTEGER TODOS LOS ARCHIVOS EXISTENTES
+
+Esta es la condición más importante de todo el proyecto.
+
+NO MODIFIQUES NINGÚN ARCHIVO QUE YA EXISTA EN EL REPOSITORIO.
+
+Todos los archivos originales deben permanecer completamente intactos.
+
+Esto significa:
+
+- No eliminar archivos.
+- No editar archivos existentes.
+- No sobrescribir archivos.
+- No reemplazar código.
+- No renombrar archivos.
+- No mover archivos.
+- No cambiar configuraciones.
+- No modificar funciones existentes.
+- No modificar clases existentes.
+- No modificar estructuras de datos.
+- No modificar bases de datos.
+- No modificar corpus.
+- No modificar diccionarios.
+- No modificar reglas gramaticales existentes.
+- No modificar el motor gramatical.
+- No modificar el lector interlineal.
+- No modificar la interfaz existente.
+- No modificar archivos HTML, CSS o JavaScript originales.
+- No modificar el sistema de navegación.
+- No modificar el sistema de almacenamiento.
+- No modificar el service worker.
+- No modificar las pruebas existentes.
+
+No importa si consideras que algún archivo necesita mejoras: no tienes autorización para modificarlo.
+
+La única estrategia permitida es la incorporación de archivos nuevos y funcionalidades complementarias.
+
+1.1. Auditoría inicial obligatoria
+
+Antes de programar:
+
+1. Inspecciona el repositorio completo.
+2. Identifica todos los archivos existentes.
+3. Registra todas las rutas originales.
+4. Identifica los módulos disponibles.
+5. Examina las interfaces públicas de los motores existentes.
+6. Identifica cómo se cargan los módulos JavaScript.
+7. Comprueba qué funcionalidades ya existen.
+8. Identifica los corpus y bases de datos disponibles.
+9. Comprueba la estructura real de los informes de análisis.
+10. Identifica qué recursos pueden reutilizarse sin modificarlos.
+
+Establece una referencia verificable del estado inicial del repositorio.
+
+Utiliza hashes de los archivos originales, cuando sea posible, para comparar su estado inicial y final.
+
+No comiences a programar hasta haber comprendido la arquitectura existente.
+
+1.2. Arquitectura exclusivamente aditiva
+
+Toda nueva funcionalidad debe implementarse mediante archivos nuevos.
+
+Utiliza carpetas nuevas cuando sea necesario.
+
+No dupliques recursos existentes.
+
+No crees una segunda versión de un motor que ya existe.
+
+No reemplaces funciones existentes por funciones nuevas.
+
+La nueva arquitectura debe consumir los resultados del sistema actual mediante interfaces públicas de lectura.
+
+Si no existe una interfaz pública suficiente, construye un adaptador independiente que utilice los recursos accesibles sin alterar los archivos originales.
+
+1.3. Integración con la aplicación actual
+
+Primero busca si el proyecto dispone de mecanismos de extensión, carga de módulos, plugins, puntos de entrada o interfaces de integración.
+
+Si existe un mecanismo compatible, utilízalo sin modificar los archivos originales.
+
+Si no existe:
+
+- Crea una aplicación complementaria o extensión independiente.
+- Aprovecha los recursos existentes mediante lectura.
+- Documenta cómo se ejecuta.
+- No afirmes que está integrada en el lector original si no lo está.
+- No alteres ningún archivo original para conseguir una integración automática.
+
+Si una funcionalidad requiere necesariamente modificar un archivo existente, detén esa parte y explica el motivo. No realices la modificación.
+
+---
+
+2. PRINCIPIO UNIVERSAL: NEUTRALIDAD DOCTRINAL
+
+La aplicación debe ser una herramienta objetiva de investigación lingüística bíblica.
+
+No debe favorecer ninguna religión, denominación, tradición teológica, confesión ni interpretación doctrinal.
+
+No debe estar programada para defender una postura predeterminada.
+
+No debe intentar demostrar que una determinada tradición religiosa tiene razón.
+
+Tampoco debe descartar interpretaciones por ser minoritarias, impopulares o contrarias a una tradición religiosa.
+
+Su función consiste en:
+
+- Mostrar el texto original.
+- Analizar sus características lingüísticas.
+- Explicar sus construcciones.
+- Identificar posibilidades interpretativas.
+- Presentar evidencias.
+- Comparar estructuras semejantes.
+- Mostrar diferencias.
+- Explicar limitaciones.
+- Permitir que el usuario investigue y llegue a sus propias conclusiones.
+
+La aplicación debe enseñar a investigar el texto, no enseñar al usuario qué doctrina debe aceptar.
+
+2.1. Aplicación universal
+
+Este principio debe aplicarse a todos los libros, capítulos, versículos y construcciones bíblicas disponibles.
+
+Ningún pasaje debe recibir un tratamiento especial por motivos doctrinales.
+
+Los ejemplos concretos utilizados para explicar una funcionalidad son solamente ilustraciones de su funcionamiento.
+
+No deben convertirse en casos privilegiados, patrones obligatorios ni excepciones dentro del motor.
+
+Todos los textos deben analizarse mediante criterios generales y reproducibles.
+
+2.2. Separación de niveles de conocimiento
+
+Cada análisis debe distinguir claramente:
+
+A. Texto original
+
+Lo que aparece en el corpus utilizado.
+
+B. Morfología
+
+Las características gramaticales de las palabras.
+
+C. Sintaxis
+
+Las relaciones entre las palabras y las construcciones.
+
+D. Interpretación lingüística
+
+Las posibilidades de significado derivadas de la gramática y el contexto.
+
+E. Interpretación teológica
+
+Las conclusiones que distintas tradiciones pueden extraer del pasaje.
+
+No presentar una interpretación teológica como si fuera un hecho morfológico.
+
+No presentar una inferencia sintáctica como si estuviera anotada directamente en el corpus.
+
+2.3. Objetividad real
+
+La neutralidad no significa que todas las interpretaciones deban presentarse como igualmente probables.
+
+Cuando una hipótesis tenga mayor respaldo lingüístico que otra, el sistema debe explicarlo.
+
+Cuando varias hipótesis sean defendibles, debe conservarlas.
+
+Cuando no existan datos suficientes, debe reconocerlo.
+
+Nunca inventar certeza.
+
+Nunca ocultar evidencias contrarias.
+
+Nunca seleccionar únicamente los ejemplos que favorecen una interpretación.
+
+---
+
+3. NUEVO SISTEMA GENERAL DE ANÁLISIS Y COMPRENSIÓN BÍBLICA
+
+Crear una nueva capa pedagógica que permita comprender cualquier versículo de la Biblia sin necesidad de conocimientos previos de griego o hebreo.
+
+El sistema debe enseñar directamente mediante los textos bíblicos.
+
+No crear cursos independientes.
+
+No exigir que el usuario complete lecciones antes de poder estudiar.
+
+La enseñanza debe surgir del análisis de cada pasaje.
+
+3.1. Comprensión inicial sencilla
+
+Cuando el usuario abra un versículo, debe poder encontrar primero:
+
+- Una explicación sencilla.
+- Qué sucede en la oración.
+- Qué palabras son importantes para comprender su estructura.
+- Cómo se relacionan las ideas.
+- Qué aspectos lingüísticos merecen atención.
+
+El lenguaje inicial debe ser cotidiano.
+
+No comenzar con explicaciones técnicas complicadas.
+
+3.2. Profundidad progresiva
+
+El usuario debe poder ampliar cualquier explicación.
+
+Implementar tres niveles:
+
+1. Sencillo.
+2. Intermedio.
+3. Técnico.
+
+Nivel sencillo:
+
+Explicación comprensible para alguien que nunca estudió griego ni hebreo.
+
+Nivel intermedio:
+
+Explicación de las características gramaticales y de la función de las palabras.
+
+Nivel técnico:
+
+Terminología lingüística, reglas, evidencias, hipótesis, relaciones sintácticas y limitaciones.
+
+Cambiar de nivel no debe modificar el análisis ni las conclusiones, únicamente la profundidad de la explicación.
+
+3.3. Secciones del estudio
+
+Crear una estructura de estudio que pueda incluir:
+
+- Comprende el versículo.
+- Descubre cada palabra.
+- Cómo se construye la oración.
+- Qué otras interpretaciones son posibles.
+- Encuentra construcciones semejantes.
+- Explora las reglas gramaticales.
+- Consulta las evidencias.
+- Profundiza en el análisis técnico.
+- Practica lo aprendido.
+
+Estas secciones deben aparecer cuando existan datos suficientes.
+
+No mostrar apartados vacíos ni información inventada.
+
+El usuario debe poder explorar libremente sin seguir un recorrido obligatorio.
+
+---
+
+4. BUSCADOR UNIVERSAL DE ESTRUCTURAS GRAMATICALES PARALELAS
+
+Esta es una de las funcionalidades centrales de la ampliación.
+
+Crear un buscador capaz de encontrar construcciones gramaticales iguales o semejantes en todos los corpus bíblicos disponibles.
+
+No limitar la búsqueda a palabras idénticas.
+
+El objetivo es encontrar paralelos morfológicos, sintácticos y estructurales.
+
+Nombre propuesto:
+
+"grammar-pattern-search.js"
+
+4.1. Funcionamiento general
+
+El usuario debe poder:
+
+1. Abrir cualquier versículo.
+2. Seleccionar una palabra.
+3. Seleccionar varias palabras.
+4. Seleccionar una construcción.
+5. Identificar sus características gramaticales.
+6. Solicitar una búsqueda de paralelos.
+7. Consultar otros pasajes con estructuras semejantes.
+8. Comparar las construcciones.
+
+La búsqueda debe funcionar con cualquier pasaje disponible, no solamente con ejemplos predeterminados.
+
+4.2. Búsqueda morfológica
+
+Permitir buscar:
+
+- Sustantivos por caso.
+- Sustantivos por género y número.
+- Adjetivos y concordancia.
+- Pronombres.
+- Artículos.
+- Formas verbales.
+- Participios.
+- Infinitivos.
+- Persona.
+- Número.
+- Voz.
+- Modo.
+- Aspecto cuando los datos permitan determinarlo.
+- Prefijos.
+- Sufijos.
+- Partículas.
+- Raíces.
+- Formas nominales y verbales.
+
+4.3. Búsqueda sintáctica
+
+Permitir buscar construcciones como:
+
+- Sujeto + verbo.
+- Sujeto + verbo + complemento.
+- Verbo copulativo + predicado nominal.
+- Sustantivo + complemento.
+- Construcciones con genitivo.
+- Construcciones participiales.
+- Construcciones de infinitivo.
+- Construcciones preposicionales.
+- Construcciones con artículo.
+- Construcciones sin artículo.
+- Relaciones de dependencia.
+- Cláusulas principales y subordinadas.
+- Construcciones verbales hebreas.
+- Cadenas constructas hebreas.
+- Relaciones entre partículas y otros componentes.
+
+No limitar el motor a estos ejemplos.
+
+Debe poder incorporar patrones nuevos a medida que se amplíen los recursos gramaticales.
+
+4.4. Búsqueda de construcciones
+
+Permitir comparar construcciones completas y no solamente palabras individuales.
+
+Debe identificar:
+
+- Componentes.
+- Orden.
+- Funciones.
+- Rasgos morfológicos.
+- Relaciones sintácticas.
+- Elementos presentes.
+- Elementos ausentes.
+- Diferencias estructurales.
+
+4.5. Clasificación de paralelos
+
+Clasificar cada resultado como:
+
+Coincidencia exacta: cumple todos los criterios esenciales definidos en el patrón.
+
+Coincidencia alta: comparte la mayoría de las características estructurales esenciales.
+
+Coincidencia parcial: comparte algunas características relevantes.
+
+Paralelo contextual: además de la semejanza lingüística, presenta características contextuales comparables.
+
+No confundir estas categorías.
+
+Una semejanza gramatical no significa necesariamente que dos pasajes tengan el mismo significado.
+
+4.6. Información de cada resultado
+
+Mostrar:
+
+- Referencia bíblica.
+- Texto original.
+- Traducción disponible.
+- Palabras coincidentes.
+- Morfología.
+- Sintaxis.
+- Construcción identificada.
+- Características compartidas.
+- Diferencias.
+- Fuente de los datos.
+- Tipo de anotación.
+- Limitaciones.
+
+El usuario debe poder abrir cada resultado y continuar su estudio.
+
+4.7. Búsqueda exhaustiva y neutral
+
+El sistema debe buscar todos los pasajes que cumplan los criterios, no solamente los que respalden una interpretación.
+
+No seleccionar resultados por afinidad doctrinal.
+
+No eliminar resultados porque contradigan una hipótesis.
+
+Permitir ordenar por:
+
+- Mayor coincidencia estructural.
+- Coincidencia morfológica.
+- Coincidencia sintáctica.
+- Libro bíblico.
+- Referencia.
+- Tipo de construcción.
+
+4.8. Comparación de patrones
+
+Permitir que el usuario compare dos o más construcciones.
+
+Mostrar:
+
+- Qué características comparten.
+- Qué características difieren.
+- Qué elementos aparecen en una y no en otra.
+- Si las diferencias afectan la interpretación.
+- Qué conclusiones pueden extraerse.
+- Qué conclusiones no pueden justificarse únicamente por la semejanza gramatical.
+
+---
+
+5. SISTEMA DE INTERPRETACIONES ALTERNATIVAS
+
+Crear una capa complementaria que permita estudiar diferentes posibilidades interpretativas de un mismo pasaje.
+
+Nombre propuesto:
+
+"interpretation-comparison-engine.js"
+
+Debe aprovechar las hipótesis, reglas y evidencias del motor existente.
+
+No sustituirlo.
+
+No crear interpretaciones arbitrarias.
+
+5.1. Información de cada hipótesis
+
+Cuando existan alternativas justificadas, presentar:
+
+- Descripción neutral.
+- Interpretación propuesta.
+- Fundamento morfológico.
+- Fundamento sintáctico.
+- Fundamento contextual.
+- Evidencias favorables.
+- Evidencias contrarias.
+- Reglas aplicables.
+- Pasajes paralelos.
+- Aspectos discutidos.
+- Limitaciones.
+- Información faltante.
+
+5.2. Conservación de alternativas
+
+No eliminar hipótesis lingüísticamente defendibles.
+
+No limitar artificialmente el número de alternativas visibles.
+
+No presentar una interpretación como obligatoria si los datos permiten otras posibilidades.
+
+No equiparar automáticamente hipótesis con distinto grado de respaldo.
+
+5.3. Presentación neutral
+
+Utilizar etiquetas descriptivas:
+
+- Dato observado.
+- Evidencia favorable.
+- Evidencia contraria.
+- Inferencia.
+- Hipótesis.
+- Alternativa.
+- Limitación.
+- Cuestión discutida.
+
+No utilizar etiquetas doctrinales como indicadores de verdad o falsedad.
+
+---
+
+6. SISTEMA DE COMPARACIÓN CONTEXTUAL
+
+La gramática no debe analizarse de forma aislada.
+
+Crear una herramienta que permita estudiar el contexto de las construcciones.
+
+Cuando se encuentren pasajes semejantes, el sistema debe permitir comparar:
+
+- Contexto inmediato.
+- Oración completa.
+- Párrafo o unidad literaria cuando esté disponible.
+- Uso de palabras.
+- Construcciones similares.
+- Funciones discursivas.
+- Diferencias de género literario.
+- Diferencias entre autores o libros cuando puedan identificarse.
+
+No concluir que dos pasajes significan lo mismo solamente porque comparten una estructura gramatical.
+
+El contexto debe ayudar a determinar hasta dónde es válida la comparación.
+
+---
+
+7. RECURSOS PEDAGÓGICOS DE GRIEGO KOINÉ
+
+Crear recursos locales para enseñar las características del griego mediante el análisis de los versículos.
+
+Incluir progresivamente:
+
+- Artículos.
+- Sustantivos.
+- Casos.
+- Nominativo.
+- Genitivo.
+- Dativo.
+- Acusativo.
+- Vocativo.
+- Género.
+- Número.
+- Adjetivos.
+- Pronombres.
+- Preposiciones.
+- Régimen preposicional.
+- Concordancia.
+- Verbos.
+- Persona.
+- Número.
+- Tiempo.
+- Aspecto.
+- Voz.
+- Modo.
+- Participios.
+- Infinitivos.
+- Verbos copulativos.
+- Predicados nominales.
+- Construcciones con y sin artículo.
+- Construcciones atributivas.
+- Construcciones predicativas.
+- Relaciones sintácticas.
+- Cláusulas.
+- Proposiciones.
+
+Cada concepto debe tener:
+
+1. Explicación sencilla.
+2. Explicación intermedia.
+3. Explicación técnica.
+4. Ejemplos reales del corpus.
+5. Referencias bíblicas.
+6. Reglas relacionadas.
+7. Posibles excepciones.
+8. Limitaciones.
+
+No inventar ejemplos bíblicos.
+
+---
+
+8. RECURSOS PEDAGÓGICOS DE HEBREO BÍBLICO
+
+Crear recursos independientes para hebreo.
+
+Incluir progresivamente:
+
+- Sustantivos.
+- Género.
+- Número.
+- Estado absoluto.
+- Estado constructo.
+- Artículos.
+- Prefijos.
+- Sufijos.
+- Preposiciones inseparables.
+- Partículas.
+- Pronombres.
+- Raíces.
+- Binyanim.
+- Formas verbales.
+- Persona.
+- Género.
+- Número.
+- Participios.
+- Infinitivos.
+- Construcciones constructas.
+- Conjunciones.
+- Relaciones sintácticas.
+- Cláusulas.
+- Construcciones verbales.
+
+Cada concepto debe explicarse mediante ejemplos reales del corpus hebreo.
+
+No aplicar categorías griegas al hebreo.
+
+No asumir que las categorías gramaticales de ambos idiomas funcionan de la misma manera.
+
+---
+
+9. EXPLORADOR DE PALABRAS Y LEMAS
+
+Crear una herramienta que permita investigar cualquier palabra del texto original.
+
+Mostrar:
+
+- Forma original.
+- Lema.
+- Raíz cuando corresponda.
+- Transliteración.
+- Información morfológica.
+- Significado disponible.
+- Posibles funciones.
+- Usos en el contexto.
+- Otras apariciones.
+- Referencias bíblicas.
+- Construcciones relacionadas.
+- Palabras con características semejantes.
+
+Distinguir entre el significado léxico general y el significado contextual.
+
+No asignar automáticamente a una palabra todos sus posibles significados en cada aparición.
+
+La explicación debe considerar el contexto real.
+
+---
+
+10. EXPLORADOR DE REGLAS GRAMATICALES
+
+Crear una interfaz para consultar las reglas que intervienen en el análisis.
+
+Cada regla debe mostrar:
+
+- Identificador.
+- Descripción.
+- Idioma.
+- Condiciones de aplicación.
+- Características detectadas.
+- Ejemplos reales.
+- Casos que no cumplen la regla.
+- Excepciones.
+- Evidencias relacionadas.
+- Limitaciones.
+
+Permitir acceder a una regla directamente desde la palabra o construcción que está siendo estudiada.
+
+No modificar las reglas existentes.
+
+Leerlas y aprovecharlas.
+
+Las reglas nuevas deben mantenerse separadas de las originales.
+
+---
+
+11. EXPLORADOR DE EVIDENCIAS
+
+Crear una herramienta de trazabilidad.
+
+Cada conclusión importante debe poder relacionarse con:
+
+1. El pasaje.
+2. Las palabras.
+3. Los datos morfológicos.
+4. Las relaciones sintácticas.
+5. Las reglas.
+6. Las evidencias.
+7. Las hipótesis.
+8. Los pasajes paralelos.
+9. Las limitaciones.
+
+Distinguir:
+
+- Datos del corpus.
+- Anotaciones morfológicas.
+- Anotaciones sintácticas.
+- Inferencias.
+- Hipótesis interpretativas.
+
+No presentar una inferencia como un hecho del corpus.
+
+---
+
+12. HERRAMIENTAS DE CÁLCULO Y ESTADÍSTICA LINGÜÍSTICA
+
+Incorporar herramientas cuantitativas que aprovechen los corpus existentes.
+
+No se trata de incorporar calculadoras matemáticas generales.
+
+Se trata de herramientas de análisis lingüístico que permitan medir y comparar características reales del texto bíblico.
+
+Incluir:
+
+A. Frecuencia de palabras
+
+- Frecuencia de un lema.
+- Frecuencia de una forma.
+- Frecuencia por libro.
+- Frecuencia por corpus.
+- Distribución de apariciones.
+
+B. Frecuencia morfológica
+
+- Distribución de casos.
+- Distribución de formas verbales.
+- Distribución de categorías gramaticales.
+- Distribución de género y número.
+- Frecuencia de participios e infinitivos.
+
+C. Frecuencia sintáctica
+
+- Frecuencia de construcciones.
+- Frecuencia de relaciones sintácticas.
+- Apariciones de patrones.
+- Comparación entre libros.
+
+D. Comparación cuantitativa
+
+- Número de coincidencias exactas.
+- Número de coincidencias parciales.
+- Número de estructuras semejantes.
+- Distribución de las coincidencias.
+- Diferencias entre dos patrones.
+
+E. Cálculo de semejanza
+
+Crear un sistema transparente para evaluar la semejanza entre estructuras.
+
+Las características comparadas deben estar identificadas.
+
+No utilizar puntuaciones arbitrarias.
+
+No confundir frecuencia con corrección gramatical.
+
+No confundir frecuencia con significado.
+
+No concluir que una interpretación es correcta solamente porque una construcción aparece muchas veces.
+
+Todos los cálculos deben utilizar datos reales.
+
+---
+
+13. PRÁCTICA CONTEXTUAL
+
+Incorporar ejercicios opcionales relacionados con el versículo que se está estudiando.
+
+No crear cursos.
+
+No crear exámenes obligatorios.
+
+Ejemplos de actividades:
+
+- Identificar la función de una palabra.
+- Reconocer una forma verbal.
+- Identificar un complemento.
+- Comparar dos construcciones.
+- Reconocer una relación sintáctica.
+- Identificar semejanzas entre dos pasajes.
+
+Cada respuesta debe incluir una explicación y su evidencia.
+
+Si no existe información suficiente, no formular la pregunta.
+
+Permitir guardar el progreso localmente.
+
+---
+
+14. FUNCIONAMIENTO COMPLETAMENTE OFFLINE
+
+Todas las nuevas funciones deben trabajar sin conexión a Internet.
+
+No utilizar:
+
+- APIs externas de IA.
+- Modelos generativos remotos.
+- Claves API.
+- Servicios externos obligatorios.
+- Servidores de análisis.
+- Servicios de pago.
+- Consultas remotas para resolver búsquedas.
+
+Utilizar los recursos existentes en el repositorio.
+
+14.1. Recursos que deben aprovecharse
+
+Inspeccionar y reutilizar los corpus, diccionarios, reglas y datos existentes, incluyendo los recursos disponibles en:
+
+- "data/macula_nt"
+- "data/books"
+- Bases de datos griegas.
+- Bases de datos hebreas.
+- Recursos morfológicos.
+- Datos de Strong.
+- Concordancias.
+- Reglas gramaticales.
+- Recursos de traducción.
+- Datos interlineales.
+
+Comprueba las rutas reales antes de utilizarlas.
+
+No asumir que todos los recursos tienen el mismo formato.
+
+14.2. Índices locales
+
+Si el buscador necesita acelerar las consultas, crear índices locales adicionales.
+
+Estos índices deben:
+
+- Ser reconstruibles.
+- Proceder de los datos originales.
+- Evitar duplicar corpus completos.
+- Permitir consultas rápidas.
+- Funcionar sin conexión.
+- Mantener la trazabilidad de cada resultado.
+
+14.3. Persistencia
+
+Guardar preferencias y progreso localmente.
+
+No exigir cuentas.
+
+No exigir sincronización externa.
+
+---
+
+15. INTERFAZ DE USUARIO
+
+La experiencia debe ser sencilla para principiantes y suficientemente profunda para usuarios avanzados.
+
+Crear una interfaz complementaria que respete el diseño y funcionamiento existentes.
+
+No reconstruir el lector original.
+
+15.1. Flujo de estudio
+
+El usuario debe poder:
+
+1. Seleccionar un libro.
+2. Abrir un capítulo.
+3. Seleccionar un versículo.
+4. Leer el texto original.
+5. Comprender su explicación sencilla.
+6. Seleccionar cualquier palabra.
+7. Explorar su gramática.
+8. Consultar las relaciones sintácticas.
+9. Comparar interpretaciones.
+10. Buscar estructuras paralelas.
+11. Abrir los resultados.
+12. Comparar pasajes.
+13. Consultar reglas y evidencias.
+
+15.2. Interfaz de comparación
+
+Cuando se comparen dos construcciones, mostrar sus componentes de manera paralela.
+
+Resaltar:
+
+- Componentes coincidentes.
+- Componentes diferentes.
+- Relaciones compartidas.
+- Relaciones distintas.
+- Datos confirmados.
+- Datos inferidos.
+
+No utilizar indicadores visuales que impliquen que una interpretación doctrinal es superior por razones religiosas.
+
+15.3. Diseño
+
+La interfaz debe ser:
+
+- Moderna.
+- Clara.
+- Profesional.
+- Responsive.
+- Accesible.
+- Rápida.
+- Fácil de utilizar.
+
+Mostrar inicialmente la información esencial y permitir ampliar los detalles.
+
+---
+
+16. ARQUITECTURA DE LOS NUEVOS ARCHIVOS
+
+La siguiente estructura es orientativa.
+
+Primero inspecciona el proyecto y comprueba las rutas existentes.
+
+No crees archivos que ya existan.
+
+No reemplaces ningún recurso original.
+
+Posible estructura:
+
+"js/grammar-engine/extensions/"
+
+- "grammar-pattern-search.js"
+- "pattern-comparison-engine.js"
+- "interpretation-comparison-engine.js"
+- "context-comparison-engine.js"
+- "guided-study-engine.js"
+- "guided-summary-builder.js"
+- "word-explainer.js"
+- "syntax-explainer.js"
+- "construction-explainer.js"
+- "evidence-explorer.js"
+- "grammar-rule-explorer.js"
+- "linguistic-statistics.js"
+- "extension-adapter.js"
+
+Posible estructura:
+
+"js/learning/"
+
+- "learning-content-loader.js"
+- "practice-generator.js"
+- "learning-progress-extension.js"
+
+Posible estructura:
+
+"data/pedagogy/"
+
+- "common/beginner-glossary.json"
+- "common/explanation-templates.json"
+- "greek/cases.json"
+- "greek/verbs.json"
+- "greek/articles.json"
+- "greek/prepositions.json"
+- "greek/constructions.json"
+- "hebrew/morphology.json"
+- "hebrew/verbal-forms.json"
+- "hebrew/particles.json"
+- "hebrew/constructions.json"
+
+Posible estructura:
+
+"data/pattern-index/"
+
+- Índices morfológicos.
+- Índices sintácticos.
+- Definiciones de patrones.
+- Metadatos.
+- Información para reconstrucción.
+
+Posible estructura:
+
+"js/ui-extensions/"
+
+- "ui-guided-study-extension.js"
+- "ui-pattern-search-extension.js"
+- "ui-interpretation-comparison.js"
+- "ui-linguistic-tools.js"
+
+Esta estructura no es obligatoria. Adáptala a las convenciones reales del proyecto.
+
+Crea solamente los archivos necesarios.
+
+No crear archivos vacíos ni módulos decorativos.
+
+---
+
+17. PRUEBAS Y VALIDACIÓN UNIVERSAL
+
+No basta con crear los módulos.
+
+Debes comprobar su funcionamiento con distintos pasajes y construcciones.
+
+Utiliza pruebas nuevas y conserva intactas las pruebas originales.
+
+Los casos de validación deben incluir diferentes:
+
+- Libros.
+- Autores cuando puedan identificarse.
+- Géneros literarios.
+- Construcciones nominales.
+- Construcciones verbales.
+- Formas morfológicas.
+- Relaciones sintácticas.
+- Construcciones griegas.
+- Construcciones hebreas.
+- Pasajes con ambigüedad.
+- Pasajes con datos incompletos.
+
+No utilizar un único versículo como patrón general.
+
+17.1. Pruebas del buscador
+
+Comprobar:
+
+- Búsqueda morfológica.
+- Búsqueda sintáctica.
+- Búsqueda de construcciones.
+- Coincidencias exactas.
+- Coincidencias parciales.
+- Diferencias estructurales.
+- Ausencia de falsos paralelos.
+- Trazabilidad de resultados.
+
+17.2. Pruebas de neutralidad
+
+Comprobar que:
+
+- No existan conclusiones doctrinales obligatorias.
+- No se favorezcan interpretaciones por su popularidad.
+- Se conserven alternativas defendibles.
+- Se muestren evidencias contrarias.
+- No se oculten resultados que dificulten una hipótesis.
+- Se apliquen criterios equivalentes a todos los textos.
+
+17.3. Pruebas pedagógicas
+
+Comprobar que:
+
+- El nivel sencillo sea comprensible.
+- El nivel intermedio explique la gramática.
+- El nivel técnico muestre fundamentos.
+- Cambiar el nivel no altere los resultados.
+- Las explicaciones estén respaldadas.
+- No se inventen datos faltantes.
+
+17.4. Pruebas offline
+
+Desconectar la red y verificar:
+
+- Apertura de la aplicación.
+- Lectura de los corpus disponibles.
+- Análisis.
+- Búsquedas.
+- Comparaciones.
+- Explicaciones.
+- Persistencia local.
+
+17.5. Pruebas de integridad
+
+Comparar el repositorio inicial y final.
+
+Comprobar que:
+
+- Ningún archivo original ha sido editado.
+- Ningún archivo original ha sido eliminado.
+- Ningún archivo original ha sido renombrado.
+- Ningún archivo original ha sido movido.
+- Ninguna funcionalidad original ha sido reemplazada.
+
+---
+
+18. DESARROLLO POR ETAPAS
+
+Trabaja de manera incremental.
+
+No intentes crear todas las funcionalidades en un único bloque de código sin comprobar su funcionamiento.
+
+ETAPA 1. Auditoría
+
+Inspeccionar el proyecto y presentar el inventario de archivos y las posibilidades de extensión.
+
+No modificar nada.
+
+ETAPA 2. Arquitectura complementaria
+
+Crear los módulos independientes y los adaptadores de lectura.
+
+ETAPA 3. Neutralidad y comparación
+
+Implementar la separación de datos, evidencias, inferencias e interpretaciones.
+
+ETAPA 4. Buscador universal
+
+Implementar el buscador morfológico, sintáctico y estructural.
+
+ETAPA 5. Comparación de contextos
+
+Incorporar las herramientas para comparar pasajes y construcciones.
+
+ETAPA 6. Comprensión guiada
+
+Crear las explicaciones sencillas, intermedias y técnicas.
+
+ETAPA 7. Recursos gramaticales
+
+Incorporar los recursos de griego y hebreo.
+
+ETAPA 8. Estadísticas lingüísticas
+
+Implementar las herramientas de frecuencia, comparación y cálculo.
+
+ETAPA 9. Interfaz complementaria
+
+Construir las nuevas pantallas y conectarlas únicamente mediante mecanismos que no modifiquen los archivos originales.
+
+ETAPA 10. Validación
+
+Ejecutar las pruebas y comprobar la integridad de todo el proyecto.
+
+---
+
+19. REQUISITOS DE CALIDAD DEL CÓDIGO
+
+Todo código nuevo debe:
+
+- Ser modular.
+- Estar documentado.
+- Tener responsabilidades claras.
+- Evitar duplicaciones.
+- Manejar errores.
+- Ser reproducible.
+- Ser eficiente.
+- Ser compatible con el funcionamiento offline.
+- Respetar la arquitectura existente.
+- Utilizar las interfaces reales del proyecto.
+- Mantener separados los datos griegos y hebreos.
+- Evitar conclusiones sin evidencia.
+- Evitar identificadores aleatorios cuando se necesite reproducibilidad.
+
+No inventar nombres de funciones, campos o estructuras del motor existente.
+
+Primero inspecciona el código real.
+
+Adapta los nuevos módulos a los esquemas y datos que realmente existen.
+
+Si una funcionalidad no puede implementarse con los datos disponibles, explica la limitación y no simules resultados.
+
+---
+
+20. INFORME FINAL
+
+Al terminar, presenta un informe que incluya:
+
+1. Inventario inicial de archivos.
+2. Carpetas nuevas creadas.
+3. Archivos nuevos creados.
+4. Funcionalidades implementadas.
+5. Funcionalidades probadas.
+6. Funcionalidades pendientes.
+7. Recursos originales reutilizados.
+8. Mecanismos de integración empleados.
+9. Pruebas ejecutadas.
+10. Resultados de las pruebas.
+11. Errores detectados.
+12. Limitaciones de los corpus.
+13. Comprobación del funcionamiento offline.
+14. Verificación de neutralidad.
+15. Verificación de reproducibilidad.
+16. Comparación de hashes del repositorio inicial y final.
+
+Debes indicar claramente qué funcionalidades están completamente operativas y cuáles todavía necesitan trabajo.
+
+No declarar una funcionalidad terminada solamente porque se haya creado un archivo.
+
+No ocultar errores.
+
+No afirmar que una prueba se ha ejecutado si no se ha ejecutado.
+
+No afirmar que los archivos originales están intactos si no has verificado su integridad.
+
+---
+
+21. OBJETIVO FINAL DEL PROYECTO
+
+La finalidad es convertir Biblia Interlineal Premium Web en una herramienta avanzada de investigación y comprensión del texto bíblico original.
+
+Debe permitir que cualquier persona, incluso sin conocimientos previos de griego ni hebreo, pueda:
+
+- Comprender los versículos.
+- Investigar las palabras.
+- Aprender gramática mediante los textos.
+- Analizar construcciones.
+- Encontrar pasajes con estructuras semejantes.
+- Comparar diferentes contextos.
+- Examinar interpretaciones alternativas.
+- Consultar evidencias.
+- Comprender las limitaciones del análisis.
+- Investigar por sí misma.
+
+El sistema debe ser:
+
+- Universal.
+- Objetivo.
+- Doctrinalmente neutral.
+- Lingüísticamente riguroso.
+- Transparente.
+- Pedagógico.
+- Reproducible.
+- Completamente offline.
+
+INSTRUCCIÓN FINAL E INNEGOCIABLE: NO MODIFICAR, ELIMINAR, REEMPLAZAR, MOVER NI RENOMBRAR NINGÚN ARCHIVO ORIGINAL DEL REPOSITORIO. TODAS LAS NUEVAS CAPACIDADES DEBEN AÑADIRSE MEDIANTE ARCHIVOS Y MÓDULOS COMPLEMENTARIOS.
+
+Primero audita. Después presenta el plan de ampliación. Luego implementa las funcionalidades autorizadas de manera incremental, verificando continuamente que el proyecto original permanece intacto.
