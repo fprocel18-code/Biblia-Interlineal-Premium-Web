@@ -279,6 +279,76 @@ function isFiniteVerb(w) {
   return a.includes('verbo') && !a.includes('participio') && !a.includes('infinitivo');
 }
 
+function isCopulativeVerbWord(w) {
+  return ['εἰμί', 'ειμι', 'γίγνομαι', 'γίνομαι'].includes(w?.lemma) ||
+    ['ἦν', 'ἐστίν', 'ἐστί', 'εἰσίν', 'εἰσί', 'ἔσται', 'εἶ'].includes(w?.greekForm);
+}
+
+function isClauseBoundaryToken(w) {
+  const lem = String(w?.lemma || w?.greekForm || '')
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/ς/g, 'σ');
+  return ['και', 'αλλα', 'αλλ', 'οτι', 'ινα', 'οπωσ', 'ωστε', 'ει', 'εαν', 'γαρ', 'ουν', 'δε', 'διο', 'οτε', 'εωσ', 'οταν'].includes(lem) ||
+    (w?.morphAnalysisEs || '').toLowerCase().includes('pronombre relativo');
+}
+
+function getLocalGreekClauseSlice(word, verseWords = []) {
+  const idx = verseWords.findIndex((w) => w.id === word.id || w.position === word.position);
+  if (idx < 0) return verseWords;
+  let start = idx;
+  while (start > 0) {
+    if (isClauseBoundaryToken(verseWords[start])) break;
+    start--;
+  }
+  let end = idx + 1;
+  while (end < verseWords.length) {
+    if (isClauseBoundaryToken(verseWords[end])) break;
+    end++;
+  }
+  return verseWords.slice(start, end);
+}
+
+function findAgreeingArticle(word, verseWords = [], maxDist = 3) {
+  const idx = verseWords.findIndex((w) => w.id === word.id || w.position === word.position);
+  if (idx <= 0) return null;
+  const wLower = (word.morphAnalysisEs || '').toLowerCase();
+  const wCase = extractCaseLabel(wLower);
+  const wNum = extractNumberLabel(wLower);
+  const wGen = extractGenderLabel(wLower);
+  const isInf = wLower.includes('infinitivo');
+
+  for (let i = idx - 1; i >= Math.max(0, idx - maxDist); i--) {
+    const cand = verseWords[i];
+    if (isFiniteVerb(cand) || isClauseBoundaryToken(cand) || isPrepWord(cand)) break;
+    if (!isArticleWord(cand)) continue;
+    if (isInf) {
+      const cGen = extractGenderLabel((cand.morphAnalysisEs || '').toLowerCase());
+      if (!cGen || cGen === 'Neutro') return cand;
+      continue;
+    }
+    const cLower = (cand.morphAnalysisEs || '').toLowerCase();
+    const cCase = extractCaseLabel(cLower);
+    const cNum = extractNumberLabel(cLower);
+    const cGen = extractGenderLabel(cLower);
+    const agrees =
+      (!wCase || !cCase || wCase === cCase) &&
+      (!wNum || !cNum || wNum === cNum) &&
+      (!wGen || !cGen || wGen === cGen);
+    if (agrees) return cand;
+  }
+  return null;
+}
+
+function findNearbyClausePrep(word, verseWords = [], maxDist = 3) {
+  const idx = verseWords.findIndex((w) => w.id === word.id || w.position === word.position);
+  if (idx <= 0) return null;
+  for (let i = idx - 1; i >= Math.max(0, idx - maxDist); i--) {
+    const cand = verseWords[i];
+    if (isFiniteVerb(cand) || isClauseBoundaryToken(cand)) break;
+    if (isPrepWord(cand)) return cand;
+  }
+  return null;
+}
+
 export function buildWordMorphDetail(word, tegmc = null) {
   if (word.corpusSource === 'HEB' || isHebrewMorphCode(word.morphCode)) {
     return buildHebrewMorphDetail(word);
@@ -373,8 +443,10 @@ function buildGreekWordDummiesSummary(word, verseWords, maculaRoleLabel) {
   const gloss = word.glossEs || word.lemma;
   const prev = verseWords.find((w) => w.position === word.position - 1);
   const next = verseWords.find((w) => w.position === word.position + 1);
-  const nearbyPrep = verseWords.find((w) => w.position < word.position && word.position - w.position <= 3 && isPrepWord(w));
-  const nearbyArt = verseWords.find((w) => w.position < word.position && word.position - w.position <= 2 && isArticleWord(w));
+  const nearbyPrep = findNearbyClausePrep(word, verseWords, 3);
+  const nearbyArt = findAgreeingArticle(word, verseWords, 3);
+  const clauseSlice = getLocalGreekClauseSlice(word, verseWords);
+  const clauseCopulative = clauseSlice.find(isCopulativeVerbWord) || null;
 
   if (analysis.includes('artículo')) {
     return next
@@ -411,8 +483,27 @@ function buildGreekWordDummiesSummary(word, verseWords, maculaRoleLabel) {
     return `Es una palabra de acción («${gloss}»): ${extractPersonLabel(analysis) || ''} ${extractNumberLabel(analysis) || ''}. En griego, ${aspectHint}${v ? `, y está en ${v.toLowerCase()}` : ''}.`.replace(/\s+/g, ' ').trim();
   }
   if (analysis.includes('nominativo')) {
-    if (maculaRoleLabel.includes('Predicado') || (verseWords.some((w) => ['εἰμί', 'ειμι', 'γίγνομαι', 'γίνομαι'].includes(w.lemma)) && !nearbyArt)) {
-      return `Está en caso NOMINATIVO sin artículo: aquí describe qué es o qué cualidad tiene el sujeto («${gloss}»), no simplemente un objeto aparte.`;
+    const artSubject = clauseCopulative
+      ? clauseSlice.find((w) =>
+          w.id !== word.id &&
+          !isArticleWord(w) &&
+          (w.morphAnalysisEs || '').toLowerCase().includes('nominativo') &&
+          Boolean(findAgreeingArticle(w, verseWords, 3))
+        )
+      : null;
+    const isPredNom = !nearbyArt && (
+      maculaRoleLabel.includes('Predicado') ||
+      (clauseCopulative && (word.position < clauseCopulative.position || Boolean(artSubject)))
+    );
+    if (isPredNom) {
+      const verbTxt = clauseCopulative ? ` («${clauseCopulative.greekForm}»)` : '';
+      const subjHint = artSubject
+        ? `, mientras que el sujeto de la oración es «${artSubject.greekForm}» (${artSubject.glossEs}), que sí lleva artículo`
+        : '';
+      return `Está en caso NOMINATIVO porque con el verbo copulativo${verbTxt} tanto el sujeto como el predicado van en nominativo. Al ir sin artículo (anartro)${clauseCopulative && word.position < clauseCopulative.position ? ' y delante del verbo' : ''}, «${word.greekForm}» («${gloss}») funciona aquí como predicado nominal que describe qué es o qué cualidad tiene el sujeto${subjHint}.`;
+    }
+    if (nearbyArt) {
+      return `Está en caso NOMINATIVO acompañado de su artículo («${nearbyArt.greekForm} ${word.greekForm}»): en esta oración identifica al sujeto o referente principal («${gloss}»).`;
     }
     return `Está en caso NOMINATIVO: lleva la etiqueta de PROTAGONISTA / SUJETO («${gloss}»), es decir, quien realiza la acción o de quien trata la frase.`;
   }
@@ -451,17 +542,11 @@ export function buildWordSyntaxDetail(word, verseWords, macula = null) {
   const maculaRoleLabel = macula ? getMaculaRoleSpanish(macula.role) : '';
   const confirmedName = maculaRoleLabel ? 'MACULA Greek (SBLGNT · CC BY 4.0)' : null;
 
-  const nearbyArticle = verseWords.find(
-    (other) => other.position < word.position && word.position - other.position <= 3 && isArticleWord(other)
-  );
-  const nearbyPrep = verseWords.find(
-    (other) => other.position < word.position && word.position - other.position <= 3 && isPrepWord(other)
-  );
-  const verbInClause = verseWords.find(isFiniteVerb);
-  const hasCopulative = verseWords.some(
-    (w) => ['εἰμί', 'ειμι', 'γίγνομαι', 'γίνομαι'].includes(w.lemma) ||
-      ['ἦν', 'ἐστίν', 'ἐστί', 'εἰσίν', 'ἔσται'].includes(w.greekForm)
-  );
+  const clauseSlice = getLocalGreekClauseSlice(word, verseWords);
+  const nearbyArticle = findAgreeingArticle(word, verseWords, 3);
+  const nearbyPrep = findNearbyClausePrep(word, verseWords, 3);
+  const verbInClause = clauseSlice.find(isFiniteVerb) || verseWords.find(isFiniteVerb);
+  const hasCopulative = clauseSlice.some(isCopulativeVerbWord);
 
   let role = 'Elemento contextual de la cláusula';
   const explanation = [];
@@ -483,14 +568,27 @@ export function buildWordSyntaxDetail(word, verseWords, macula = null) {
       explanation.push(`Forma un sintagma preposicional junto a «${nearbyPrep.greekForm}», precisando lugar, tiempo, medio, causa o relación.`);
       if (!nearbyArticle) explanation.push('Carece de artículo (común tras preposiciones; no lo vuelve automáticamente indefinido).');
     } else if (analysis.includes('nominativo')) {
-      if (hasCopulative && !nearbyArticle && verbInClause && word.position < verbInClause.position) {
-        role = 'Probable predicado nominal anartro preverbal';
-        explanation.push(`Sustantivo nominativo sin artículo colocado antes del verbo copulativo «${verbInClause.greekForm}». En griego suele expresar cualidad, naturaleza o categoría del sujeto.`);
-        alternatives.push('Cualitativo (énfasis en la esencia o carácter).');
+      const artSubject = hasCopulative
+        ? clauseSlice.find((w) =>
+            w.id !== word.id &&
+            !isArticleWord(w) &&
+            (w.morphAnalysisEs || '').toLowerCase().includes('nominativo') &&
+            Boolean(findAgreeingArticle(w, verseWords, 3))
+          )
+        : null;
+      if (hasCopulative && !nearbyArticle && (maculaRoleLabel.includes('Predicado') || (verbInClause && word.position < verbInClause.position) || artSubject)) {
+        role = word.position < verbInClause?.position
+          ? 'Probable predicado nominal anartro preverbal'
+          : 'Predicado nominal anartro';
+        explanation.push(
+          `Sustantivo en nominativo sin artículo (anartro)${verbInClause && word.position < verbInClause.position ? ` colocado antes del verbo copulativo «${verbInClause.greekForm}»` : ` junto al verbo copulativo «${verbInClause?.greekForm || 'εἰμί'}»`}. ` +
+          `Con verbo copulativo tanto sujeto como predicado van en nominativo${artSubject ? `; aquí el artículo identifica a «${artSubject.greekForm}» como sujeto, mientras que «${word.greekForm}» actúa como predicado nominal` : ''}.`
+        );
+        alternatives.push('Cualitativo (destaca la naturaleza, carácter o categoría del sujeto).');
         alternatives.push('Definido por contexto o indefinido si el discurso lo exigiera.');
       } else if (nearbyArticle) {
         role = `Sujeto o nominal identificado con artículo («${nearbyArticle.greekForm}»)`;
-        explanation.push('Su caso nominativo y artículo lo señalan típicamente como el sujeto o tema del que trata la cláusula.');
+        explanation.push('Su caso nominativo y artículo concordante lo señalan típicamente como el sujeto o tema del que trata la cláusula.');
         alternatives.push('En cláusulas copulativas, el término articulado tiende a ser el sujeto.');
       } else {
         role = 'Nominativo anartro (sujeto, predicado nominal o aposición)';
@@ -665,8 +763,7 @@ export function analyzeVerseSyntax(words, maculaMap = new Map()) {
   // 2. Copulative + Anarthrous Predicate (Colwell / Anarthrous) & Granville Sharp
   const anarthrousNouns = words.filter((w) => {
     const isNoun = (w.morphAnalysisEs || '').toLowerCase().includes('sustantivo');
-    const hasArtBefore = words.some((prev) => prev.position < w.position && w.position - prev.position <= 2 && isArticleWord(prev));
-    return isNoun && !hasArtBefore;
+    return isNoun && !findAgreeingArticle(w, words, 3);
   });
 
   if (hasCopulative && anarthrousNouns.length) {

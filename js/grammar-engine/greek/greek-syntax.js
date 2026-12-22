@@ -217,8 +217,9 @@ function buildGreekClauseObj(index, slice, maculaMap) {
   const hasMacula = slice.some((t) => Boolean(maculaMap.get(t.id)?.role));
 
   const subj = slice.find((t) => maculaMap.get(t.id)?.role === 's') ||
-    slice.find((t) => t.case === 'nominativo' && t.pos !== 'article' && (!copulative || t.id !== slice.find((x) => x.case === 'nominativo' && !hasPrecedingArt(slice, x))?.id)) ||
-    slice.find((t) => t.case === 'nominativo' && t.pos !== 'article');
+    slice.find((t) => maculaMap.get(t.id)?.role !== 'p' && t.case === 'nominativo' && t.pos !== 'article' && hasPrecedingArt(slice, t)) ||
+    slice.find((t) => maculaMap.get(t.id)?.role !== 'p' && t.case === 'nominativo' && t.pos !== 'article' && (!copulative || t.id !== slice.find((x) => x.case === 'nominativo' && !hasPrecedingArt(slice, x))?.id)) ||
+    slice.find((t) => maculaMap.get(t.id)?.role !== 'p' && t.case === 'nominativo' && t.pos !== 'article');
 
   const obj = slice.find((t) => maculaMap.get(t.id)?.role === 'o') ||
     slice.find((t) => t.case === 'acusativo' && t.pos !== 'article' && !hasPrecedingPrep(slice, t));
@@ -278,8 +279,10 @@ function hasPrecedingPrep(tokens, target) {
 export function buildGreekDependencies(tokens, clauses, maculaMap = new Map()) {
   const deps = [];
   const mainVerbByWord = new Map();
+  const clauseByWord = new Map();
   for (const cl of clauses) {
     for (const wId of cl.wordIds) {
+      clauseByWord.set(wId, cl);
       if (cl.mainVerbId) mainVerbByWord.set(wId, cl.mainVerbId);
     }
   }
@@ -289,14 +292,21 @@ export function buildGreekDependencies(tokens, clauses, maculaMap = new Map()) {
     const mac = maculaMap.get(t.id);
     const macRole = mac?.role ? getMaculaRoleSpanish(mac.role) : null;
 
-    // 1. Artículo -> nominal/participio/adjetivo concordante siguiente
+    // 1. Artículo -> nominal/participio/adjetivo concordante siguiente (sin cruzar fronteras)
     if (t.pos === 'article') {
-      const target = tokens.slice(i + 1, Math.min(tokens.length, i + 4)).find(
-        (n) => (n.pos === 'noun' || n.pos === 'adjective' || n.pos === 'participle' || n.pos === 'infinitive') &&
+      let target = null;
+      for (const n of tokens.slice(i + 1, Math.min(tokens.length, i + 4))) {
+        if (n.isFiniteVerb || (n.pos === 'conjunction' && CLAUSE_BOUNDARY_LEMMAS.has(normGreekKey(n.normalizedLemma || n.lemma)))) break;
+        if (
+          (n.pos === 'noun' || n.pos === 'adjective' || n.pos === 'participle' || n.pos === 'infinitive') &&
           (!t.case || !n.case || t.case === n.case || n.pos === 'infinitive') &&
           (!t.number || !n.number || t.number === n.number || n.pos === 'infinitive') &&
           (!t.gender || !n.gender || t.gender === n.gender || n.pos === 'infinitive')
-      );
+        ) {
+          target = n;
+          break;
+        }
+      }
       if (target) {
         deps.push({
           dependentId: t.id,
@@ -351,18 +361,41 @@ export function buildGreekDependencies(tokens, clauses, maculaMap = new Map()) {
         });
       } else if (head && t.pos === 'noun' && !hasPrecedingPrep(tokens, t)) {
         if (t.case === 'nominativo') {
+          const cl = clauseByWord.get(t.id);
+          const hasArt = hasPrecedingArt(tokens, t);
+          let relation = head.isCopulativeLemma ? 'sujeto o predicado nominal' : 'sujeto (candidato)';
+          let alternatives = head.isCopulativeLemma
+            ? ['sujeto de la cláusula copulativa', 'predicado nominal', 'aposición']
+            : ['sujeto principal', 'aposición a otro nominativo'];
+          let rule = 'Caso nominativo junto a verbo finito';
+          let evidence = `«${t.original}» está en nominativo en la cláusula de «${head.original}».`;
+
+          if (head.isCopulativeLemma && cl && cl.subjectId && cl.predicateId && cl.subjectId !== cl.predicateId) {
+            if (t.id === cl.predicateId && !hasArt) {
+              relation = 'predicado nominal anartro (probable)';
+              rule = 'Predicado nominal anartro con verbo copulativo';
+              evidence = `«${t.original}» está en nominativo sin artículo junto a «${head.original}», mientras que otro nominativo en la misma cláusula lleva artículo.`;
+              alternatives = ['predicado nominal cualitativo', 'predicado nominal definido por contexto', 'predicado nominal indefinido'];
+            } else if (t.id === cl.subjectId) {
+              relation = hasArt ? 'sujeto (término articulado)' : 'sujeto (probable)';
+              rule = hasArt ? 'Sujeto articulado en cláusula copulativa' : 'Nominativo sujeto en cláusula copulativa';
+              evidence = hasArt
+                ? `«${t.original}» está en nominativo acompañado de su artículo en la cláusula copulativa de «${head.original}».`
+                : `«${t.original}» figura como candidato a sujeto en la cláusula de «${head.original}».`;
+              alternatives = ['sujeto de la cláusula copulativa', 'predicado nominal (si el contexto lo exigiera)'];
+            }
+          }
+
           deps.push({
             dependentId: t.id,
             dependentText: t.original,
             headId: head.id,
             headText: head.original,
-            relation: head.isCopulativeLemma ? 'sujeto o predicado nominal' : 'sujeto (candidato)',
-            rule: 'Caso nominativo junto a verbo finito',
-            evidence: `«${t.original}» está en nominativo en la cláusula de «${head.original}».`,
+            relation,
+            rule,
+            evidence,
             sourceType: 'INFERENCIA_MORFOLOGICA',
-            alternatives: head.isCopulativeLemma
-              ? ['sujeto de la cláusula copulativa', 'predicado nominal', 'aposición']
-              : ['sujeto principal', 'aposición a otro nominativo']
+            alternatives
           });
         } else if (t.case === 'acusativo') {
           deps.push({
@@ -564,7 +597,16 @@ export function buildGreekWordLayeredExplanation(token, dependencies) {
     else if (token.aspect === 'imperfectivo') simpleParts.push('El tiempo muestra la acción como proceso o costumbre.');
     else if (token.aspect === 'estativo') simpleParts.push('El perfecto resalta algo hecho antes cuyo resultado sigue vigente.');
   } else if (token.case === 'nominativo') {
-    simpleParts.push(`«${token.original}» (${token.glossEs}) lleva la terminación de sujeto o atributo (nominativo).`);
+    const predRel = rels.find((r) => /predicado nominal/i.test(r.relation || '') && !/sujeto o predicado/i.test(r.relation || ''));
+    const subjRel = rels.find((r) => /sujeto/i.test(r.relation || '') && !/sujeto o predicado/i.test(r.relation || ''));
+    if (predRel) {
+      const hasDet = dependencies.some((d) => d.headId === token.id && d.relation === 'determinante');
+      simpleParts.push(`«${token.original}» (${token.glossEs}) está en caso nominativo${hasDet ? '' : ' sin artículo'} y funciona aquí como predicado nominal junto al verbo «${predRel.headText}».`);
+    } else if (subjRel) {
+      simpleParts.push(`«${token.original}» (${token.glossEs}) está en caso nominativo y funciona aquí como sujeto respecto al verbo «${subjRel.headText}».`);
+    } else {
+      simpleParts.push(`«${token.original}» (${token.glossEs}) lleva la terminación de sujeto o atributo (nominativo).`);
+    }
   } else if (token.case === 'genitivo') {
     simpleParts.push(`«${token.original}» (${token.glossEs}) está en genitivo: suele enlazarse con «de / desde» (pertenencia, origen, relación…).`);
   } else if (token.case === 'dativo') {

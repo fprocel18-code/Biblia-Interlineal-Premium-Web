@@ -16,6 +16,7 @@ import {
 } from '../js/grammar-engine/core/explanation-selector.js';
 import { analyzeVerseForUI } from '../js/grammar-engine/core/grammar-engine.js';
 import { buildVerseWordDataList } from '../js/ccat-parser.js';
+import { buildWordSyntaxDetail } from '../js/syntax-analyzer.js';
 import { matchMaculaForVerse } from '../js/data-loader.js';
 import { renderExpertAnalysisSection, buildExpertAnalysisCopyText } from '../js/ui-expert-panel.js';
 
@@ -138,6 +139,16 @@ test('Juan 1:1 — selección pertinente (predicado anartro), 3 niveles y UI lim
   assertCleanOutput(html, copy, 'Juan 1:1');
   assert.ok(html.includes('Guía lingüística aplicada'));
   assert.ok(html.includes('Profundidad:'));
+
+  // Regresión específica: θεὸς (palabra 14) NO debe tomar τὸν (palabra 11) de la cláusula anterior
+  const theos = w[13];
+  const detNoMac = buildWordSyntaxDetail(theos, w, null);
+  assert.ok(detNoMac.contextualRole.toLowerCase().includes('predicado nominal'), 'θεὸς sin MACULA debe reconocerse como predicado nominal');
+  assert.ok(!detNoMac.contextualExplanation.includes('artículo lo señalan'), 'No debe atribuir artículo a θεὸς');
+  assert.ok(detNoMac.dummiesWordSummary.includes('sujeto de la oración es «λόγος»'), 'Debe aclarar que λόγος es el sujeto y θεὸς el predicado');
+  const cl3NoMac = analyzeVerseForUI(w, { verseId: 'nt_jhn:1:1', useCache: false }).clauseAnalyses[2];
+  assert.ok(cl3NoMac.children.find((c) => c.text === 'θεὸς')?.role.includes('predicado nominal'));
+  assert.ok(cl3NoMac.children.find((c) => c.text === 'λόγος')?.role.includes('sujeto'));
 });
 
 const ntRom = loadJson('data/books/nt_rom.json');
