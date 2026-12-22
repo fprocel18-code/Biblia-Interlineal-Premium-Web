@@ -1,15 +1,15 @@
 {
   "schemaVersion": 1,
   "app": "Biblia Interlineal Premium",
-  "version": "bip-6e8739a894b2",
-  "shellVersion": "shell-5d2ad8482a0a",
-  "generatedAt": "2026-12-22T21:00:24.638Z",
-  "totalFiles": 330,
-  "totalBytes": 109128329,
-  "shellFilesCount": 36,
-  "shellBytes": 2747885,
-  "fullFilesCount": 294,
-  "fullBytes": 106380444,
+  "version": "bip-6d73792e17e8",
+  "shellVersion": "shell-f59e374760c7",
+  "generatedAt": "2026-12-22T22:05:09.408Z",
+  "totalFiles": 332,
+  "totalBytes": 109161323,
+  "shellFilesCount": 37,
+  "shellBytes": 2780839,
+  "fullFilesCount": 295,
+  "fullBytes": 106380484,
   "excludedCount": 14,
   "excludedBytes": 101335936,
   "categoryTotals": {
@@ -23,11 +23,11 @@
     },
     "styles": {
       "count": 1,
-      "bytes": 26190
+      "bytes": 27338
     },
     "core_data": {
-      "count": 9,
-      "bytes": 3261772
+      "count": 10,
+      "bytes": 3261812
     },
     "books_greek": {
       "count": 66,
@@ -66,8 +66,8 @@
       "bytes": 6638
     },
     "scripts": {
-      "count": 17,
-      "bytes": 323728
+      "count": 18,
+      "bytes": 355534
     }
   },
   "excluded": [
@@ -233,10 +233,18 @@
     },
     {
       "path": "css/style.css",
-      "size": 26190,
-      "sha256": "6671c17c0d9c57ce25ac58087159d97440412f0e146e3c5991b6c5f112dfd3bb",
+      "size": 27338,
+      "sha256": "43e6e3d8dfb3d3805bc4d699105bddf130ece9b4d263b2f5011c1d9673475aa2",
       "tier": "shell",
       "category": "styles",
+      "gzip": false
+    },
+    {
+      "path": "data/ai_explanations/index.json",
+      "size": 40,
+      "sha256": "a4fceb2a7df2f7b8ba69858035a0b15620725671e2eb7f6725e9b5d8dc28b2ad",
+      "tier": "full",
+      "category": "core_data",
       "gzip": false
     },
     {
@@ -2640,6 +2648,14 @@
       "gzip": false
     },
     {
+      "path": "js/ai-explanations.js",
+      "size": 7102,
+      "sha256": "91cc45430d1c3616541a21f2f0929577166e51b6c419fbb05014a0920a662db8",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
       "path": "js/ccat-parser.js",
       "size": 18803,
       "sha256": "5f467865367f28f6590eb30776810dce0d8bd42e046a9bb323d2253e42ac53db",
@@ -2681,8 +2697,8 @@
     },
     {
       "path": "js/store.js",
-      "size": 30826,
-      "sha256": "a5d0ae5fea0e7c97961423c2d0bc204c4ec8133234536a4db80f5b87258fa5f6",
+      "size": 43855,
+      "sha256": "ce614d0228a65d6b8c47fb16e370817ef92cd8c1815ad0757aa2bcbcfccfa103",
       "tier": "shell",
       "category": "scripts",
       "gzip": false
@@ -2737,8 +2753,8 @@
     },
     {
       "path": "js/ui-interlinear.js",
-      "size": 29585,
-      "sha256": "2700604d0f44498da2f3c76f4f562f9199d521751b7a461799a015120b171cc5",
+      "size": 41260,
+      "sha256": "a89b3159cb925068e1c9e34a96c02eef76c03d0423fc05423f3d5d3b836ee4be",
       "tier": "shell",
       "category": "scripts",
       "gzip": false

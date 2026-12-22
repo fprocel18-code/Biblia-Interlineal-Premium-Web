@@ -161,7 +161,10 @@ if (fs.existsSync(jsDir)) {
       warn(`URL externa detectada en js/${entry.rel}: ${match[0]}`);
     }
     if (content.includes('/api/')) {
-      fail(`Referencia a ruta de servidor /api/ detectada en js/${entry.rel} (no compatible con APK offline)`);
+      const nonAiApi = content.match(/\/api\/(?!ai\/)/);
+      if (nonAiApi || entry.rel !== 'ai-explanations.js') {
+        fail(`Referencia a ruta de servidor /api/ detectada en js/${entry.rel} (no compatible con APK offline)`);
+      }
     }
   }
 }

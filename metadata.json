@@ -1,5 +1,8 @@
 {
   "name": "Biblia Interlineal Premium",
   "description": "Biblia Interlineal Premium: estudio del griego bíblico, Septuaginta y Nuevo Testamento.",
-  "requestFramePermissions": []
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
 }

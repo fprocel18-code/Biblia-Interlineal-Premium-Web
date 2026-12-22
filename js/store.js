@@ -15,6 +15,12 @@ import {
   fetchParallelVerseVersions
 } from './data-loader.js';
 import {
+  getCorpusGroupForSelection,
+  resolveVerseAiExplanation,
+  loadBookAiExplanations,
+  requestAiVerseExplanation
+} from './ai-explanations.js';
+import {
   ensureStrongsLoaded,
   getStrongsStatus,
   getGreekMaps,
@@ -147,8 +153,28 @@ export const state = {
   parallelVersionsFilter: '',
   expandedBatchNotes: { 1: true },
   expandedBatchParallel: { 1: true },
+  expandedBatchAi: { 1: true },
+  showAiExplanation: true,
   parallelVerseState: { key: null, loading: false, error: null, versions: [] },
   batchParallelStates: {},
+
+  // AI Grammatical Explanations (default persisted + IndexedDB + batch queue)
+  aiExplanationsByBook: {},
+  aiLoadingBooks: {},
+  aiGeneratingKeys: {},
+  aiVerseErrorByKey: {},
+  aiBatchJob: {
+    status: 'idle', // 'idle' | 'running' | 'paused' | 'done' | 'error' | 'cancelled'
+    scope: null, // 'CHAPTER' | 'BOOK' | 'NT' | 'AT'
+    scopeLabel: '',
+    total: 0,
+    completed: 0,
+    generated: 0,
+    skipped: 0,
+    failed: 0,
+    currentRef: '',
+    lastError: null
+  },
 
   // Data Collections
   catalog: [],
@@ -401,10 +427,12 @@ export async function loadBookById(bookId, jumpTarget = null) {
       const firstWord = built.words[0];
       const refStr = computeActiveVerseDisplayRef(book, built.chapterKey, built.verseKey);
       loadParallelVersionsForActiveVerse(book, built.chapterKey, built.verseKey);
+      ensureBookAiExplanationsLoaded(book.id).catch(() => {});
       await selectWord(firstWord, refStr, built.words, false);
     } else {
       state.selectedWord = null;
       loadParallelVersionsForActiveVerse(book, built.chapterKey, built.verseKey);
+      ensureBookAiExplanationsLoaded(book.id).catch(() => {});
       notify();
     }
   } catch (err) {
@@ -496,6 +524,9 @@ export function navigateInBook(chapterKey, verseKey) {
 
   const refStr = computeActiveVerseDisplayRef(book, built.chapterKey, built.verseKey);
   loadParallelVersionsForActiveVerse(book, built.chapterKey, built.verseKey);
+  if (!state.aiExplanationsByBook[book.id]) {
+    ensureBookAiExplanationsLoaded(book.id).catch(() => {});
+  }
   if (built.words.length) {
     selectWord(built.words[0], refStr, built.words, false);
   } else {
@@ -920,6 +951,7 @@ export async function initializeApp() {
     state.catalog = catalog;
     state.batch1 = batch1;
     loadBatch1ParallelForVerse(1);
+    ensureBookAiExplanationsLoaded('lxx_gen').catch(() => {});
     if (state.interlinearMode === 'BATCH1' && batch1?.verses?.[0]?.words?.[0]) {
       const targetV = returnTarget?.mode === 'BATCH1'
         ? (batch1.verses.find((x) => String(x.verseGreek) === String(returnTarget.verseKey)) || batch1.verses[0])
@@ -976,4 +1008,365 @@ export async function initializeApp() {
   setTimeout(() => {
     ensureSearchIndexesLoaded();
   }, 500);
+}
+
+// ============================================================================
+// AI Grammatical Explanations: Default Book Loading, Single Verse & Batch Queue
+// ============================================================================
+
+const aiBookLoadInFlight = new Map();
+const aiBatchControl = {
+  active: false,
+  paused: false,
+  cancelled: false,
+  abortController: null,
+  resumeResolver: null
+};
+
+export function makeAiVerseBusyKey(bookId, corpusGroup, chapterKey, verseKey) {
+  return `${bookId}|${corpusGroup}|${chapterKey}|${verseKey}`;
+}
+
+export function getAiExplanationForVerse({
+  bookId,
+  chapterKey,
+  verseKey,
+  otEdition = state.otTextEdition
+}) {
+  const entries = state.aiExplanationsByBook[bookId];
+  if (!entries) return null;
+  const corpusGroup = getCorpusGroupForSelection(bookId, otEdition);
+  return resolveVerseAiExplanation(entries, { chapterKey, verseKey, corpusGroup });
+}
+
+export async function ensureBookAiExplanationsLoaded(bookId, { forceRefresh = false } = {}) {
+  const cleanBook = String(bookId || '').trim();
+  if (!cleanBook) return {};
+  if (!forceRefresh && state.aiExplanationsByBook[cleanBook]) {
+    return state.aiExplanationsByBook[cleanBook];
+  }
+  if (!forceRefresh && aiBookLoadInFlight.has(cleanBook)) {
+    return aiBookLoadInFlight.get(cleanBook);
+  }
+
+  state.aiLoadingBooks = { ...state.aiLoadingBooks, [cleanBook]: true };
+  notify();
+
+  const p = loadBookAiExplanations(cleanBook)
+    .then((entries) => {
+      state.aiExplanationsByBook = {
+        ...state.aiExplanationsByBook,
+        [cleanBook]: entries
+      };
+      const nextLoading = { ...state.aiLoadingBooks };
+      delete nextLoading[cleanBook];
+      state.aiLoadingBooks = nextLoading;
+      aiBookLoadInFlight.delete(cleanBook);
+      notify();
+      return entries;
+    })
+    .catch(() => {
+      const nextLoading = { ...state.aiLoadingBooks };
+      delete nextLoading[cleanBook];
+      state.aiLoadingBooks = nextLoading;
+      aiBookLoadInFlight.delete(cleanBook);
+      notify();
+      return {};
+    });
+
+  aiBookLoadInFlight.set(cleanBook, p);
+  return p;
+}
+
+export async function generateSingleVerseAiExplanation({
+  bookId,
+  chapterKey,
+  verseKey,
+  otEdition = state.otTextEdition,
+  ntMode = state.ntTextFilterMode,
+  force = false
+}) {
+  const corpusGroup = getCorpusGroupForSelection(bookId, otEdition);
+  const busyKey = makeAiVerseBusyKey(bookId, corpusGroup, chapterKey, verseKey);
+  if (state.aiGeneratingKeys[busyKey]) return null;
+
+  state.aiGeneratingKeys = { ...state.aiGeneratingKeys, [busyKey]: true };
+  const prevErrs = { ...state.aiVerseErrorByKey };
+  delete prevErrs[busyKey];
+  state.aiVerseErrorByKey = prevErrs;
+  notify();
+
+  try {
+    const res = await requestAiVerseExplanation({
+      bookId,
+      chapterKey,
+      verseKey,
+      otEdition,
+      ntMode,
+      force
+    });
+    const bookMap = { ...(state.aiExplanationsByBook[bookId] || {}), [res.key]: res.entry };
+    state.aiExplanationsByBook = { ...state.aiExplanationsByBook, [bookId]: bookMap };
+    const nextGen = { ...state.aiGeneratingKeys };
+    delete nextGen[busyKey];
+    state.aiGeneratingKeys = nextGen;
+    notify();
+    showToast(res.cached ? 'Explicación cargada del historial' : 'Explicación gramatical generada y guardada');
+    return res.entry;
+  } catch (err) {
+    const nextGen = { ...state.aiGeneratingKeys };
+    delete nextGen[busyKey];
+    state.aiGeneratingKeys = nextGen;
+    state.aiVerseErrorByKey = {
+      ...state.aiVerseErrorByKey,
+      [busyKey]: err?.message || 'No se pudo generar la explicación.'
+    };
+    notify();
+    return null;
+  }
+}
+
+export function pauseAiBatchGeneration() {
+  if (!aiBatchControl.active || aiBatchControl.paused) return;
+  aiBatchControl.paused = true;
+  state.aiBatchJob = { ...state.aiBatchJob, status: 'paused' };
+  notify();
+}
+
+export function resumeAiBatchGeneration() {
+  if (!aiBatchControl.active || !aiBatchControl.paused) return;
+  aiBatchControl.paused = false;
+  state.aiBatchJob = { ...state.aiBatchJob, status: 'running' };
+  if (aiBatchControl.resumeResolver) {
+    const fn = aiBatchControl.resumeResolver;
+    aiBatchControl.resumeResolver = null;
+    fn();
+  }
+  notify();
+}
+
+export function cancelAiBatchGeneration() {
+  if (!aiBatchControl.active) return;
+  aiBatchControl.cancelled = true;
+  aiBatchControl.paused = false;
+  try {
+    aiBatchControl.abortController?.abort();
+  } catch {
+    // ignore
+  }
+  if (aiBatchControl.resumeResolver) {
+    const fn = aiBatchControl.resumeResolver;
+    aiBatchControl.resumeResolver = null;
+    fn();
+  }
+  state.aiBatchJob = { ...state.aiBatchJob, status: 'cancelled' };
+  notify();
+}
+
+async function waitIfBatchPaused() {
+  while (aiBatchControl.paused && !aiBatchControl.cancelled) {
+    await new Promise((resolve) => {
+      aiBatchControl.resumeResolver = resolve;
+    });
+  }
+}
+
+function isFatalAiBatchError(msg) {
+  const lower = String(msg || '').toLowerCase();
+  return (
+    lower.includes('gemini_api_key') ||
+    lower.includes('servidor de ia') ||
+    lower.includes('no hay conexión con el servidor')
+  );
+}
+
+export async function startAiBatchGeneration(scope) {
+  if (aiBatchControl.active) {
+    showToast('Ya hay una generación masiva en curso');
+    return;
+  }
+  if (!state.catalog?.length) {
+    showToast('Catálogo bíblico aún cargando…');
+    return;
+  }
+
+  const isBatch1 = state.interlinearMode === 'BATCH1';
+  const currentBookId = isBatch1 ? 'lxx_gen' : state.activeBookId;
+  const currentChapterKey = isBatch1 ? '1' : state.activeChapterKey;
+  const effectiveOtEd = isBatch1 ? 'LXX' : state.otTextEdition;
+  const effectiveNtMode = state.ntTextFilterMode || 'HGIB';
+
+  let targetBooks = [];
+  let scopeLabel = '';
+  let estimatedTotal = 0;
+
+  if (scope === 'CHAPTER') {
+    const meta = getBookMeta(currentBookId);
+    if (!meta) return;
+    const book = await loadBook(currentBookId, effectiveNtMode, effectiveOtEd);
+    const ch = (book.chapters || []).find((c) => String(c.c) === String(currentChapterKey)) || book.chapters?.[0];
+    if (!ch) return;
+    targetBooks = [{ meta, book, onlyChapterKey: ch.c }];
+    estimatedTotal = (ch.vs || []).length;
+    scopeLabel = `${meta.nameEs} · Capítulo ${ch.c === 'Prolog' ? 'Prólogo' : ch.c}`;
+  } else if (scope === 'BOOK') {
+    const meta = getBookMeta(currentBookId);
+    if (!meta) return;
+    const book = await loadBook(currentBookId, effectiveNtMode, effectiveOtEd);
+    targetBooks = [{ meta, book, onlyChapterKey: null }];
+    estimatedTotal = (book.chapters || []).reduce((acc, c) => acc + (c.vs || []).length, 0);
+    scopeLabel = `Libro completo: ${meta.nameEs}`;
+  } else if (scope === 'NT') {
+    const ntList = state.catalog.filter((b) => b.testament === 'NT');
+    targetBooks = ntList.map((meta) => ({ meta, book: null, onlyChapterKey: null }));
+    estimatedTotal = ntList.reduce((acc, b) => acc + (Number(b.versesCount) || 0), 0);
+    scopeLabel = 'Todo el Nuevo Testamento (27 libros)';
+  } else if (scope === 'AT') {
+    const otList = state.catalog.filter((b) => b.testament === 'LXX');
+    targetBooks = otList.map((meta) => ({ meta, book: null, onlyChapterKey: null }));
+    estimatedTotal = otList.reduce((acc, b) => acc + (Number(b.versesCount) || 0), 0);
+    scopeLabel = `Todo el Antiguo Testamento (${effectiveOtEd === 'HEBREW' ? 'Hebreo TM' : 'Septuaginta LXX'})`;
+  } else {
+    return;
+  }
+
+  aiBatchControl.active = true;
+  aiBatchControl.paused = false;
+  aiBatchControl.cancelled = false;
+  aiBatchControl.abortController = new AbortController();
+
+  state.aiBatchJob = {
+    status: 'running',
+    scope,
+    scopeLabel,
+    total: estimatedTotal,
+    completed: 0,
+    generated: 0,
+    skipped: 0,
+    failed: 0,
+    currentRef: 'Preparando versículos…',
+    lastError: null
+  };
+  notify();
+
+  try {
+    for (const item of targetBooks) {
+      if (aiBatchControl.cancelled) break;
+      await waitIfBatchPaused();
+      if (aiBatchControl.cancelled) break;
+
+      const meta = item.meta;
+      const otForBook = meta.testament === 'LXX' ? effectiveOtEd : 'LXX';
+      const corpusGroup = getCorpusGroupForSelection(meta.id, otForBook);
+
+      const [book, existingMap] = await Promise.all([
+        item.book ? Promise.resolve(item.book) : loadBook(meta.id, effectiveNtMode, otForBook),
+        ensureBookAiExplanationsLoaded(meta.id)
+      ]);
+
+      const chapters = item.onlyChapterKey
+        ? (book.chapters || []).filter((c) => String(c.c) === String(item.onlyChapterKey))
+        : (book.chapters || []);
+
+      const currentBookMap = { ...(existingMap || {}) };
+
+      for (const ch of chapters) {
+        for (const vs of (ch.vs || [])) {
+          if (aiBatchControl.cancelled) break;
+          await waitIfBatchPaused();
+          if (aiBatchControl.cancelled) break;
+
+          const refLabel = `${meta.nameEs} ${ch.c}:${vs.v}`;
+          const exactKey = `${corpusGroup}:${ch.c}:${vs.v}`;
+
+          if (currentBookMap[exactKey]?.text) {
+            state.aiBatchJob = {
+              ...state.aiBatchJob,
+              completed: state.aiBatchJob.completed + 1,
+              skipped: state.aiBatchJob.skipped + 1,
+              currentRef: refLabel
+            };
+            continue;
+          }
+
+          state.aiBatchJob = {
+            ...state.aiBatchJob,
+            currentRef: refLabel
+          };
+          notify();
+
+          try {
+            const res = await requestAiVerseExplanation({
+              bookId: meta.id,
+              chapterKey: ch.c,
+              verseKey: vs.v,
+              otEdition: otForBook,
+              ntMode: effectiveNtMode,
+              force: false,
+              signal: aiBatchControl.abortController.signal
+            });
+            currentBookMap[res.key] = res.entry;
+            state.aiExplanationsByBook = {
+              ...state.aiExplanationsByBook,
+              [meta.id]: { ...currentBookMap }
+            };
+            state.aiBatchJob = {
+              ...state.aiBatchJob,
+              completed: state.aiBatchJob.completed + 1,
+              generated: res.cached ? state.aiBatchJob.generated : state.aiBatchJob.generated + 1,
+              skipped: res.cached ? state.aiBatchJob.skipped + 1 : state.aiBatchJob.skipped,
+              currentRef: refLabel
+            };
+            notify();
+            // Polite pacing between fresh API generations
+            if (!res.cached && !aiBatchControl.cancelled) {
+              await new Promise((r) => setTimeout(r, 180));
+            }
+          } catch (err) {
+            if (err?.name === 'AbortError' || aiBatchControl.cancelled) break;
+            const errMsg = err?.message || 'Error al generar versículo.';
+            state.aiBatchJob = {
+              ...state.aiBatchJob,
+              completed: state.aiBatchJob.completed + 1,
+              failed: state.aiBatchJob.failed + 1,
+              lastError: `${refLabel}: ${errMsg}`
+            };
+            notify();
+            if (isFatalAiBatchError(errMsg)) {
+              aiBatchControl.cancelled = true;
+              state.aiBatchJob = { ...state.aiBatchJob, status: 'error' };
+              break;
+            }
+            await new Promise((r) => setTimeout(r, 500));
+          }
+        }
+        if (aiBatchControl.cancelled) break;
+      }
+      // Refresh UI after skipping through a book cleanly
+      notify();
+    }
+
+    if (state.aiBatchJob.status === 'running') {
+      state.aiBatchJob = {
+        ...state.aiBatchJob,
+        status: 'done',
+        currentRef: ''
+      };
+      showToast(`Explicaciones listas: ${state.aiBatchJob.generated} generadas, ${state.aiBatchJob.skipped} ya guardadas`);
+    }
+  } catch (err) {
+    if (!aiBatchControl.cancelled) {
+      state.aiBatchJob = {
+        ...state.aiBatchJob,
+        status: 'error',
+        lastError: err?.message || 'Error inesperado durante la generación.'
+      };
+    }
+  } finally {
+    aiBatchControl.active = false;
+    aiBatchControl.paused = false;
+    aiBatchControl.abortController = null;
+    aiBatchControl.resumeResolver = null;
+    notify();
+  }
 }

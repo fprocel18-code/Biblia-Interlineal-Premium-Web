@@ -2,7 +2,7 @@ const SHELL_CACHE_PREFIX = 'bip-shell-';
 const CORPUS_CACHE = 'bip-corpus-v1';
 
 // BEGIN_AUTO_OFFLINE_CONFIG
-const SHELL_VERSION = 'shell-5d2ad8482a0a';
+const SHELL_VERSION = 'shell-f59e374760c7';
 const SHELL_ASSETS = [
   "./",
   "./assets/fonts/gentium_plus.ttf",
@@ -23,6 +23,7 @@ const SHELL_ASSETS = [
   "./data/nt_gloss_map.json",
   "./data/stepbible_tegmc.json",
   "./index.html",
+  "./js/ai-explanations.js",
   "./js/ccat-parser.js",
   "./js/data-loader.js",
   "./js/hebrew-morph.js",
@@ -51,7 +52,7 @@ function toAbsoluteScopeUrl(relPath) {
 }
 
 function isInventoryRequest(pathname) {
-  return pathname.endsWith('/data/offline_inventory.json');
+  return pathname.endsWith('/data/offline_inventory.json') || pathname.includes('/data/ai_explanations/');
 }
 
 function isStaticOrDataRequest(pathname) {

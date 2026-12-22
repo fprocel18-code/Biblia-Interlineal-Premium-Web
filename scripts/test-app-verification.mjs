@@ -337,6 +337,99 @@ await check('10. Store selectWord (NT MACULA + HEB sin MACULA) y CRUD de notas l
   return 'selectWord NT/HEB + notas locales CRUD/export/import OK';
 });
 
+// 11. Explicación gramatical con IA: seguridad, límite 5000 caracteres, persistencia por defecto y UI
+await check('11. Servicio y UI de explicación gramatical IA (<=5000 car., sin sesgos, persistencia y lotes)', async () => {
+  const { createRequire } = await import('node:module');
+  const req = createRequire(import.meta.url);
+  const aiService = req('../ai-service.js');
+
+  // 1) Validación estricta y prevención de path traversal
+  await assert.rejects(
+    () => aiService.explainVerse({ bookId: '../package.json', chapterKey: '1', verseKey: '1' }),
+    /inválido|desconocido/i
+  );
+  assert.throws(() => aiService.resolveBookAiFilePath('../../etc/passwd'), /no válido/i);
+
+  // 2) Límite estricto de 5000 caracteres
+  const overlong = `${'Esta es una oración clara y sencilla sobre el texto bíblico. '.repeat(120)}`;
+  assert.ok(overlong.length > 5000);
+  const clamped = aiService.clampExplanationLength(overlong, 5000);
+  assert.ok(clamped.length <= 5000 && clamped.length > 3500, `Longitud acotada=${clamped.length}`);
+
+  // 3) Flujo completo con cliente simulado + persistencia real y limpieza posterior
+  const targetBook = 'nt_3jn';
+  const targetFile = path.join(ROOT, 'data/ai_explanations', `${targetBook}.json`);
+  const indexFile = path.join(ROOT, 'data/ai_explanations/index.json');
+  const prevTargetExists = fs.existsSync(targetFile);
+  const prevTargetContent = prevTargetExists ? fs.readFileSync(targetFile, 'utf8') : null;
+  const prevIndexContent = fs.existsSync(indexFile) ? fs.readFileSync(indexFile, 'utf8') : null;
+
+  let capturedPayload = null;
+  const stubClient = {
+    interactions: {
+      create: async (params) => {
+        capturedPayload = params;
+        return { output_text: overlong };
+      }
+    }
+  };
+
+  try {
+    const res1 = await aiService.explainVerse({
+      bookId: targetBook,
+      chapterKey: '1',
+      verseKey: '1',
+      otEdition: 'LXX',
+      ntMode: 'HGIB',
+      force: true,
+      clientOverride: stubClient
+    });
+    assert.equal(res1.cached, false);
+    assert.ok(res1.entry.text.length <= 5000);
+    assert.equal(capturedPayload.model, 'gemini-helium');
+    assert.equal(capturedPayload.store, false);
+    assert.ok(capturedPayload.system_instruction.includes('5.000'));
+    assert.ok(capturedPayload.input.includes('3 Juan 1:1'));
+
+    // Segunda lectura sin force debe devolver guardado por defecto sin volver a llamar al modelo
+    let secondCall = false;
+    const res2 = await aiService.explainVerse({
+      bookId: targetBook,
+      chapterKey: '1',
+      verseKey: '1',
+      otEdition: 'LXX',
+      ntMode: 'HGIB',
+      force: false,
+      clientOverride: { interactions: { create: async () => { secondCall = true; return { output_text: 'x' }; } } }
+    });
+    assert.equal(res2.cached, true);
+    assert.equal(secondCall, false);
+    assert.equal(res2.entry.text, res1.entry.text);
+  } finally {
+    if (prevTargetExists && prevTargetContent !== null) fs.writeFileSync(targetFile, prevTargetContent, 'utf8');
+    else if (fs.existsSync(targetFile)) fs.unlinkSync(targetFile);
+    if (prevIndexContent !== null) fs.writeFileSync(indexFile, prevIndexContent, 'utf8');
+  }
+
+  // 4) Verificar controles requeridos en UI justo debajo de versiones paralelas
+  const uiText = fs.readFileSync(path.join(ROOT, 'js/ui-interlinear.js'), 'utf8');
+  for (const needle of [
+    'Explicación gramatical (IA)',
+    'Generar explicación gramatical',
+    'Todo el capítulo',
+    'Todo el libro',
+    'Todo el Nuevo Testamento',
+    'Todo el Antiguo Testamento'
+  ]) {
+    assert.ok(uiText.includes(needle), `Falta elemento UI requerido: ${needle}`);
+  }
+  const parallelPos = uiText.indexOf("renderParallelVersionsAccordion({\n        isOpen: state.showParallelVersions");
+  const aiPos = uiText.indexOf("renderAiExplanationSection({\n        bookId: activeBook.id");
+  assert.ok(parallelPos > 0 && aiPos > parallelPos, 'La explicación gramatical debe renderizarse justo debajo de versiones paralelas');
+
+  return 'Validación path/input, límite <=5000 car., persistencia por defecto y botones (versículo, capítulo, libro, NT, AT) OK';
+});
+
 let failed = 0;
 for (const r of results) {
   if (r.ok) {
