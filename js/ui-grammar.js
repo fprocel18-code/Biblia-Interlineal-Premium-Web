@@ -30,7 +30,7 @@ export function renderGrammarSheet(container) {
         <button type="button" class="icon-btn" id="grCloseBtn" aria-label="Cerrar gramática">${ICONS.close}</button>
         <div style="min-width:0">
           <div style="font-weight:700;font-size:15px">Biblioteca Gramatical (Griego y Hebreo)</div>
-          <div class="muted" style="font-size:11px">${rulesCount} reglas con explicación «con peras y manzanas» · Glosario de ${glossaryCount} términos</div>
+          <div class="muted" style="font-size:11px">${rulesCount} reglas de referencia · Glosario de ${glossaryCount} términos</div>
         </div>
       </div>
     </header>
@@ -66,7 +66,6 @@ function renderRulesTab(body) {
     return (
       (r.title || '').toLowerCase().includes(q) ||
       (r.simpleSummary || '').toLowerCase().includes(q) ||
-      (r.dummiesExplanation || '').toLowerCase().includes(q) ||
       (r.detailedExplanation || '').toLowerCase().includes(q) ||
       (r.category || '').toLowerCase().includes(q)
     );
@@ -96,13 +95,6 @@ function renderRulesTab(body) {
             </div>
           </div>
           <div style="font-size:13px;font-weight:600;color:var(--primary)">${esc(rule.simpleSummary)}</div>
-
-          ${rule.dummiesExplanation ? `
-            <div class="scholar-card compact" style="background:var(--secondary-container);border-color:var(--secondary)">
-              <strong style="font-size:12px;color:var(--on-secondary-container)">Explicación sencilla (con peras y manzanas)</strong>
-              <div style="font-size:13px;line-height:20px;color:var(--text-primary);white-space:pre-line">${esc(rule.dummiesExplanation)}</div>
-            </div>
-          ` : ''}
 
           <div style="font-size:13px;line-height:20px">${esc(rule.detailedExplanation)}</div>
 
@@ -185,15 +177,14 @@ function renderGlossaryTab(body) {
       e.spanishTerm.toLowerCase().includes(q) ||
       e.englishTerm.toLowerCase().includes(q) ||
       e.category.toLowerCase().includes(q) ||
-      e.note.toLowerCase().includes(q) ||
-      (e.dummiesNote || '').toLowerCase().includes(q)
+      e.note.toLowerCase().includes(q)
     );
   });
 
   body.innerHTML = `
     <div class="scholar-card compact">
       <strong style="font-size:15px">Glosario gramatical completo (Griego Koiné y Hebreo Bíblico)</strong>
-      <p class="muted" style="margin:0;font-size:12px">Incluye definiciones técnicas y explicación sencilla («con peras y manzanas») de todos los términos usados en morfología, sintaxis y análisis bíblico.</p>
+      <p class="muted" style="margin:0;font-size:12px">Definiciones técnicas de referencia para los términos empleados en morfología y análisis filológico bíblico.</p>
     </div>
 
     <div class="fast-search-field">
@@ -218,12 +209,6 @@ function renderGlossaryTab(body) {
         </div>
         <div class="mono-font muted" style="font-size:11px">Término técnico / inglés: ${esc(e.englishTerm)}</div>
         <div style="font-size:13px">${esc(e.note)}</div>
-        ${e.dummiesNote ? `
-          <div class="subtle-box" style="background:var(--secondary-container);border-color:var(--secondary)">
-            <strong style="font-size:11px;color:var(--on-secondary-container)">Con peras y manzanas</strong>
-            <div style="font-size:12px;line-height:18px;color:var(--text-primary);white-space:pre-line">${esc(e.dummiesNote)}</div>
-          </div>
-        ` : ''}
       </article>
     `).join('') : '<div class="scholar-card"><p class="muted" style="margin:0">No se encontraron términos en el glosario.</p></div>'}
   `;

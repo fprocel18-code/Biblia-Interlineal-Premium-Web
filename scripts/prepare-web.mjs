@@ -10,7 +10,7 @@ const OUT_MANIFEST = path.join(MANIFEST_DIR, 'www-inventory.json');
 const slimMode = process.argv.includes('--slim');
 
 const ROOT_FILES = ['index.html', 'manifest.webmanifest', 'sw.js'];
-const WEB_DIRS = ['css', 'js', 'assets', 'extensions'];
+const WEB_DIRS = ['css', 'js', 'assets'];
 
 // Raw source Bible JSONs are already precompiled into data/parallel_books/*.json.gz (14 versions, TNM 1987 & 2019 first).
 const RAW_SOURCE_BIBLE_FILES = new Set([

@@ -130,9 +130,9 @@ function buildPanelHtml(s) {
       <button type="button" class="accordion-trigger" data-offline-toggle aria-expanded="${panelExpanded ? 'true' : 'false'}">
         <div style="min-width:0;flex:1">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-            <span class="expert-dot ${meta.dotClass}" aria-hidden="true"></span>
+            <span class="offline-dot ${meta.dotClass}" aria-hidden="true"></span>
             <span class="accordion-title" style="letter-spacing:0.2px">DESCARGA Y ALMACENAMIENTO OFFLINE</span>
-            <span class="expert-badge ${meta.badgeClass}">${esc(meta.shortLabel)}</span>
+            <span class="offline-badge ${meta.badgeClass}">${esc(meta.shortLabel)}</span>
           </div>
           <div class="accordion-subtitle">${esc(subtitle)}</div>
         </div>

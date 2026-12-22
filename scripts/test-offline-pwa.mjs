@@ -39,7 +39,7 @@ await check('manifest.webmanifest válido e instalable para iPad/PWA', () => {
 });
 
 // 2. HTML iOS/iPadOS tags
-await check('index.html, studio.html y calculators.html con meta etiquetas iPadOS', () => {
+await check('index.html con meta etiquetas iPadOS', () => {
   const indexHtml = fs.readFileSync(path.join(ROOT, 'index.html'), 'utf8');
   assert.ok(indexHtml.includes('rel="manifest" href="manifest.webmanifest"'));
   assert.ok(indexHtml.includes('apple-mobile-web-app-capable'));
@@ -49,12 +49,7 @@ await check('index.html, studio.html y calculators.html con meta etiquetas iPadO
   assert.ok(fs.existsSync(path.join(ROOT, 'assets/icons/apple-touch-icon-180.png')));
   assert.ok(fs.existsSync(path.join(ROOT, 'assets/icons/apple-touch-icon-167.png')));
   assert.ok(fs.existsSync(path.join(ROOT, 'assets/icons/apple-touch-icon-152.png')));
-
-  const studioHtml = fs.readFileSync(path.join(ROOT, 'extensions/studio.html'), 'utf8');
-  assert.ok(studioHtml.includes('manifest.webmanifest') && studioHtml.includes('apple-touch-icon'));
-  const calcHtml = fs.readFileSync(path.join(ROOT, 'extensions/linguistic-calculators/ui/calculators.html'), 'utf8');
-  assert.ok(calcHtml.includes('manifest.webmanifest') && calcHtml.includes('apple-touch-icon'));
-  return '3 páginas HTML con etiquetas standalone y PNG apple-touch-icon';
+  return 'index.html con etiquetas standalone y PNG apple-touch-icon';
 });
 
 // 3. Offline inventory completeness & real SHA-256 verification
@@ -64,7 +59,7 @@ await check('data/offline_inventory.json completo y hashes SHA-256 reales', () =
   assert.ok(fs.existsSync(invPath), 'Falta data/offline_inventory.json');
   inventory = JSON.parse(fs.readFileSync(invPath, 'utf8'));
   assert.ok(inventory.totalFiles > 300, `Pocos archivos en inventario: ${inventory.totalFiles}`);
-  assert.ok(inventory.shellFilesCount > 50, `Shell incompleto: ${inventory.shellFilesCount}`);
+  assert.ok(inventory.shellFilesCount >= 35, `Shell incompleto: ${inventory.shellFilesCount}`);
   assert.ok(inventory.fullFilesCount > 200, `Corpus incompleto: ${inventory.fullFilesCount}`);
 
   const paths = new Set(inventory.files.map((f) => f.path));
@@ -93,9 +88,7 @@ await check('data/offline_inventory.json completo y hashes SHA-256 reales', () =
     'assets/fonts/gentium_plus.ttf',
     'assets/fonts/noto_serif_hebrew.ttf',
     'assets/fonts/plus_jakarta_sans.ttf',
-    'assets/fonts/jetbrains_mono.ttf',
-    'extensions/studio.html',
-    'extensions/linguistic-calculators/ui/calculators.html'
+    'assets/fonts/jetbrains_mono.ttf'
   ]) {
     assert.ok(paths.has(required), `Falta en inventario: ${required}`);
   }
@@ -270,9 +263,7 @@ await check('Simulación de subdirectorio GitHub Pages + descarga, verificación
       'data/concordance_greek/shard_0.json',
       'data/concordance_hebrew/shard_0.json',
       'data/lemma_index.json',
-      'data/hebrew_lemma_index.json.gz',
-      'extensions/studio.html',
-      'extensions/linguistic-calculators/ui/calculators.html'
+      'data/hebrew_lemma_index.json.gz'
     ];
 
     // Mock global browser APIs for offline-pwa.js

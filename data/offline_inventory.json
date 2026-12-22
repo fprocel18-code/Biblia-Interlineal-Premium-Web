@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
   "app": "Biblia Interlineal Premium",
-  "version": "bip-9ed9f15e6e6b",
-  "shellVersion": "shell-beac1ff8a059",
-  "generatedAt": "2026-12-22T05:13:28.232Z",
-  "totalFiles": 401,
-  "totalBytes": 110244172,
-  "shellFilesCount": 107,
-  "shellBytes": 3863728,
+  "version": "bip-6e8739a894b2",
+  "shellVersion": "shell-5d2ad8482a0a",
+  "generatedAt": "2026-12-22T21:00:24.638Z",
+  "totalFiles": 330,
+  "totalBytes": 109128329,
+  "shellFilesCount": 36,
+  "shellBytes": 2747885,
   "fullFilesCount": 294,
   "fullBytes": 106380444,
-  "excludedCount": 19,
-  "excludedBytes": 101382864,
+  "excludedCount": 14,
+  "excludedBytes": 101335936,
   "categoryTotals": {
     "fonts": {
       "count": 4,
@@ -23,7 +23,7 @@
     },
     "styles": {
       "count": 1,
-      "bytes": 32042
+      "bytes": 26190
     },
     "core_data": {
       "count": 9,
@@ -61,17 +61,13 @@
       "count": 20,
       "bytes": 7704478
     },
-    "extensions": {
-      "count": 37,
-      "bytes": 394863
-    },
     "app": {
       "count": 2,
-      "bytes": 6652
+      "bytes": 6638
     },
     "scripts": {
-      "count": 51,
-      "bytes": 1038842
+      "count": 17,
+      "bytes": 323728
     }
   },
   "excluded": [
@@ -144,31 +140,6 @@
       "path": "data/TNM 2019.json",
       "size": 7355557,
       "reason": "precompilada_en_parallel_books_json_gz"
-    },
-    {
-      "path": "extensions/integrity-report.json",
-      "size": 1047,
-      "reason": "archivo_desarrollo_o_prueba"
-    },
-    {
-      "path": "extensions/linguistic-calculators/documentation/ARCHITECTURE.md",
-      "size": 4363,
-      "reason": "archivo_desarrollo_o_prueba"
-    },
-    {
-      "path": "extensions/linguistic-calculators/tests/integrity-report.json",
-      "size": 1828,
-      "reason": "archivo_desarrollo_o_prueba"
-    },
-    {
-      "path": "extensions/linguistic-calculators/tests/test-calculators.mjs",
-      "size": 16972,
-      "reason": "archivo_desarrollo_o_prueba"
-    },
-    {
-      "path": "extensions/test-extensions.mjs",
-      "size": 22718,
-      "reason": "archivo_desarrollo_o_prueba"
     }
   ],
   "files": [
@@ -262,8 +233,8 @@
     },
     {
       "path": "css/style.css",
-      "size": 32042,
-      "sha256": "86d10b89971baf5293a62c580883883f08d122e3baf4102c47ce88802173789d",
+      "size": 26190,
+      "sha256": "6671c17c0d9c57ce25ac58087159d97440412f0e146e3c5991b6c5f112dfd3bb",
       "tier": "shell",
       "category": "styles",
       "gzip": false
@@ -2661,313 +2632,17 @@
       "gzip": false
     },
     {
-      "path": "extensions/engine/context-comparison-engine.js",
-      "size": 8018,
-      "sha256": "8b228e7b5cea7370b61f9b6e5fef581e1f9b4ef5df4c359b3256e9dcbc796ecc",
-      "tier": "shell",
-      "category": "extensions",
-      "gzip": false
-    },
-    {
-      "path": "extensions/engine/evidence-explorer.js",
-      "size": 7715,
-      "sha256": "06ae8aae40fc112ed927b4d6c220c8b187fec1764cff33e73fec8eacb47f8d93",
-      "tier": "shell",
-      "category": "extensions",
-      "gzip": false
-    },
-    {
-      "path": "extensions/engine/extension-adapter.js",
-      "size": 6165,
-      "sha256": "c3625e27f04289f9a6e73545d7eece55a03fbff9ab91e259367c1d9dc720fce0",
-      "tier": "shell",
-      "category": "extensions",
-      "gzip": false
-    },
-    {
-      "path": "extensions/engine/grammar-pattern-search.js",
-      "size": 48943,
-      "sha256": "258270df78067b28f2f4154876a02a3b45cb3523c6929ad976fa4fc22394b0f9",
-      "tier": "shell",
-      "category": "extensions",
-      "gzip": false
-    },
-    {
-      "path": "extensions/engine/grammar-rule-explorer.js",
-      "size": 5314,
-      "sha256": "e00cc853913da1cec71c36dec26b48ac3596be553c0957c6c35125c9c05e31fe",
-      "tier": "shell",
-      "category": "extensions",
-      "gzip": false
-    },
-    {
-      "path": "extensions/engine/guided-study-engine.js",
-      "size": 12830,
-      "sha256": "ffd0c12370b6e364353099fca5fcc13ce9b1a8ce64ba2f5413b60d0006886268",
-      "tier": "shell",
-      "category": "extensions",
-      "gzip": false
-    },
-    {
-      "path": "extensions/engine/interpretation-comparison-engine.js",
-      "size": 3985,
-      "sha256": "f3d7c001586c2c0bfa068c050908193203c6a4e9a9586fe48cd0c85f29384ae9",
-      "tier": "shell",
-      "category": "extensions",
-      "gzip": false
-    },
-    {
-      "path": "extensions/engine/linguistic-statistics.js",
-      "size": 7042,
-      "sha256": "147e5dcb5ca3f15b798c7d4436a8965f9a4b753dabfbeaf2fe13ceaf9b69fe1d",
-      "tier": "shell",
-      "category": "extensions",
-      "gzip": false
-    },
-    {
-      "path": "extensions/engine/pattern-comparison-engine.js",
-      "size": 2515,
-      "sha256": "7f097109c7d29e002abf677525fae45b6da9347683d262981a963fe2d907fad4",
-      "tier": "shell",
-      "category": "extensions",
-      "gzip": false
-    },
-    {
-      "path": "extensions/engine/word-display-helper.js",
-      "size": 10169,
-      "sha256": "925c7567d180af44a16809c8c0463390d24080236ae139ecbedde9ccabf15bda",
-      "tier": "shell",
-      "category": "extensions",
-      "gzip": false
-    },
-    {
-      "path": "extensions/learning/learning-progress-extension.js",
-      "size": 3356,
-      "sha256": "dc7c174b70d7729aae55047f4f81758bea41fe08d3936f9056ebd800b07b701a",
-      "tier": "shell",
-      "category": "extensions",
-      "gzip": false
-    },
-    {
-      "path": "extensions/learning/practice-generator.js",
-      "size": 10348,
-      "sha256": "6817c2c3e44bf348698f1c4d21242276c2ecada63106eb516735ef54225b4ffb",
-      "tier": "shell",
-      "category": "extensions",
-      "gzip": false
-    },
-    {
-      "path": "extensions/linguistic-calculators/comparison/construction-context-calc.js",
-      "size": 5693,
-      "sha256": "576e2dda069db5fa804b1adde1e1bc77ce48803058ee0018525129a471ce7bd1",
-      "tier": "shell",
-      "category": "extensions",
-      "gzip": false
-    },
-    {
-      "path": "extensions/linguistic-calculators/comparison/structural-similarity-calc.js",
-      "size": 3765,
-      "sha256": "fa7826475f01026894cbedc5c30d5517f54b08f80d39761c668c7fff7e654340",
-      "tier": "shell",
-      "category": "extensions",
-      "gzip": false
-    },
-    {
-      "path": "extensions/linguistic-calculators/comparison/translation-comparator-calc.js",
-      "size": 4670,
-      "sha256": "3d310feb12016dc836a10b13b19551dfa717d45e29e8374b61e51ec73be28e69",
-      "tier": "shell",
-      "category": "extensions",
-      "gzip": false
-    },
-    {
-      "path": "extensions/linguistic-calculators/concordance/frequency-concordance-calc.js",
-      "size": 3598,
-      "sha256": "6f5f836cf1410dfab14d75d0d7818de71bd35763b10491a4abb276e05b142b07",
-      "tier": "shell",
-      "category": "extensions",
-      "gzip": false
-    },
-    {
-      "path": "extensions/linguistic-calculators/concordance/root-lemma-explorer.js",
-      "size": 5538,
-      "sha256": "bf143c83e8f3ae33304b9a38bb8e8dbe2098bf0c50493202dbd1397776b1a3dd",
-      "tier": "shell",
-      "category": "extensions",
-      "gzip": false
-    },
-    {
-      "path": "extensions/linguistic-calculators/core/calculator-adapter.js",
-      "size": 5254,
-      "sha256": "7b5eb024b4a265771dce04712d67e7f743e30b699c20f608b5d4c75fdf2dc079",
-      "tier": "shell",
-      "category": "extensions",
-      "gzip": false
-    },
-    {
-      "path": "extensions/linguistic-calculators/core/layered-explanation.js",
-      "size": 3001,
-      "sha256": "2299554037236e1e8f5c8db673c842a0976dff23d3059a61f24e80bd7dcfbb3a",
-      "tier": "shell",
-      "category": "extensions",
-      "gzip": false
-    },
-    {
-      "path": "extensions/linguistic-calculators/core/transliteration.js",
-      "size": 3034,
-      "sha256": "b783555ad1b9112823e3400e05eaf5e04692759c2de8084ebc9aa329097c6a11",
-      "tier": "shell",
-      "category": "extensions",
-      "gzip": false
-    },
-    {
-      "path": "extensions/linguistic-calculators/greek/greek-case-prep-calc.js",
-      "size": 6351,
-      "sha256": "6e6ef3d639044042b07a12e429d52673994f870b6447f52850adb175eb43429f",
-      "tier": "shell",
-      "category": "extensions",
-      "gzip": false
-    },
-    {
-      "path": "extensions/linguistic-calculators/greek/greek-morphology-calc.js",
-      "size": 5865,
-      "sha256": "7e7e866276dbeb8707499ca3a9ec9a0ec29c267dcc722f2450e07df01174a60d",
-      "tier": "shell",
-      "category": "extensions",
-      "gzip": false
-    },
-    {
-      "path": "extensions/linguistic-calculators/greek/greek-verb-calc.js",
-      "size": 7536,
-      "sha256": "eda84df5ea8d808547f0c482137886ef925c9b5b6928005ddee2b60b5553a26a",
-      "tier": "shell",
-      "category": "extensions",
-      "gzip": false
-    },
-    {
-      "path": "extensions/linguistic-calculators/hebrew/hebrew-morphology-calc.js",
-      "size": 6513,
-      "sha256": "2c47e8352d53205ad45e10d35b3e82e0191e5dc3dd7f2bd1544ea597fa9cd5e0",
-      "tier": "shell",
-      "category": "extensions",
-      "gzip": false
-    },
-    {
-      "path": "extensions/linguistic-calculators/hebrew/hebrew-relations-calc.js",
-      "size": 5955,
-      "sha256": "58466032891ff432e95ac2e8fa6851b61d9b15352ba07d47b27759b8b057153c",
-      "tier": "shell",
-      "category": "extensions",
-      "gzip": false
-    },
-    {
-      "path": "extensions/linguistic-calculators/hebrew/hebrew-verb-calc.js",
-      "size": 5786,
-      "sha256": "dc513ce85bc661e29a748f8083600cae13485cb863b2e7ad906a3c946634990a",
-      "tier": "shell",
-      "category": "extensions",
-      "gzip": false
-    },
-    {
-      "path": "extensions/linguistic-calculators/pedagogy/calculator-guided-flow.js",
-      "size": 5536,
-      "sha256": "5637f029a132e07d92298660f8c33cc8f560a7613cd7cf7bd9b5adea5712a87e",
-      "tier": "shell",
-      "category": "extensions",
-      "gzip": false
-    },
-    {
-      "path": "extensions/linguistic-calculators/syntax/structure-analyzer.js",
-      "size": 6996,
-      "sha256": "ac427c79de4eddf4b52d193f151cd8f0db6f0dc4a335c37f2c5583ed3232e5eb",
-      "tier": "shell",
-      "category": "extensions",
-      "gzip": false
-    },
-    {
-      "path": "extensions/linguistic-calculators/syntax/syntax-tree-builder.js",
-      "size": 5596,
-      "sha256": "4ae16545d01322400e5cd4ca6d34222d014055987896702ad303c5e1bf1f1db7",
-      "tier": "shell",
-      "category": "extensions",
-      "gzip": false
-    },
-    {
-      "path": "extensions/linguistic-calculators/ui/calculators.css",
-      "size": 4824,
-      "sha256": "f3a5624b5924933e0e052f29b5f0ff7e21a1ffcfb18d13c97da263080d2233d9",
-      "tier": "shell",
-      "category": "extensions",
-      "gzip": false
-    },
-    {
-      "path": "extensions/linguistic-calculators/ui/calculators.html",
-      "size": 5855,
-      "sha256": "e92c3f01cb74f426ce1d8807eeba6e287861eb69c2132edccbe0939f5c7ac777",
-      "tier": "shell",
-      "category": "extensions",
-      "gzip": false
-    },
-    {
-      "path": "extensions/linguistic-calculators/ui/calculators.js",
-      "size": 65741,
-      "sha256": "73843c2bed8a76896ff11ab161b3c596a848af9c5a203c5d06ece72db166046c",
-      "tier": "shell",
-      "category": "extensions",
-      "gzip": false
-    },
-    {
-      "path": "extensions/pedagogy/greek-concepts.json",
-      "size": 11878,
-      "sha256": "7ad400dbb19e16b7f803b601a2bd55bb6a6b0a2f8fccd5434cab75c071d543b3",
-      "tier": "shell",
-      "category": "extensions",
-      "gzip": false
-    },
-    {
-      "path": "extensions/pedagogy/hebrew-concepts.json",
-      "size": 11079,
-      "sha256": "60e45403c38d7dca6c64a4f0a0de64d2ba3ea45bc1be268a3c9ed7c7be11e4c5",
-      "tier": "shell",
-      "category": "extensions",
-      "gzip": false
-    },
-    {
-      "path": "extensions/studio.css",
-      "size": 9533,
-      "sha256": "6e5f057a8c64c3e5f0074f787f29ed78b066662c884324c3f49fb69e2eaa9550",
-      "tier": "shell",
-      "category": "extensions",
-      "gzip": false
-    },
-    {
-      "path": "extensions/studio.html",
-      "size": 4922,
-      "sha256": "154030379516cfb2e610010b0737396a2422a6139cbf089c35543f0c6c0d199e",
-      "tier": "shell",
-      "category": "extensions",
-      "gzip": false
-    },
-    {
-      "path": "extensions/studio.js",
-      "size": 63944,
-      "sha256": "f690b1ee00b3b600f9230baee0d95fd7eb712c8a03c610a27339f6469c4dbd8a",
-      "tier": "shell",
-      "category": "extensions",
-      "gzip": false
-    },
-    {
       "path": "index.html",
-      "size": 5774,
-      "sha256": "804ce65a5e9324c107baf7f49336c298f0adf9784fb5fb28b2ec285cd1829864",
+      "size": 5760,
+      "sha256": "8a959ec8db2a3bcc9cccae056259a15ab2286b1a453800e816756bfca0c06a83",
       "tier": "shell",
       "category": "app",
       "gzip": false
     },
     {
       "path": "js/ccat-parser.js",
-      "size": 23789,
-      "sha256": "5146083898f79e0ad4cfcf2e747520f79c0627dadd97b9a75d7a2958196fa9ee",
+      "size": 18803,
+      "sha256": "5f467865367f28f6590eb30776810dce0d8bd42e046a9bb323d2253e42ac53db",
       "tier": "shell",
       "category": "scripts",
       "gzip": false
@@ -2981,273 +2656,9 @@
       "gzip": false
     },
     {
-      "path": "js/grammar-engine/core/clause-analysis-builder.js",
-      "size": 9677,
-      "sha256": "d3a40530241c3d97883438735553b483e5381e42cd16787411eeea60f9e3a74a",
-      "tier": "shell",
-      "category": "scripts",
-      "gzip": false
-    },
-    {
-      "path": "js/grammar-engine/core/constants.js",
-      "size": 2276,
-      "sha256": "400acf146e53ac82e950be874bf61221b0218475a00b1de39861ae8a9a90d1be",
-      "tier": "shell",
-      "category": "scripts",
-      "gzip": false
-    },
-    {
-      "path": "js/grammar-engine/core/evidence-engine.js",
-      "size": 3519,
-      "sha256": "25a075d836d2f96a90d50822f0487f4c1b0a7f59cada742dbba92ea34ae43cc4",
-      "tier": "shell",
-      "category": "scripts",
-      "gzip": false
-    },
-    {
-      "path": "js/grammar-engine/core/explanation-builder.js",
-      "size": 4921,
-      "sha256": "94b6b5b1b84e5daccd3801c6c4f84bd58b5fe85bd48f6bfe1efa8ce703ed1e96",
-      "tier": "shell",
-      "category": "scripts",
-      "gzip": false
-    },
-    {
-      "path": "js/grammar-engine/core/explanation-library.js",
-      "size": 186593,
-      "sha256": "98759985fa976d524f4777f11197c1f54392994ff3f9140d036ebe85770421db",
-      "tier": "shell",
-      "category": "scripts",
-      "gzip": false
-    },
-    {
-      "path": "js/grammar-engine/core/explanation-selector.js",
-      "size": 32387,
-      "sha256": "8bbea3a4064c627476d2e48c988d4cf6d1acc851dd3102f39dacc414ee803a7c",
-      "tier": "shell",
-      "category": "scripts",
-      "gzip": false
-    },
-    {
-      "path": "js/grammar-engine/core/grammar-engine.js",
-      "size": 2589,
-      "sha256": "0e84c78949b3f1547f43d1da5e76ae43a0d285a0940fa3ecdc0150f053685508",
-      "tier": "shell",
-      "category": "scripts",
-      "gzip": false
-    },
-    {
-      "path": "js/grammar-engine/core/hypothesis-engine.js",
-      "size": 8602,
-      "sha256": "f3d715f51e7523d3bb75b42bee6d5a1407978ccb66606268b960cb9a309518f6",
-      "tier": "shell",
-      "category": "scripts",
-      "gzip": false
-    },
-    {
-      "path": "js/grammar-engine/core/language-detector.js",
-      "size": 1336,
-      "sha256": "8781cf444e3b0edfd2592df1b355a8831a25c6e5ddef8492c33f5f96361801d4",
-      "tier": "shell",
-      "category": "scripts",
-      "gzip": false
-    },
-    {
-      "path": "js/grammar-engine/core/linguistic-presenter.js",
-      "size": 13104,
-      "sha256": "9f945cd0088bd69065232bf808f3e69cc6a6fcfef2eb16e48a8df25920629be5",
-      "tier": "shell",
-      "category": "scripts",
-      "gzip": false
-    },
-    {
-      "path": "js/grammar-engine/core/normalization-engine.js",
-      "size": 3418,
-      "sha256": "e46d2da74c1af354adc31fe49e5bdc39ee94a499afa591bd9578bc4c6d1f9dc6",
-      "tier": "shell",
-      "category": "scripts",
-      "gzip": false
-    },
-    {
-      "path": "js/grammar-engine/core/reasoning-trace.js",
-      "size": 770,
-      "sha256": "2fa50239e79dd68eaf0734e9a57309dc541721d64a3061c29bc54d719f86ff47",
-      "tier": "shell",
-      "category": "scripts",
-      "gzip": false
-    },
-    {
-      "path": "js/grammar-engine/core/rule-engine.js",
-      "size": 3849,
-      "sha256": "3a1bed7f08fcce2dd431583319cc179bfcccc03aaccda5953afdc878258c40d0",
-      "tier": "shell",
-      "category": "scripts",
-      "gzip": false
-    },
-    {
-      "path": "js/grammar-engine/core/translation-engine.js",
-      "size": 2203,
-      "sha256": "83da9027342974c78ca2b0d0d1ec0373acc37ecb4824979ae470e2926de2dd39",
-      "tier": "shell",
-      "category": "scripts",
-      "gzip": false
-    },
-    {
-      "path": "js/grammar-engine/greek/greek-engine.js",
-      "size": 61866,
-      "sha256": "9c8569fe14685351da4c52c19a3ff0902335fb1a2142cada44ac940acf9adcb7",
-      "tier": "shell",
-      "category": "scripts",
-      "gzip": false
-    },
-    {
-      "path": "js/grammar-engine/greek/greek-morphology.js",
-      "size": 12012,
-      "sha256": "3d50ceef85262fa03be7d2a8b1bf45fe53da134f804b48b6517073a80d445d40",
-      "tier": "shell",
-      "category": "scripts",
-      "gzip": false
-    },
-    {
-      "path": "js/grammar-engine/greek/greek-rules-kb.js",
-      "size": 27445,
-      "sha256": "9276f1ca87b8fb8338acbb37f2911e9cff76a1eff34a8a6488003473a8753d45",
-      "tier": "shell",
-      "category": "scripts",
-      "gzip": false
-    },
-    {
-      "path": "js/grammar-engine/greek/greek-syntax.js",
-      "size": 32102,
-      "sha256": "a1a5e0589f98ca4d874245736db603d31b97623c4772eaaee3f23494cb68d86a",
-      "tier": "shell",
-      "category": "scripts",
-      "gzip": false
-    },
-    {
-      "path": "js/grammar-engine/hebrew/hebrew-engine.js",
-      "size": 22534,
-      "sha256": "6974f8c9993ccea3f2572d0b07dff327e78162c67e5102d4b9d1bba1c22d494e",
-      "tier": "shell",
-      "category": "scripts",
-      "gzip": false
-    },
-    {
-      "path": "js/grammar-engine/hebrew/hebrew-evaluator.js",
-      "size": 4034,
-      "sha256": "db6d1b9451f1edb4413eafdd99cb5f8b6a43e1671884db24d38769845035b850",
-      "tier": "shell",
-      "category": "scripts",
-      "gzip": false
-    },
-    {
-      "path": "js/grammar-engine/hebrew/hebrew-morphology.js",
-      "size": 8787,
-      "sha256": "a88aad9abdb2f7b2704bb8d61afc659f7c6484b27e439d651ca019db56962001",
-      "tier": "shell",
-      "category": "scripts",
-      "gzip": false
-    },
-    {
-      "path": "js/grammar-engine/hebrew/hebrew-rules-kb.js",
-      "size": 12225,
-      "sha256": "fc0b7fe2c002a400b7522809a6f2687beaf81f68cca6fe44da8ed2d14ce83c44",
-      "tier": "shell",
-      "category": "scripts",
-      "gzip": false
-    },
-    {
-      "path": "js/grammar-engine/hebrew/hebrew-syntax.js",
-      "size": 12681,
-      "sha256": "a5e8940404e3963fbfd9c996888edb546b567ce5792f5c3d28950083384c9748",
-      "tier": "shell",
-      "category": "scripts",
-      "gzip": false
-    },
-    {
-      "path": "js/grammar-engine/math/constraint-engine.js",
-      "size": 8139,
-      "sha256": "cdc626418142ce2ea8d6c9be96c05e8854bb0720e2f8df1ac96a7f4f80be1615",
-      "tier": "shell",
-      "category": "scripts",
-      "gzip": false
-    },
-    {
-      "path": "js/grammar-engine/math/context-evaluator.js",
-      "size": 5133,
-      "sha256": "6b823cecffc2a081787519053ed1bac3b12327157aafe0c81462d3ea811fe36c",
-      "tier": "shell",
-      "category": "scripts",
-      "gzip": false
-    },
-    {
-      "path": "js/grammar-engine/math/hypothesis-scorer.js",
-      "size": 17610,
-      "sha256": "14020fa8585f2fa84c23a40d64d54758e78bb0e96be2a77e38476655951a76f7",
-      "tier": "shell",
-      "category": "scripts",
-      "gzip": false
-    },
-    {
-      "path": "js/grammar-engine/math/math-config.js",
-      "size": 9532,
-      "sha256": "6ba0fb72c51ce0c8331fa654111707e6f6a9e977cf5d923004295101279b66ba",
-      "tier": "shell",
-      "category": "scripts",
-      "gzip": false
-    },
-    {
-      "path": "js/grammar-engine/math/morphology-evaluator.js",
-      "size": 9109,
-      "sha256": "841daa4eb411d17db46f53aedfead4f20ca410123e1dba0dadc306f2015548cf",
-      "tier": "shell",
-      "category": "scripts",
-      "gzip": false
-    },
-    {
-      "path": "js/grammar-engine/math/preposition-evaluator.js",
-      "size": 17784,
-      "sha256": "09df2bc455c6d16055a543f8a2d4464ab2a07740dfcd2374034c583794feedfc",
-      "tier": "shell",
-      "category": "scripts",
-      "gzip": false
-    },
-    {
-      "path": "js/grammar-engine/math/semantic-evaluator.js",
-      "size": 7347,
-      "sha256": "08121db5ef6dc5fcf8535bff65705c309b3a06f6944ffbd1556d6ede1e0a0d37",
-      "tier": "shell",
-      "category": "scripts",
-      "gzip": false
-    },
-    {
-      "path": "js/grammar-engine/math/syntax-evaluator.js",
-      "size": 6013,
-      "sha256": "c98371f7eb68aa2fddd44b9d01c8e7482a2a86371feb600a5d190fe61832159f",
-      "tier": "shell",
-      "category": "scripts",
-      "gzip": false
-    },
-    {
-      "path": "js/grammar-engine/math/verbal-constructions-evaluator.js",
-      "size": 17438,
-      "sha256": "595430c1e029bd65768763fe627fea3ce3d064fd38694808d23b0931b9321dff",
-      "tier": "shell",
-      "category": "scripts",
-      "gzip": false
-    },
-    {
-      "path": "js/grammar-engine/offline/offline-manager.js",
-      "size": 3366,
-      "sha256": "70389cedcb0f18cff0b59d3fc0e3b05b2c89c2ac5b2e0512406071ff53494485",
-      "tier": "shell",
-      "category": "scripts",
-      "gzip": false
-    },
-    {
       "path": "js/hebrew-morph.js",
-      "size": 26260,
-      "sha256": "5cd114cb4d3c0b788c1684dd7188b4432bc97ea5d791358d4f5ff160d2c38d7e",
+      "size": 9110,
+      "sha256": "15a876edf8cf0fb37e58d92f0d02a1c7887b00f67a62264b1e3386cc72025ac3",
       "tier": "shell",
       "category": "scripts",
       "gzip": false
@@ -3270,8 +2681,8 @@
     },
     {
       "path": "js/store.js",
-      "size": 33690,
-      "sha256": "255028b9e7a753b29eeb4d28c29f39085354017ff9c35ae131712a4560395905",
+      "size": 30826,
+      "sha256": "a5d0ae5fea0e7c97961423c2d0bc204c4ec8133234536a4db80f5b87258fa5f6",
       "tier": "shell",
       "category": "scripts",
       "gzip": false
@@ -3286,8 +2697,8 @@
     },
     {
       "path": "js/syntax-analyzer.js",
-      "size": 107784,
-      "sha256": "ebdd29c38f5ab9d5e1a78fb81e7078850a59df9f453b614a7979e265e83979af",
+      "size": 63396,
+      "sha256": "1ce75d1779f56d058b7afe87e5b65f3dd986043493999eef82eba256f0ce4fc2",
       "tier": "shell",
       "category": "scripts",
       "gzip": false
@@ -3301,17 +2712,9 @@
       "gzip": false
     },
     {
-      "path": "js/ui-expert-panel.js",
-      "size": 34758,
-      "sha256": "36873bcdb5085a7ac47d6ff8cdd8a866023628eb558abbabe3f43b0572b156e5",
-      "tier": "shell",
-      "category": "scripts",
-      "gzip": false
-    },
-    {
       "path": "js/ui-grammar.js",
-      "size": 11560,
-      "sha256": "bc42140b064568da1f5f8f0c301458c2ddb1ba7769378b13cdac033b1d44d040",
+      "size": 10474,
+      "sha256": "c4f23e227f038660afdf31fb3c68cc2c7b8602983fb9005959aa15a1403398e5",
       "tier": "shell",
       "category": "scripts",
       "gzip": false
@@ -3326,16 +2729,16 @@
     },
     {
       "path": "js/ui-inspector.js",
-      "size": 22746,
-      "sha256": "383242ca86865ab68329e9f20a9d4a9c5af3f365fb93230d7f2991b48335c253",
+      "size": 18252,
+      "sha256": "e780ee22b09c120bef33b70d13cd27c44fe58533a60143d6fa8ceea7a72a4f98",
       "tier": "shell",
       "category": "scripts",
       "gzip": false
     },
     {
       "path": "js/ui-interlinear.js",
-      "size": 64574,
-      "sha256": "0e7545f351fea20d46de9d9d4e513e4e71bd63eab208a114263ee8532e768c6f",
+      "size": 29585,
+      "sha256": "2700604d0f44498da2f3c76f4f562f9199d521751b7a461799a015120b171cc5",
       "tier": "shell",
       "category": "scripts",
       "gzip": false
@@ -3350,8 +2753,8 @@
     },
     {
       "path": "js/ui-offline.js",
-      "size": 12952,
-      "sha256": "3b97f237bc1b4f7ee240307932056784f7606b35d977924dc67d578c540e7fdc",
+      "size": 12954,
+      "sha256": "61d47166579233aeea25aec13ab032e2376885a9712f9a517fd6a14fa0470187",
       "tier": "shell",
       "category": "scripts",
       "gzip": false

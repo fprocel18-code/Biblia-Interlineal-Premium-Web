@@ -21,13 +21,13 @@ Todos los cálculos y datos se ejecutan localmente en el dispositivo, sin inteli
 2. En la pantalla **Inicio**, baja hasta la sección **DESCARGA Y ALMACENAMIENTO OFFLINE** y tócala para desplegarla.
 3. Pulsa **DESCARGAR TODOS LOS RECURSOS**.
    - El sistema descarga por bloques todos los archivos necesarios (~110 MB en total), incluyendo:
-     - Interfaz, hojas de estilo, scripts y extensiones (`Estudio Extendido` y `Calculadoras`).
+     - Interfaz, hojas de estilo y scripts de la aplicación.
      - Las 4 fuentes tipográficas locales (griego, hebreo, UI y monoespaciada) e iconos.
      - Los 66 libros bíblicos (LXX griega, Hebreo Masorético interlineal, NT HGIB, NT Crítico NA28/TR/TAGNT).
      - Las 14 traducciones paralelas precompiladas (`data/parallel_books/*.json.gz`).
      - Diccionarios Strong griego y hebreo, TBESG, TFLSJ e índices de lemas.
-     - Concordancias griega y hebrea y anotaciones sintácticas NT (`MACULA`).
-     - Reglas gramaticales y lecciones.
+     - Concordancias griega y hebrea, morfología STEPBible y datos originales MACULA griego (NT).
+     - Biblioteca gramatical y glosario de referencia.
    - Si la descarga se interrumpe (por ejemplo, al cerrar la app o perder señal), puedes pulsar de nuevo **DESCARGAR TODOS LOS RECURSOS** para **reanudarla** desde donde quedó.
 4. Al terminar, el sistema verifica la integridad real (SHA-256 / estructura) de cada archivo guardado en **Cache Storage**.
 5. Solo cuando **todos** los archivos estén verificados localmente aparecerá el estado:
@@ -59,7 +59,6 @@ Esto actualiza automáticamente `data/offline_inventory.json` (con tamaños y ha
 ```bash
 npm run lint
 npm run validate
-npm run test:math
-npm run test:grammar
-node scripts/test-offline-pwa.mjs
+npm run test:offline
+npm run test:app
 ```

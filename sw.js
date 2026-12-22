@@ -2,7 +2,7 @@ const SHELL_CACHE_PREFIX = 'bip-shell-';
 const CORPUS_CACHE = 'bip-corpus-v1';
 
 // BEGIN_AUTO_OFFLINE_CONFIG
-const SHELL_VERSION = 'shell-beac1ff8a059';
+const SHELL_VERSION = 'shell-5d2ad8482a0a';
 const SHELL_ASSETS = [
   "./",
   "./assets/fonts/gentium_plus.ttf",
@@ -22,79 +22,9 @@ const SHELL_ASSETS = [
   "./data/greek_grammar_rules.json",
   "./data/nt_gloss_map.json",
   "./data/stepbible_tegmc.json",
-  "./extensions/engine/context-comparison-engine.js",
-  "./extensions/engine/evidence-explorer.js",
-  "./extensions/engine/extension-adapter.js",
-  "./extensions/engine/grammar-pattern-search.js",
-  "./extensions/engine/grammar-rule-explorer.js",
-  "./extensions/engine/guided-study-engine.js",
-  "./extensions/engine/interpretation-comparison-engine.js",
-  "./extensions/engine/linguistic-statistics.js",
-  "./extensions/engine/pattern-comparison-engine.js",
-  "./extensions/engine/word-display-helper.js",
-  "./extensions/learning/learning-progress-extension.js",
-  "./extensions/learning/practice-generator.js",
-  "./extensions/linguistic-calculators/comparison/construction-context-calc.js",
-  "./extensions/linguistic-calculators/comparison/structural-similarity-calc.js",
-  "./extensions/linguistic-calculators/comparison/translation-comparator-calc.js",
-  "./extensions/linguistic-calculators/concordance/frequency-concordance-calc.js",
-  "./extensions/linguistic-calculators/concordance/root-lemma-explorer.js",
-  "./extensions/linguistic-calculators/core/calculator-adapter.js",
-  "./extensions/linguistic-calculators/core/layered-explanation.js",
-  "./extensions/linguistic-calculators/core/transliteration.js",
-  "./extensions/linguistic-calculators/greek/greek-case-prep-calc.js",
-  "./extensions/linguistic-calculators/greek/greek-morphology-calc.js",
-  "./extensions/linguistic-calculators/greek/greek-verb-calc.js",
-  "./extensions/linguistic-calculators/hebrew/hebrew-morphology-calc.js",
-  "./extensions/linguistic-calculators/hebrew/hebrew-relations-calc.js",
-  "./extensions/linguistic-calculators/hebrew/hebrew-verb-calc.js",
-  "./extensions/linguistic-calculators/pedagogy/calculator-guided-flow.js",
-  "./extensions/linguistic-calculators/syntax/structure-analyzer.js",
-  "./extensions/linguistic-calculators/syntax/syntax-tree-builder.js",
-  "./extensions/linguistic-calculators/ui/calculators.css",
-  "./extensions/linguistic-calculators/ui/calculators.html",
-  "./extensions/linguistic-calculators/ui/calculators.js",
-  "./extensions/pedagogy/greek-concepts.json",
-  "./extensions/pedagogy/hebrew-concepts.json",
-  "./extensions/studio.css",
-  "./extensions/studio.html",
-  "./extensions/studio.js",
   "./index.html",
   "./js/ccat-parser.js",
   "./js/data-loader.js",
-  "./js/grammar-engine/core/clause-analysis-builder.js",
-  "./js/grammar-engine/core/constants.js",
-  "./js/grammar-engine/core/evidence-engine.js",
-  "./js/grammar-engine/core/explanation-builder.js",
-  "./js/grammar-engine/core/explanation-library.js",
-  "./js/grammar-engine/core/explanation-selector.js",
-  "./js/grammar-engine/core/grammar-engine.js",
-  "./js/grammar-engine/core/hypothesis-engine.js",
-  "./js/grammar-engine/core/language-detector.js",
-  "./js/grammar-engine/core/linguistic-presenter.js",
-  "./js/grammar-engine/core/normalization-engine.js",
-  "./js/grammar-engine/core/reasoning-trace.js",
-  "./js/grammar-engine/core/rule-engine.js",
-  "./js/grammar-engine/core/translation-engine.js",
-  "./js/grammar-engine/greek/greek-engine.js",
-  "./js/grammar-engine/greek/greek-morphology.js",
-  "./js/grammar-engine/greek/greek-rules-kb.js",
-  "./js/grammar-engine/greek/greek-syntax.js",
-  "./js/grammar-engine/hebrew/hebrew-engine.js",
-  "./js/grammar-engine/hebrew/hebrew-evaluator.js",
-  "./js/grammar-engine/hebrew/hebrew-morphology.js",
-  "./js/grammar-engine/hebrew/hebrew-rules-kb.js",
-  "./js/grammar-engine/hebrew/hebrew-syntax.js",
-  "./js/grammar-engine/math/constraint-engine.js",
-  "./js/grammar-engine/math/context-evaluator.js",
-  "./js/grammar-engine/math/hypothesis-scorer.js",
-  "./js/grammar-engine/math/math-config.js",
-  "./js/grammar-engine/math/morphology-evaluator.js",
-  "./js/grammar-engine/math/preposition-evaluator.js",
-  "./js/grammar-engine/math/semantic-evaluator.js",
-  "./js/grammar-engine/math/syntax-evaluator.js",
-  "./js/grammar-engine/math/verbal-constructions-evaluator.js",
-  "./js/grammar-engine/offline/offline-manager.js",
   "./js/hebrew-morph.js",
   "./js/main.js",
   "./js/offline-pwa.js",
@@ -102,7 +32,6 @@ const SHELL_ASSETS = [
   "./js/strongs-repo.js",
   "./js/syntax-analyzer.js",
   "./js/ui-dialogs.js",
-  "./js/ui-expert-panel.js",
   "./js/ui-grammar.js",
   "./js/ui-home.js",
   "./js/ui-inspector.js",
@@ -131,7 +60,6 @@ function isStaticOrDataRequest(pathname) {
     pathname.includes('/assets/') ||
     pathname.includes('/css/') ||
     pathname.includes('/js/') ||
-    pathname.includes('/extensions/') ||
     pathname.endsWith('/manifest.webmanifest') ||
     pathname.endsWith('/index.html') ||
     pathname.endsWith('/')
@@ -258,7 +186,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Navegación HTML (incluye ?tab=interlinear&book=... desde Studio/Calculadoras o inicio desde pantalla de inicio de iPad)
+  // Navegación HTML (incluye ?tab=interlinear&book=... o inicio desde pantalla de inicio de iPad)
   if (request.mode === 'navigate') {
     event.respondWith((async () => {
       // Cache-first para arranque instantáneo en modo avión y desde el icono en iPad
@@ -277,14 +205,6 @@ self.addEventListener('fetch', (event) => {
         // Sin conexión: respaldo por página
       }
 
-      if (reqUrl.pathname.includes('/extensions/linguistic-calculators/ui/calculators.html')) {
-        const calc = await matchAnyCache(toAbsoluteScopeUrl('./extensions/linguistic-calculators/ui/calculators.html'), { ignoreSearch: true });
-        if (calc) return calc;
-      }
-      if (reqUrl.pathname.includes('/extensions/studio.html')) {
-        const studio = await matchAnyCache(toAbsoluteScopeUrl('./extensions/studio.html'), { ignoreSearch: true });
-        if (studio) return studio;
-      }
       const fallback = await matchAnyCache(toAbsoluteScopeUrl('./index.html'), { ignoreSearch: true });
       if (fallback) return fallback;
       return Response.error();

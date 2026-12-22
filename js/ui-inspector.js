@@ -5,14 +5,10 @@ import {
   getBookMeta,
   jumpToBookVerse,
   jumpFromRefString,
-  openGrammarRule,
   openLemmaInBookSearch,
   retryStrongsLoad
 } from './store.js';
-import { buildPedagogicalGuide } from './ccat-parser.js';
-import { pickExplanationLevel } from './grammar-engine/core/explanation-builder.js';
-import { selectVerseLibraryExplanations, selectWordLibraryExplanation } from './grammar-engine/core/explanation-selector.js';
-import { sanitizeNaturalText } from './grammar-engine/core/linguistic-presenter.js';
+import { getMaculaRoleSpanish } from './syntax-analyzer.js';
 import { formatStrongEntrySpanish } from './strongs-repo.js';
 import { openFullConcordanceDialog, copyTextWithToast } from './ui-dialogs.js';
 
@@ -20,8 +16,7 @@ const panelLocal = {
   wordId: null,
   expandLexicon: true,
   expandMorph: true,
-  expandSyntax: true,
-  expandPedagogy: true,
+  expandMacula: true,
   expandOccurrences: false,
   expandVariants: false,
   showTegmcEn: false
@@ -32,8 +27,7 @@ function ensureWordPanelState(wordId) {
     panelLocal.wordId = wordId;
     panelLocal.expandLexicon = true;
     panelLocal.expandMorph = true;
-    panelLocal.expandSyntax = true;
-    panelLocal.expandPedagogy = true;
+    panelLocal.expandMacula = true;
     panelLocal.expandOccurrences = false;
     panelLocal.expandVariants = false;
     panelLocal.showTegmcEn = false;
@@ -60,20 +54,18 @@ export function renderWordInspector(container, { isSidebar = false } = {}) {
     container.innerHTML = `
       <div class="scholar-card">
         <strong style="font-size:16px">Inspector filológico</strong>
-        <p class="muted" style="margin:0">Toca cualquier palabra en el texto interlineal para ver (A) información léxica Strong en español, (B) análisis morfológico griego o hebreo, (C) análisis sintáctico y (D) explicación sencilla «con peras y manzanas» y reglas gramaticales aplicadas.</p>
+        <p class="muted" style="margin:0">Toca cualquier palabra en el texto interlineal para consultar (A) información léxica Strong y concordancia, (B) morfología (STEP Bible / CCAT / Hebreo) y (C) datos originales de MACULA griego (NT).</p>
       </div>
     `;
     return;
   }
 
   ensureWordPanelState(word.id);
-  const guide = buildPedagogicalGuide(word);
   const isHeb = word.corpusSource === 'HEB';
   const activeBookMeta = getBookMeta(state.activeBookId);
   const activeBookName = activeBookMeta?.nameEs || state.activeBookId;
   const morphDetail = state.activeWordMorphDetail;
-  const syntaxDetail = state.activeWordSyntaxDetail;
-  const expertWord = state.activeWordExpertAnalysis;
+  const macula = state.activeWordMacula;
   const concReport = state.activeWordConcordance;
   const strongEntry = state.resolvedOpenStrongsKey === word.id ? state.resolvedOpenStrongsEntry : null;
 
@@ -108,13 +100,6 @@ export function renderWordInspector(container, { isSidebar = false } = {}) {
         <div style="font-size:16px;font-weight:600;color:var(--text-primary)">«${esc(word.glossEs || 'sin dato')}»</div>
         ${morphDetail ? `<div class="muted" style="font-size:12px">${esc(morphDetail.posLabel)} · ${esc(word.morphAnalysisEs)}</div>` : ''}
       </div>
-
-      ${syntaxDetail?.dummiesWordSummary ? `
-        <div class="scholar-card compact" style="background:var(--secondary-container);border-color:var(--secondary)">
-          <strong style="font-size:12px;color:var(--on-secondary-container)">¿Qué hace esta palabra aquí? (con peras y manzanas)</strong>
-          <div style="font-size:13px;line-height:19px;color:var(--text-primary)">${esc(syntaxDetail.dummiesWordSummary)}</div>
-        </div>
-      ` : ''}
 
       ${word.isLoadedTerm && word.loadedTermNote ? `
         <div class="alert-tertiary-box">
@@ -210,6 +195,7 @@ export function renderWordInspector(container, { isSidebar = false } = {}) {
                       ${panelLocal.showTegmcEn ? 'Ver ES' : 'Ver EN'}
                     </button>
                   </div>
+                  ${morphDetail.tegmcSummaryEs ? `<div style="font-size:12px;font-weight:600">${esc(morphDetail.tegmcSummaryEs)}</div>` : ''}
                   <div style="font-size:12px">
                     ${esc(panelLocal.showTegmcEn ? (morphDetail.tegmcDescriptionEn || '') : morphDetail.tegmcDescriptionEs)}
                   </div>
@@ -220,102 +206,47 @@ export function renderWordInspector(container, { isSidebar = false } = {}) {
         </div>
       ` : ''}
 
-      <!-- Section C: Syntax -->
-      ${renderAccordionHeader('syntax', 'C. Análisis sintáctico', syntaxDetail?.contextualRole || '', panelLocal.expandSyntax)}
-      ${panelLocal.expandSyntax && syntaxDetail ? `
-        <div class="accordion-body">
-          <div class="scholar-card compact">
-            <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
-              <strong style="font-size:13px">${esc(syntaxDetail.contextualRole)}</strong>
-              <span class="mono-font" style="font-size:10px;color:${syntaxDetail.confirmedSourceRole ? 'var(--secondary)' : 'var(--tertiary)'}">
-                ${syntaxDetail.confirmedSourceName ? esc(syntaxDetail.confirmedSourceName) : 'Inferencia contextual'}
-              </span>
+      <!-- Section C: Original MACULA Greek Data (NT only) -->
+      ${(() => {
+        const hasMaculaData = Boolean(macula && (macula.role || macula.louwNida || macula.frame || macula.subjRef));
+        const roleLabel = macula?.role ? (getMaculaRoleSpanish(macula.role) || macula.role) : '';
+        const maculaSubtitle = hasMaculaData
+          ? (roleLabel || 'Registro SBLGNT disponible')
+          : (isHeb
+              ? 'Solo Nuevo Testamento griego'
+              : word.corpusSource === 'NT'
+                ? 'Sin anotación MACULA para esta palabra'
+                : 'Disponible solo para Nuevo Testamento');
+        return `
+          ${renderAccordionHeader('macula', 'C. Datos originales de MACULA griego', maculaSubtitle, panelLocal.expandMacula)}
+          ${panelLocal.expandMacula ? `
+            <div class="accordion-body">
+              <div class="scholar-card compact">
+                ${hasMaculaData ? `
+                  <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+                    <strong style="font-size:13px">${esc(roleLabel || 'Anotación MACULA')}</strong>
+                    <span class="mono-font muted" style="font-size:10px">MACULA Greek · SBLGNT</span>
+                  </div>
+                  ${macula.role ? `<div class="kv-row"><span>Rol anotado</span><span class="mono-font">${esc(roleLabel)}${roleLabel !== macula.role ? ` (${esc(macula.role)})` : ''}</span></div>` : ''}
+                  ${macula.louwNida ? `<div class="kv-row"><span>Dominio Louw-Nida</span><span class="mono-font">${esc(macula.louwNida)}</span></div>` : ''}
+                  ${macula.frame ? `<div class="kv-row"><span>Marco semántico (frame)</span><span class="mono-font">${esc(macula.frame)}</span></div>` : ''}
+                  ${macula.subjRef ? `<div class="kv-row"><span>Referencia sujeto (subjRef)</span><span class="mono-font">${esc(macula.subjRef)}</span></div>` : ''}
+                  <div class="divider-subtle"></div>
+                  <div class="muted" style="font-size:11px">Fuente original: MACULA Greek (SBLGNT · CC BY 4.0) · Datos directos sin inferencias heurísticas.</div>
+                ` : `
+                  <div class="muted" style="font-size:12px;line-height:18px">
+                    ${isHeb
+                      ? 'El conjunto MACULA griego cubre únicamente los 27 libros del Nuevo Testamento.'
+                      : word.corpusSource === 'NT'
+                        ? 'Esta palabra o edición crítica no tiene un registro MACULA SBLGNT coincidente en este versículo.'
+                        : 'El conjunto MACULA griego cubre los 27 libros del Nuevo Testamento (los textos LXX / Tanda 1 no incluyen anotación MACULA).'}
+                  </div>
+                `}
+              </div>
             </div>
-            <div style="font-size:12px;line-height:18px">${esc(syntaxDetail.contextualExplanation)}</div>
-            ${syntaxDetail.louwNidaCode ? `
-              <div class="muted mono-font" style="font-size:11px">Dominio semántico Louw-Nida: ${esc(syntaxDetail.louwNidaCode)}${syntaxDetail.semanticFrame ? ` · Marco: ${esc(syntaxDetail.semanticFrame)}` : ''}</div>
-            ` : ''}
-            ${(syntaxDetail.alternativeReadings || []).length ? `
-              <div class="subtle-box">
-                <div style="font-size:11px;font-weight:700">Lecturas o matices posibles</div>
-                ${syntaxDetail.alternativeReadings.map((a) => `<div style="font-size:12px">• ${esc(a)}</div>`).join('')}
-              </div>
-            ` : ''}
-            ${expertWord ? (() => {
-              const verseGuide = state.activeVerseExpertReport
-                ? selectVerseLibraryExplanations(state.activeVerseExpertReport, { depth: state.expertGuideDepth || 1 })
-                : null;
-              const wordLib = selectWordLibraryExplanation(expertWord, state.activeVerseExpertReport, {
-                depth: state.expertGuideDepth || 2,
-                excludeIds: verseGuide?.usedIds || []
-              });
-              return `
-              <div class="subtle-box">
-                <div style="font-size:11px;font-weight:700;color:var(--primary)">Explicación del motor experto (nivel ${esc(state.explanationLevel)})</div>
-                <div style="font-size:12px;line-height:18px">${esc(sanitizeNaturalText(pickExplanationLevel(expertWord.explanations, state.explanationLevel)))}</div>
-                ${wordLib?.templateText ? `
-                  <div style="font-size:12px;line-height:18px;margin-top:4px">${esc(sanitizeNaturalText(wordLib.templateText))}</div>
-                ` : ''}
-                ${wordLib?.conceptNote ? `
-                  <div style="font-size:11px;line-height:17px;margin-top:4px;color:var(--text-secondary)">
-                    <strong>${esc(wordLib.conceptNote.title)}:</strong> ${esc(sanitizeNaturalText(wordLib.conceptNote.brief))}
-                  </div>
-                ` : (wordLib?.alreadyCoveredInVerse ? `
-                  <div class="muted" style="font-size:10px;margin-top:4px">La explicación general de esta construcción ya está incluida en la «Guía lingüística aplicada» del versículo.</div>
-                ` : '')}
-                ${wordLib?.glossary?.length ? `
-                  <div class="muted" style="font-size:10px;line-height:15px;margin-top:4px">
-                    ${wordLib.glossary.slice(0, 2).map((g) => `<strong>${esc(g.term)}:</strong> ${esc(g.definition)}`).join(' · ')}
-                  </div>
-                ` : ''}
-                ${expertWord.dependencies?.length ? `
-                  <div style="font-size:11px;margin-top:4px">
-                    <strong>Relaciones sintácticas:</strong>
-                    ${expertWord.dependencies.slice(0, 5).map((d) => `
-                      <div class="muted">• ${esc(d.dependentText)} → ${esc(d.headText)}: ${esc(d.relation)} (${esc(d.sourceType)})</div>
-                    `).join('')}
-                  </div>
-                ` : ''}
-                ${expertWord.alternatives?.length ? `
-                  <div style="font-size:11px;margin-top:4px">
-                    <strong>Ambigüedades / alternativas morfológicas conservadas:</strong>
-                    ${expertWord.alternatives.map((a) => `
-                      <div class="muted">• <strong>${esc(a.label)}:</strong> ${esc(sanitizeNaturalText(a.detail))}</div>
-                    `).join('')}
-                  </div>
-                ` : ''}
-              </div>
-              `;
-            })() : ''}
-          </div>
-        </div>
-      ` : ''}
-
-      <!-- Section D: Pedagogical guide & rules with Dummies explanations -->
-      ${renderAccordionHeader('pedagogy', 'D. Reglas gramaticales y explicación fácil', `${guide.posLabel} · ${(state.activeWordRecommendedRules || []).length} regla(s) aplicables`, panelLocal.expandPedagogy)}
-      ${panelLocal.expandPedagogy ? `
-        <div class="accordion-body">
-          <div class="subtle-box">
-            <div style="font-size:12px;line-height:18px">${esc(guide.roleExplanation)}</div>
-            <div class="muted" style="font-size:12px;line-height:18px">${esc(guide.structureTip)}</div>
-          </div>
-          ${(state.activeWordRecommendedRules || []).map((rule) => `
-            <div class="scholar-card compact">
-              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px">
-                <strong style="font-size:12px;flex:1">${esc(rule.title)}</strong>
-                <button type="button" class="pill-btn" data-insp-rule="${esc(rule.id)}">Ver regla</button>
-              </div>
-              <div class="muted" style="font-size:12px">${esc(rule.simpleSummary)}</div>
-              ${rule.dummiesExplanation ? `
-                <div class="subtle-box" style="background:var(--secondary-container);border-color:var(--secondary)">
-                  <strong style="font-size:11px;color:var(--on-secondary-container)">Con peras y manzanas</strong>
-                  <div style="font-size:12px;line-height:18px;color:var(--text-primary);white-space:pre-line">${esc(rule.dummiesExplanation)}</div>
-                </div>
-              ` : ''}
-            </div>
-          `).join('')}
-        </div>
-      ` : ''}
+          ` : ''}
+        `;
+      })()}
 
       <!-- Book Occurrences -->
       ${renderAccordionHeader('occurrences', `Ocurrencias en ${activeBookName}`, `${word.otherLxxUses?.totalInGenesis || 0} apariciones en este libro`, panelLocal.expandOccurrences)}
@@ -379,8 +310,7 @@ export function renderWordInspector(container, { isSidebar = false } = {}) {
       const map = {
         lexicon: 'expandLexicon',
         morph: 'expandMorph',
-        syntax: 'expandSyntax',
-        pedagogy: 'expandPedagogy',
+        macula: 'expandMacula',
         occurrences: 'expandOccurrences',
         variants: 'expandVariants'
       };
@@ -396,12 +326,6 @@ export function renderWordInspector(container, { isSidebar = false } = {}) {
   container.querySelector('#inspToggleTegmc')?.addEventListener('click', () => {
     panelLocal.showTegmcEn = !panelLocal.showTegmcEn;
     renderWordInspector(container, { isSidebar });
-  });
-  container.querySelectorAll('[data-insp-rule]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      setState({ showInspectorSheet: false });
-      openGrammarRule(btn.getAttribute('data-insp-rule'));
-    });
   });
   container.querySelectorAll('[data-conc-jump]').forEach((btn) => {
     btn.addEventListener('click', () => {

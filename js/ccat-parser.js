@@ -1,7 +1,6 @@
 import {
   isHebrewMorphCode,
-  decodeHebrewMorphToSpanish,
-  buildHebrewPedagogicalGuide
+  decodeHebrewMorphToSpanish
 } from './hebrew-morph.js';
 
 const POS_MAP = {
@@ -525,59 +524,3 @@ export function buildVerseWordDataList(params) {
   );
 }
 
-export function buildPedagogicalGuide(word) {
-  if (word.corpusSource === 'HEB' || isHebrewMorphCode(word.morphCode)) {
-    return buildHebrewPedagogicalGuide(word);
-  }
-  const analysis = (word.morphAnalysisEs || '').toLowerCase();
-  const code = (word.morphCode || '').toUpperCase();
-  let roleExplanation = 'Palabra invariable o conector que enlaza ideas o precisa circunstancias dentro de la cláusula.';
-  let structureTip = 'No cambia de terminación según caso o número; observa qué palabras van inmediatamente después.';
-  let posCategory = 'CONN';
-  let posShort = 'Conector';
-  let posLabel = 'Conector / Invariable';
-  let recommendedModule = 5;
-
-  if (analysis.includes('verbo')) {
-    posCategory = 'VERB';
-    posShort = 'Verbo';
-    posLabel = 'Verbo';
-    recommendedModule = 4;
-    if (analysis.includes('aoristo')) roleExplanation = 'Acción presentada de forma global o puntual (aoristo). En griego, el aoristo indica el evento completo sin detallar su duración interna.';
-    else if (analysis.includes('imperfecto')) roleExplanation = 'Acción pasada en curso, repetida o descriptiva (imperfecto). Pinta el trasfondo continuo de la escena.';
-    else if (analysis.includes('presente')) roleExplanation = 'Acción en desarrollo o habitual (aspecto imperfectivo). En participios o infinitivos expresa simultaneidad o proceso.';
-    else if (analysis.includes('perfecto')) roleExplanation = 'Acción pasada cuyo resultado permanece vigente en el presente (aspecto estativo).';
-    else if (analysis.includes('futuro')) roleExplanation = 'Acción proyectada hacia adelante o expectativa en el tiempo.';
-
-    if (analysis.includes('participio')) structureTip = 'Un participio funciona como puente entre verbo y adjetivo: tiene tiempo/voz y a la vez caso/número/género para concordar con un sustantivo.';
-    else if (analysis.includes('infinitivo')) structureTip = 'El infinitivo expresa la acción verbal sin persona; si va precedido del artículo neutro (τὸ / ἐν τῷ), actúa como sustantivo verbal.';
-    else if (word.prefixReconstructed && word.ccatPrefix) structureTip = `Verbo compuesto: une el preverbio «${word.ccatPrefix}» con la raíz «${word.ccatRoot}». Al conjugarse en pasado, el aumento (ἐ-) se coloca entre el prefijo y la raíz.`;
-    else structureTip = 'Observa el final del verbo para reconocer persona y número, y el inicio para detectar aumento (ἐ-/η-) o reduplicación.';
-  } else if (analysis.includes('sustantivo') || analysis.includes('artículo')) {
-    posCategory = 'NOUN';
-    posShort = 'Sust·Art';
-    posLabel = 'Sustantivo / Artículo';
-    recommendedModule = 3;
-    if (analysis.includes('nominativo')) roleExplanation = 'Caso nominativo: señala normalmente al sujeto que realiza la acción o al atributo tras verbos como «ser/estar» (εἰμί, γίγνομαι).';
-    else if (analysis.includes('genitivo')) roleExplanation = 'Caso genitivo: indica pertenencia, origen, relación («de...») o va regido por ciertas preposiciones de separación/lugar.';
-    else if (analysis.includes('dativo')) roleExplanation = 'Caso dativo: indica destinatario («a/para»), instrumento («con») o ubicación estática («en», p. ej. con ἐν).';
-    else if (analysis.includes('acusativo')) roleExplanation = 'Caso acusativo: señala el objeto directo que recibe la acción del verbo o dirección hacia un destino.';
-    else if (analysis.includes('vocativo')) roleExplanation = 'Caso vocativo: sirve para llamar o dirigirse directamente a alguien.';
-    structureTip = 'En griego la terminación (no el orden en la frase) te dice quién hace la acción y quién la recibe. El artículo (ὁ, ἡ, τό) siempre concuerda en caso, número y género.';
-  } else if (analysis.includes('adjetivo') || analysis.includes('pronombre')) {
-    posCategory = 'ADJ';
-    posShort = 'Adj·Pron';
-    posLabel = 'Adjetivo / Pronombre';
-    recommendedModule = 3;
-    roleExplanation = 'Modifica o sustituye a un sustantivo concordando con él en caso, número y género.';
-    structureTip = 'Si empieza por ἀ- (alfa privativa, p. ej. ἀόρατος), suele significar negación («sin / no-»).';
-  } else if (code.startsWith('P') || code === 'PREP') {
-    roleExplanation = 'Preposición: establece una relación espacial, temporal o lógica, y exige un caso específico (genitivo, dativo o acusativo) en la palabra que rige.';
-    structureTip = 'El mismo término preposicional puede cambiar de matiz según el caso que lleve detrás.';
-  } else if (code === 'X' || code === 'PRT' || word.lemma === 'δέ') {
-    roleExplanation = 'Partícula o conector discursivo que organiza el hilo del relato (contraste, transición o énfasis).';
-    structureTip = 'Las partículas pospositivas como δέ o γάρ nunca aparecen como primera palabra de la frase, sino en segunda posición.';
-  }
-
-  return { posCategory, posShort, posLabel, roleExplanation, structureTip, recommendedModule };
-}

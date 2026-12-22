@@ -144,7 +144,7 @@ if (fs.existsSync(path.join(ROOT, 'css/style.css'))) {
   }
 }
 
-// 6. JS relative ES imports & external URL check (recursive including js/grammar-engine/**)
+// 6. JS relative ES imports & external URL check
 const jsDir = path.join(ROOT, 'js');
 if (fs.existsSync(jsDir)) {
   const allJsFiles = walk(jsDir).filter((f) => f.rel.endsWith('.js')).sort((a, b) => a.rel.localeCompare(b.rel));

@@ -25,13 +25,8 @@ import {
   stripGreekDiacritics
 } from './ccat-parser.js';
 import {
-  buildWordMorphDetail,
-  buildWordSyntaxDetail,
-  analyzeVerseSyntax,
-  recommendRulesForWord
+  buildWordMorphDetail
 } from './syntax-analyzer.js';
-import { analyzeVerseForUI } from './grammar-engine/core/grammar-engine.js';
-import { EXPLANATION_LEVELS } from './grammar-engine/core/constants.js';
 import { showToast } from './utils.js';
 
 const THEME_STORAGE_KEY = 'bip-theme';
@@ -147,14 +142,7 @@ export const state = {
   showTranslit: true,
   showGloss: true,
   showMorph: true,
-  showBeginnerTags: false,
   showOptionsPanel: false,
-  showVerseSyntaxHelper: true,
-  explanationLevel: EXPLANATION_LEVELS.SIMPLE,
-  showExpertAlternatives: true,
-  showExpertTrace: false,
-  showExpertGuide: false,
-  expertGuideDepth: 1,
   showParallelVersions: true,
   parallelVersionsFilter: '',
   expandedBatchNotes: { 1: true },
@@ -179,12 +167,8 @@ export const state = {
   selectedVerseRef: 'Gn 1:1 (1:1)',
   showInspectorSheet: false,
   inspectorHiddenOnDesktop: false,
-  activeVerseSyntaxReport: null,
-  activeVerseExpertReport: null,
-  activeWordExpertAnalysis: null,
+  activeWordMacula: null,
   activeWordMorphDetail: null,
-  activeWordSyntaxDetail: null,
-  activeWordRecommendedRules: [],
   activeWordLemmaConcordance: null,
   activeWordConcordance: null,
   loadingConcordance: false,
@@ -412,13 +396,6 @@ export async function loadBookById(bookId, jumpTarget = null) {
     activeMaculaVerseMap = book.testament === 'NT'
       ? matchMaculaForVerse(macMap, built.chapterKey, built.verseKey, built.words)
       : new Map();
-    state.activeVerseSyntaxReport = analyzeVerseSyntax(built.words, activeMaculaVerseMap);
-    state.activeVerseExpertReport = analyzeVerseForUI(built.words, {
-      verseId: `${book.id}:${built.chapterKey}:${built.verseKey}`,
-      maculaMap: activeMaculaVerseMap,
-      lexicon: state.tbesgAll || null,
-      lemmaIndex: state.lemmaIndex || null
-    });
 
     if (built.words.length) {
       const firstWord = built.words[0];
@@ -516,13 +493,6 @@ export function navigateInBook(chapterKey, verseKey) {
   activeMaculaVerseMap = book.testament === 'NT'
     ? matchMaculaForVerse(activeMaculaBook.map, built.chapterKey, built.verseKey, built.words)
     : new Map();
-  state.activeVerseSyntaxReport = analyzeVerseSyntax(built.words, activeMaculaVerseMap);
-  state.activeVerseExpertReport = analyzeVerseForUI(built.words, {
-    verseId: `${book.id}:${built.chapterKey}:${built.verseKey}`,
-    maculaMap: activeMaculaVerseMap,
-    lexicon: state.tbesgAll || null,
-    lemmaIndex: state.lemmaIndex || null
-  });
 
   const refStr = computeActiveVerseDisplayRef(book, built.chapterKey, built.verseKey);
   loadParallelVersionsForActiveVerse(book, built.chapterKey, built.verseKey);
@@ -628,22 +598,13 @@ export function jumpFromRefString(refString) {
   return true;
 }
 
-export async function selectWord(word, verseRefDisplay = '', verseWordsContext = null, openSheetOnCompact = true) {
+export async function selectWord(word, verseRefDisplay = '', _verseWordsContext = null, openSheetOnCompact = true) {
   if (!word) return;
   const seq = ++wordSelectSeq;
 
   const isBatch1Word = state.interlinearMode === 'BATCH1' && state.batch1?.verses?.some(
     (v) => v.words?.some((w) => w.id === word.id)
   );
-  let verseWords = verseWordsContext;
-  if (!verseWords) {
-    if (isBatch1Word) {
-      const vObj = state.batch1.verses.find((v) => v.words?.some((w) => w.id === word.id));
-      verseWords = vObj?.words || state.activeCorpusWords;
-    } else {
-      verseWords = state.activeCorpusWords;
-    }
-  }
 
   const normalizedWord = {
     ...word,
@@ -657,17 +618,10 @@ export async function selectWord(word, verseRefDisplay = '', verseWordsContext =
     state.showInspectorSheet = true;
   }
 
-  const macula = activeMaculaVerseMap.get(normalizedWord.id) || null;
+  state.activeWordMacula = !isBatch1Word && state.interlinearMode !== 'BATCH1'
+    ? (activeMaculaVerseMap.get(normalizedWord.id) || null)
+    : null;
   state.activeWordMorphDetail = buildWordMorphDetail(normalizedWord, null);
-  state.activeWordSyntaxDetail = buildWordSyntaxDetail(normalizedWord, verseWords || [normalizedWord], macula);
-  state.activeWordRecommendedRules = resolveRecommendedRules(normalizedWord, verseWords || [normalizedWord]);
-  const expertSourceReport = isBatch1Word
-    ? analyzeVerseExpert(verseWords || [normalizedWord], {
-        verseId: `batch1:${verseRefDisplay}`,
-        maculaMap: new Map()
-      })
-    : state.activeVerseExpertReport;
-  state.activeWordExpertAnalysis = expertSourceReport?.wordAnalyses?.find((w) => w.id === normalizedWord.id) || null;
 
   // Synchronous lemma concordance lookup if already loaded
   state.activeWordLemmaConcordance = findLemmaConcordanceEntry(normalizedWord);
@@ -745,13 +699,6 @@ function findLemmaConcordanceEntry(word) {
   );
 }
 
-function resolveRecommendedRules(word, verseWords) {
-  if (!state.grammarRules.length) return [];
-  const ids = recommendRulesForWord(word, verseWords);
-  const byId = new Map(state.grammarRules.map((r) => [r.id, r]));
-  return ids.map((id) => byId.get(id)).filter(Boolean).slice(0, 4);
-}
-
 export async function ensureSearchIndexesLoaded() {
   try {
     const [li, hi] = await Promise.all([
@@ -785,22 +732,9 @@ export function openLemmaInBookSearch(lemmaQuery, bookId = state.activeBookId) {
   notify();
 }
 
-export function getGrammarRuleById(ruleId) {
-  return state.grammarRules.find((r) => r.id === ruleId) || null;
-}
-
 export function openGrammarLibrary(tab = 0) {
   state.showGrammarSheet = true;
   state.grammarSheetTab = tab;
-  notify();
-}
-
-export function openGrammarRule(ruleId) {
-  state.showGrammarSheet = true;
-  state.grammarSheetTab = 0;
-  state.grammarCategory = 'Todas';
-  state.grammarSearchQuery = '';
-  state.selectedGrammarRuleId = ruleId;
   notify();
 }
 
@@ -949,7 +883,7 @@ export function retryStrongsLoad() {
 }
 
 export async function initializeApp() {
-  // Restore exact verse when returning from complementary pages (studio.html / calculators.html)
+  // Restore exact verse when deep-linked via URL query params
   let returnTarget = null;
   if (typeof window !== 'undefined' && window.location?.search) {
     try {
@@ -1014,10 +948,6 @@ export async function initializeApp() {
     if (tbesg) state.tbesgAll = tbesg;
     if (ntGloss) state.ntGlossMap = ntGloss;
     if (grammarRules?.length) state.grammarRules = grammarRules;
-
-    if (state.selectedWord) {
-      state.activeWordRecommendedRules = resolveRecommendedRules(state.selectedWord, [state.selectedWord]);
-    }
     notify();
   } catch {
     // non-fatal

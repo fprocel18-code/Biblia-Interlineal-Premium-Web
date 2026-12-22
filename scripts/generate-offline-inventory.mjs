@@ -7,7 +7,7 @@ const INVENTORY_OUT = path.join(ROOT, 'data', 'offline_inventory.json');
 const SW_PATH = path.join(ROOT, 'sw.js');
 
 const ROOT_WEB_FILES = ['index.html', 'manifest.webmanifest'];
-const SHELL_DIRS = ['css', 'js', 'assets', 'extensions'];
+const SHELL_DIRS = ['css', 'js', 'assets'];
 
 const SHELL_ALLOWED_EXT = new Set([
   '.html',
@@ -23,10 +23,6 @@ const SHELL_ALLOWED_EXT = new Set([
   '.svg',
   '.webp',
   '.ico'
-]);
-
-const SKIP_FILENAMES = new Set([
-  'integrity-report.json'
 ]);
 
 // Archivos JSON de biblias fuente ya precompiladas en data/parallel_books/*.json.gz
@@ -82,7 +78,6 @@ function classifyCategory(relPath) {
   if (relPath.startsWith('js/')) return 'scripts';
   if (relPath.startsWith('assets/fonts/')) return 'fonts';
   if (relPath.startsWith('assets/')) return 'images';
-  if (relPath.startsWith('extensions/')) return 'extensions';
   if (relPath.startsWith('data/books/')) return 'books_greek';
   if (relPath.startsWith('data/nt_hgib_books/')) return 'books_nt_hgib';
   if (relPath.startsWith('data/hebrew_books/')) return 'books_hebrew';
@@ -119,21 +114,13 @@ for (const rootFile of ROOT_WEB_FILES) {
   addEntry(rootFile, full, 'shell');
 }
 
-// 2. Shell dirs (css, js, assets, extensions)
+// 2. Shell dirs (css, js, assets)
 for (const dir of SHELL_DIRS) {
   const srcDir = path.join(ROOT, dir);
   if (!fs.existsSync(srcDir)) continue;
   for (const item of walkDir(srcDir)) {
     const rel = `${dir}/${item.rel}`;
     const ext = path.extname(item.name).toLowerCase();
-    if (dir === 'extensions' && (!SHELL_ALLOWED_EXT.has(ext) || SKIP_FILENAMES.has(item.name))) {
-      excluded.push({
-        path: rel,
-        size: fs.statSync(item.full).size,
-        reason: 'archivo_desarrollo_o_prueba'
-      });
-      continue;
-    }
     if (!SHELL_ALLOWED_EXT.has(ext)) {
       excluded.push({
         path: rel,
