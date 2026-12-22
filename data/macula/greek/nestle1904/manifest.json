@@ -1,0 +1,247 @@
+{
+  "schemaVersion": "1.0",
+  "source": "MACULA",
+  "edition": "Nestle1904",
+  "language": "grc",
+  "license": "CC BY 4.0",
+  "attribution": "MACULA Greek Linguistic Datasets, available at https://github.com/Clear-Bible/macula-greek/",
+  "books": [
+    {
+      "book": "MAT",
+      "file": "mat.json",
+      "verses": 1068,
+      "words": 18299,
+      "sourceSentences": 1133,
+      "bytes": 13285672
+    },
+    {
+      "book": "MRK",
+      "file": "mrk.json",
+      "verses": 674,
+      "words": 11277,
+      "sourceSentences": 727,
+      "bytes": 8222554
+    },
+    {
+      "book": "LUK",
+      "file": "luk.json",
+      "verses": 1149,
+      "words": 19456,
+      "sourceSentences": 1155,
+      "bytes": 14300761
+    },
+    {
+      "book": "JHN",
+      "file": "jhn.json",
+      "verses": 879,
+      "words": 15643,
+      "sourceSentences": 1038,
+      "bytes": 11284195
+    },
+    {
+      "book": "ACT",
+      "file": "act.json",
+      "verses": 1002,
+      "words": 18393,
+      "sourceSentences": 883,
+      "bytes": 13530023
+    },
+    {
+      "book": "ROM",
+      "file": "rom.json",
+      "verses": 432,
+      "words": 7100,
+      "sourceSentences": 465,
+      "bytes": 5075218
+    },
+    {
+      "book": "1CO",
+      "file": "1co.json",
+      "verses": 437,
+      "words": 6820,
+      "sourceSentences": 524,
+      "bytes": 4833233
+    },
+    {
+      "book": "2CO",
+      "file": "2co.json",
+      "verses": 256,
+      "words": 4469,
+      "sourceSentences": 253,
+      "bytes": 3174787
+    },
+    {
+      "book": "GAL",
+      "file": "gal.json",
+      "verses": 149,
+      "words": 2228,
+      "sourceSentences": 150,
+      "bytes": 1597234
+    },
+    {
+      "book": "EPH",
+      "file": "eph.json",
+      "verses": 155,
+      "words": 2419,
+      "sourceSentences": 78,
+      "bytes": 1744310
+    },
+    {
+      "book": "PHP",
+      "file": "php.json",
+      "verses": 104,
+      "words": 1630,
+      "sourceSentences": 81,
+      "bytes": 1160971
+    },
+    {
+      "book": "COL",
+      "file": "col.json",
+      "verses": 95,
+      "words": 1575,
+      "sourceSentences": 58,
+      "bytes": 1142286
+    },
+    {
+      "book": "1TH",
+      "file": "1th.json",
+      "verses": 89,
+      "words": 1473,
+      "sourceSentences": 62,
+      "bytes": 1046644
+    },
+    {
+      "book": "2TH",
+      "file": "2th.json",
+      "verses": 47,
+      "words": 822,
+      "sourceSentences": 34,
+      "bytes": 581511
+    },
+    {
+      "book": "1TI",
+      "file": "1ti.json",
+      "verses": 113,
+      "words": 1588,
+      "sourceSentences": 89,
+      "bytes": 1142628
+    },
+    {
+      "book": "2TI",
+      "file": "2ti.json",
+      "verses": 83,
+      "words": 1237,
+      "sourceSentences": 74,
+      "bytes": 894956
+    },
+    {
+      "book": "TIT",
+      "file": "tit.json",
+      "verses": 46,
+      "words": 658,
+      "sourceSentences": 34,
+      "bytes": 484194
+    },
+    {
+      "book": "PHM",
+      "file": "phm.json",
+      "verses": 25,
+      "words": 335,
+      "sourceSentences": 17,
+      "bytes": 238069
+    },
+    {
+      "book": "HEB",
+      "file": "heb.json",
+      "verses": 303,
+      "words": 4955,
+      "sourceSentences": 241,
+      "bytes": 3574841
+    },
+    {
+      "book": "JAS",
+      "file": "jas.json",
+      "verses": 108,
+      "words": 1739,
+      "sourceSentences": 133,
+      "bytes": 1236768
+    },
+    {
+      "book": "1PE",
+      "file": "1pe.json",
+      "verses": 105,
+      "words": 1676,
+      "sourceSentences": 74,
+      "bytes": 1198376
+    },
+    {
+      "book": "2PE",
+      "file": "2pe.json",
+      "verses": 61,
+      "words": 1098,
+      "sourceSentences": 44,
+      "bytes": 787923
+    },
+    {
+      "book": "1JN",
+      "file": "1jn.json",
+      "verses": 105,
+      "words": 2136,
+      "sourceSentences": 144,
+      "bytes": 1492820
+    },
+    {
+      "book": "2JN",
+      "file": "2jn.json",
+      "verses": 13,
+      "words": 245,
+      "sourceSentences": 15,
+      "bytes": 171930
+    },
+    {
+      "book": "3JN",
+      "file": "3jn.json",
+      "verses": 15,
+      "words": 219,
+      "sourceSentences": 21,
+      "bytes": 156653
+    },
+    {
+      "book": "JUD",
+      "file": "jud.json",
+      "verses": 25,
+      "words": 457,
+      "sourceSentences": 18,
+      "bytes": 334004
+    },
+    {
+      "book": "REV",
+      "file": "rev.json",
+      "verses": 405,
+      "words": 9832,
+      "sourceSentences": 466,
+      "bytes": 6798478
+    }
+  ],
+  "totals": {
+    "books": 27,
+    "verses": 7943,
+    "words": 137779,
+    "syntaxGroups": 9604,
+    "syntaxWordLeaves": 137778,
+    "wordsOutsideSyntaxTree": 1
+  },
+  "validation": {
+    "all27SourceBooksConverted": true,
+    "allSourceVerseReferencesConverted": true,
+    "allWordReferencesRetained": true,
+    "glossFieldsExcluded": true,
+    "wordsOutsideSyntaxTree": [
+      {
+        "reference": "ACT 15:29",
+        "word": "Ἔρρωσθε",
+        "ref": "ACT 15:29!15"
+      }
+    ]
+  }
+}
