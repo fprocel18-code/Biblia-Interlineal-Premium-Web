@@ -1,4 +1,4 @@
-import { ICONS } from './utils.js';
+import { ICONS, showToast } from './utils.js';
 import {
   state,
   setState,
@@ -16,8 +16,8 @@ import { renderWordInspector } from './ui-inspector.js';
 import { renderSearchScreen } from './ui-search.js';
 import { renderGrammarSheet } from './ui-grammar.js';
 import { renderNotesScreen } from './ui-notes.js';
-
-let deferredInstallPrompt = null;
+import { initOfflinePwa, getOfflineState, triggerInstallPrompt } from './offline-pwa.js';
+import { setOfflinePanelExpanded } from './ui-offline.js';
 
 function syncIcons() {
   document.querySelectorAll('[data-icon]').forEach((el) => {
@@ -171,33 +171,59 @@ function bindShellEvents() {
     }
   });
 
-  // PWA Install & Service Worker
+  // PWA Install, Offline Manager & Service Worker
   const installBtn = document.getElementById('installBtn');
-  window.addEventListener('beforeinstallprompt', (e) => {
-    e.preventDefault();
-    deferredInstallPrompt = e;
-    if (installBtn) installBtn.hidden = false;
-  });
+  const syncInstallButton = () => {
+    if (!installBtn) return;
+    const off = getOfflineState();
+    if (off.isStandalone) {
+      installBtn.hidden = true;
+      return;
+    }
+    if (off.canPromptInstall || off.isIOSOrIPadOS) {
+      installBtn.textContent = off.isIOSOrIPadOS && !off.canPromptInstall ? 'Instalar iPad' : 'Instalar';
+      installBtn.hidden = false;
+    } else {
+      installBtn.hidden = true;
+    }
+  };
+
   installBtn?.addEventListener('click', async () => {
-    if (!deferredInstallPrompt) return;
-    deferredInstallPrompt.prompt();
-    await deferredInstallPrompt.userChoice.catch(() => null);
-    deferredInstallPrompt = null;
-    installBtn.hidden = true;
+    const off = getOfflineState();
+    if (off.canPromptInstall) {
+      await triggerInstallPrompt();
+      syncInstallButton();
+      return;
+    }
+    // En Safari/iPadOS abrimos Inicio con la guía de instalación y descarga offline expandida
+    setState({ homeChosenBookId: null, homeChosenChapterKey: null });
+    setActiveTab('home');
+    setTimeout(() => setOfflinePanelExpanded(true), 60);
   });
+
+  initOfflinePwa({
+    onInstallReady: syncInstallButton,
+    onConnectivityChange: (isOnline) => {
+      showToast(isOnline ? 'Conexión restablecida' : 'Modo sin conexión activo (usando caché local)');
+    }
+  }).then(syncInstallButton).catch(() => {});
 
   const isNativeCapacitor = Boolean(window.Capacitor?.isNativePlatform?.());
   if ('serviceWorker' in navigator && !isNativeCapacitor) {
     const hadController = Boolean(navigator.serviceWorker.controller);
     let reloadedForSw = false;
     navigator.serviceWorker.addEventListener('controllerchange', () => {
-      if (hadController && !reloadedForSw) {
+      const off = getOfflineState();
+      // Nunca recargar a mitad de una descarga offline ni si ya estamos sin conexión
+      if (hadController && !reloadedForSw && navigator.onLine && off.status !== 'downloading' && off.status !== 'updating') {
         reloadedForSw = true;
         window.location.reload();
       }
     });
     navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' })
-      .then((reg) => reg.update().catch(() => {}))
+      .then((reg) => {
+        if (navigator.onLine) reg.update().catch(() => {});
+      })
       .catch(() => {});
   }
 }

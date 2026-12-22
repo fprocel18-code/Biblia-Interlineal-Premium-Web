@@ -1,5 +1,6 @@
 import { esc, getBookAbbreviation, ICONS } from './utils.js';
 import { state, setState, setOtEdition, loadHomeBrowseBook, jumpToBookVerse, getBookMeta } from './store.js';
+import { renderOfflinePanel } from './ui-offline.js';
 
 function getGroupIndexMap(books) {
   const map = new Map();
@@ -99,8 +100,12 @@ function renderCatalogGridView(container) {
           <button type="button" class="btn-outlined" id="homeBookClearBtn">Mostrar todos los libros</button>
         </div>
       ` : ''}
+
+      <section data-offline-panel-root aria-label="Descarga y almacenamiento offline"></section>
     </div>
   `;
+
+  renderOfflinePanel(container.querySelector('[data-offline-panel-root]'));
 
   const input = container.querySelector('#homeBookSearch');
   if (input) {

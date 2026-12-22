@@ -26,5 +26,12 @@ Esta carpeta es una primera conversión funcional de la aplicación Android a HT
 - Los analizadores Kotlin (sintaxis, parser CCAT, morfología) requieren portarse a JavaScript; esta primera entrega muestra los campos ya incluidos en los datos.
 - Los archivos de datos son los incluidos en el ZIP Android original; no se ha inventado ni sustituido el corpus.
 
-## Ejecución local
-Por las restricciones del navegador sobre `fetch` desde `file://`, ejecuta mediante un servidor estático (por ejemplo GitHub Pages o `python -m http.server`).
+## Ejecución local y modo offline (iPad / PWA)
+Por las restricciones del navegador sobre `fetch` desde `file://`, ejecuta mediante un servidor estático (por ejemplo `npm start`, GitHub Pages o `python -m http.server`).
+
+Para instalarla en **iPad (Safari)** y descargar **todos los recursos offline** antes de activar el modo avión, consulta [README.md](./README.md).
+
+Al actualizar archivos del proyecto, regenera el inventario offline y el Service Worker con:
+```bash
+npm run generate:offline
+```

@@ -1,0 +1,3384 @@
+{
+  "schemaVersion": 1,
+  "app": "Biblia Interlineal Premium",
+  "version": "bip-9ed9f15e6e6b",
+  "shellVersion": "shell-beac1ff8a059",
+  "generatedAt": "2026-12-22T05:13:28.232Z",
+  "totalFiles": 401,
+  "totalBytes": 110244172,
+  "shellFilesCount": 107,
+  "shellBytes": 3863728,
+  "fullFilesCount": 294,
+  "fullBytes": 106380444,
+  "excludedCount": 19,
+  "excludedBytes": 101382864,
+  "categoryTotals": {
+    "fonts": {
+      "count": 4,
+      "bytes": 158840
+    },
+    "images": {
+      "count": 7,
+      "bytes": 810644
+    },
+    "styles": {
+      "count": 1,
+      "bytes": 32042
+    },
+    "core_data": {
+      "count": 9,
+      "bytes": 3261772
+    },
+    "books_greek": {
+      "count": 66,
+      "bytes": 59817140
+    },
+    "concordances": {
+      "count": 42,
+      "bytes": 8087371
+    },
+    "dictionaries": {
+      "count": 3,
+      "bytes": 9016504
+    },
+    "books_hebrew": {
+      "count": 39,
+      "bytes": 6053343
+    },
+    "syntax_macula": {
+      "count": 27,
+      "bytes": 849904
+    },
+    "books_nt_hgib": {
+      "count": 27,
+      "bytes": 2021678
+    },
+    "parallel_bibles": {
+      "count": 66,
+      "bytes": 10990099
+    },
+    "lexicon_tflsj": {
+      "count": 20,
+      "bytes": 7704478
+    },
+    "extensions": {
+      "count": 37,
+      "bytes": 394863
+    },
+    "app": {
+      "count": 2,
+      "bytes": 6652
+    },
+    "scripts": {
+      "count": 51,
+      "bytes": 1038842
+    }
+  },
+  "excluded": [
+    {
+      "path": "data/DHH94I_vid_52.json",
+      "size": 8058898,
+      "reason": "precompilada_en_parallel_books_json_gz"
+    },
+    {
+      "path": "data/DHHS94_vid_1846.json",
+      "size": 7989797,
+      "reason": "precompilada_en_parallel_books_json_gz"
+    },
+    {
+      "path": "data/LBLA_vid_89.json",
+      "size": 7165673,
+      "reason": "precompilada_en_parallel_books_json_gz"
+    },
+    {
+      "path": "data/NBLA_vid_103.json",
+      "size": 7185850,
+      "reason": "precompilada_en_parallel_books_json_gz"
+    },
+    {
+      "path": "data/NTV_vid_127.json",
+      "size": 7521144,
+      "reason": "precompilada_en_parallel_books_json_gz"
+    },
+    {
+      "path": "data/NVI_vid_128.json",
+      "size": 7167812,
+      "reason": "precompilada_en_parallel_books_json_gz"
+    },
+    {
+      "path": "data/NVI_vid_1637.json",
+      "size": 6851366,
+      "reason": "precompilada_en_parallel_books_json_gz"
+    },
+    {
+      "path": "data/RVA2015_vid_1782.json",
+      "size": 6921334,
+      "reason": "precompilada_en_parallel_books_json_gz"
+    },
+    {
+      "path": "data/RVC_vid_146.json",
+      "size": 6867788,
+      "reason": "precompilada_en_parallel_books_json_gz"
+    },
+    {
+      "path": "data/RVR1960_vid_149.json",
+      "size": 6733557,
+      "reason": "precompilada_en_parallel_books_json_gz"
+    },
+    {
+      "path": "data/TLA_vid_176.json",
+      "size": 6597580,
+      "reason": "precompilada_en_parallel_books_json_gz"
+    },
+    {
+      "path": "data/TLAI_vid_178.json",
+      "size": 7564446,
+      "reason": "precompilada_en_parallel_books_json_gz"
+    },
+    {
+      "path": "data/TNM 1987.json",
+      "size": 7355134,
+      "reason": "precompilada_en_parallel_books_json_gz"
+    },
+    {
+      "path": "data/TNM 2019.json",
+      "size": 7355557,
+      "reason": "precompilada_en_parallel_books_json_gz"
+    },
+    {
+      "path": "extensions/integrity-report.json",
+      "size": 1047,
+      "reason": "archivo_desarrollo_o_prueba"
+    },
+    {
+      "path": "extensions/linguistic-calculators/documentation/ARCHITECTURE.md",
+      "size": 4363,
+      "reason": "archivo_desarrollo_o_prueba"
+    },
+    {
+      "path": "extensions/linguistic-calculators/tests/integrity-report.json",
+      "size": 1828,
+      "reason": "archivo_desarrollo_o_prueba"
+    },
+    {
+      "path": "extensions/linguistic-calculators/tests/test-calculators.mjs",
+      "size": 16972,
+      "reason": "archivo_desarrollo_o_prueba"
+    },
+    {
+      "path": "extensions/test-extensions.mjs",
+      "size": 22718,
+      "reason": "archivo_desarrollo_o_prueba"
+    }
+  ],
+  "files": [
+    {
+      "path": "assets/fonts/gentium_plus.ttf",
+      "size": 45644,
+      "sha256": "f17a4cbda51f8f670dacb8bcd69da4537da92d0f7bfced31754e12a24ac7e6f7",
+      "tier": "shell",
+      "category": "fonts",
+      "gzip": false
+    },
+    {
+      "path": "assets/fonts/jetbrains_mono.ttf",
+      "size": 57404,
+      "sha256": "a187c78346862e42584d87a3b9d681b4f76860e8ccf0227ac970b1ccdc9df25c",
+      "tier": "shell",
+      "category": "fonts",
+      "gzip": false
+    },
+    {
+      "path": "assets/fonts/noto_serif_hebrew.ttf",
+      "size": 26324,
+      "sha256": "dc10b2dd1d52003c6d56f0040e80989807f0fd95d35ef668660f0ada32acb126",
+      "tier": "shell",
+      "category": "fonts",
+      "gzip": false
+    },
+    {
+      "path": "assets/fonts/plus_jakarta_sans.ttf",
+      "size": 29468,
+      "sha256": "3632e5fe3fbece3917f7347ba91fbb6fa06d120af55b387f1e2067c170f92faf",
+      "tier": "shell",
+      "category": "fonts",
+      "gzip": false
+    },
+    {
+      "path": "assets/icons/apple-touch-icon-152.png",
+      "size": 21200,
+      "sha256": "e71d3e0f8c5428d47f24df2d7e5648de48e2690cafc5ea4e1c27ce601cfc3470",
+      "tier": "shell",
+      "category": "images",
+      "gzip": false
+    },
+    {
+      "path": "assets/icons/apple-touch-icon-167.png",
+      "size": 25062,
+      "sha256": "30529d2ecc955f36c166ef31daef7d2e6031650b5020581872c09ffced353403",
+      "tier": "shell",
+      "category": "images",
+      "gzip": false
+    },
+    {
+      "path": "assets/icons/apple-touch-icon-180.png",
+      "size": 28725,
+      "sha256": "1153ac09a3d520d207a29fc2973361132fe190066c7cc0a48f03eea2459ebdca",
+      "tier": "shell",
+      "category": "images",
+      "gzip": false
+    },
+    {
+      "path": "assets/icons/pwa-192x192.png",
+      "size": 32524,
+      "sha256": "04d1937227e2a2d1969951c920b97d6634cc075d7e5e774c917be501296d52d7",
+      "tier": "shell",
+      "category": "images",
+      "gzip": false
+    },
+    {
+      "path": "assets/icons/pwa-512x512.png",
+      "size": 211522,
+      "sha256": "482124b06e4e1b03578756791a4c0a2351704309f53cafcd580541d7658a9df4",
+      "tier": "shell",
+      "category": "images",
+      "gzip": false
+    },
+    {
+      "path": "assets/icons/pwa-maskable-512x512.png",
+      "size": 133968,
+      "sha256": "85cc7e42984ba6903dee2dd1adf778856851645b00fe708ed30bea0d0ff81323",
+      "tier": "shell",
+      "category": "images",
+      "gzip": false
+    },
+    {
+      "path": "assets/logo.jpg",
+      "size": 357643,
+      "sha256": "3e11f489dded7f7402081baac24109506d67f5ab3b25a54e127b7e1fe5b3534e",
+      "tier": "shell",
+      "category": "images",
+      "gzip": false
+    },
+    {
+      "path": "css/style.css",
+      "size": 32042,
+      "sha256": "86d10b89971baf5293a62c580883883f08d122e3baf4102c47ce88802173789d",
+      "tier": "shell",
+      "category": "styles",
+      "gzip": false
+    },
+    {
+      "path": "data/bible_catalog.json",
+      "size": 14027,
+      "sha256": "802648d7e62d28f8edafe26617c98b077cd8ca0585912238ca86287d17f159cd",
+      "tier": "shell",
+      "category": "core_data",
+      "gzip": false
+    },
+    {
+      "path": "data/books/lxx_1chr.json",
+      "size": 1330043,
+      "sha256": "0fb891ff16ec0d6b0f551fe8998a3b70546e077a535508ffd86eecfde6fa2408",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/lxx_1kgs.json",
+      "size": 1676257,
+      "sha256": "1b14e81cc707bfdc0cf396f78940caef01972d17f550a0e5fccda8f850322138",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/lxx_1sam.json",
+      "size": 1619512,
+      "sha256": "41767105daa1f99227e41689a473f6d567fb0389a88b35de522561c41d7288b3",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/lxx_2chr.json",
+      "size": 1725164,
+      "sha256": "5bc6c3abd36c711a55e37e56b55706880323f5bf826eabc67f4f564ac7af358a",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/lxx_2kgs.json",
+      "size": 1526216,
+      "sha256": "a2ff910c237552e7879a3ae55fedd70b38c4ef4cd5dd5c74d3c4ac09d5eedf78",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/lxx_2sam.json",
+      "size": 1438203,
+      "sha256": "ceb553a9438fb62e1d700001cbfbae037d430a80beee97ed0b519dc36170c130",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/lxx_amos.json",
+      "size": 266874,
+      "sha256": "9cfcb871f4de07330e01de44d92bf643496ea3daf469508f1faa167c47c49f25",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/lxx_cant.json",
+      "size": 169562,
+      "sha256": "57e9ec037318482b828196c2372422cfac1853d08705a84ee7a9632708d06e0b",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/lxx_dan_th.json",
+      "size": 757571,
+      "sha256": "71cbaf0405663b6b6983a4e7a97c7fc15ead1b6cc42464ed3ebe3807a092f149",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/lxx_deut.json",
+      "size": 1848718,
+      "sha256": "a7cacf06a211b2224ed65e2c7630864eeaf64698a574b8c003411ff74c53c1fb",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/lxx_esth.json",
+      "size": 310134,
+      "sha256": "5c018a6480503085909b324152a550c73314b8ec5b14340a353bce4a7c409474",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/lxx_exod.json",
+      "size": 2015778,
+      "sha256": "70fced7a780197de89bae6825fa8fade0229c5dedf857ccdfcd9a57438f90f26",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/lxx_ezek.json",
+      "size": 2396488,
+      "sha256": "0758c6961af5f8d54aa78e0f7f093b6e9a00b16f46724ab2a58ca373e52d46b9",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/lxx_ezra.json",
+      "size": 460620,
+      "sha256": "065486a2bbece6ae0bc81618ea70ef9026547f0e6335d5ef1805708a9f760ebe",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/lxx_gen.json",
+      "size": 2622815,
+      "sha256": "ef7beccb0ca12afa43f5b660025fd4cf28fea1e9b8e0693c1f429e8e458d8dec",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/lxx_hab.json",
+      "size": 92975,
+      "sha256": "0e15474585ae52d42b976dea1d35d51c1b028dcff46fee74d51bec8737914c13",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/lxx_hag.json",
+      "size": 75675,
+      "sha256": "0a5285ce24909cef209065f8fa9e2747a7ea78a3a914c7b665df522686c4ca20",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/lxx_hos.json",
+      "size": 330355,
+      "sha256": "61c6856b9b58253ee8fd4a15f7af8563d3c4c2f803d2b730f2fa6e446ef653d1",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/lxx_isa.json",
+      "size": 2228894,
+      "sha256": "4ec174684dc7321af8928365d2e1782dcd209d92874ed4a15df1a7e464057363",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/lxx_jer.json",
+      "size": 2384199,
+      "sha256": "f1055355b2c0b04ae7c1d973421a42e4c7a405051cdd0460a1bc0023833bd1ef",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/lxx_job.json",
+      "size": 1175024,
+      "sha256": "7c5f41bebc313de8e4f4f3b8b7f3a75ba4956c4682ae5456c085df18ab4bdeea",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/lxx_joel.json",
+      "size": 132093,
+      "sha256": "1f28eeadfadaf07b052aa9b22870390474ef7ebc4c83544d3e98ba5c0ce75595",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/lxx_jonah.json",
+      "size": 88379,
+      "sha256": "703fb43de57570ac9da69a09a90d80981979a114c2e1b42a4dea70a03bf0ef38",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/lxx_josh_b.json",
+      "size": 1218558,
+      "sha256": "402509218392e666c0528a63f2719efed14ad84aac950d462d0727673c889e1f",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/lxx_judg_b.json",
+      "size": 1261535,
+      "sha256": "34cbe63f19f853d36ea556a675a584e81002e35afd755b3112da8c7d2cccb7c2",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/lxx_lam.json",
+      "size": 211420,
+      "sha256": "29854e61b0b155a2f35da9fb8af783092722d3eee6dac30e3119c71778d8def2",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/lxx_lev.json",
+      "size": 1552340,
+      "sha256": "13c7f0114b33d47a9e66ef3f26424a6ac13fe9f0cabcb2dca66f5a02c95096f9",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/lxx_mal.json",
+      "size": 116653,
+      "sha256": "6947a581ac40baa42ab1059de837f4322c428577cc010e8e6f79bb42822f3f72",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/lxx_mic.json",
+      "size": 195828,
+      "sha256": "39f6f913390a2f019bb3a4e01955e3ed358ab16153d1d43cccf0e3d32cbd81a0",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/lxx_nah.json",
+      "size": 79939,
+      "sha256": "847fa0eec8e126126dbf292a43f2fd7ae25db8b9504df8228d8365b2ffb2aa6b",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/lxx_neh.json",
+      "size": 631178,
+      "sha256": "66f2922cd6cb87d937c52a0f79d1aa47068267e62f24793ca257a265bf3ca304",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/lxx_num.json",
+      "size": 2083360,
+      "sha256": "02339f1b6ff40b96135b73d8d64958576b9e17f29f5dfb56778d65e8c831df6f",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/lxx_obad.json",
+      "size": 39376,
+      "sha256": "5488db546027045c45ac5a59e218fdc8a41b9104f1b95842a94351aea4cba070",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/lxx_prov.json",
+      "size": 1005982,
+      "sha256": "6032e8817254231d16c1102fa6c1e3f49513535bb1d88343f41fb01640f097a0",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/lxx_ps.json",
+      "size": 2984929,
+      "sha256": "c6ad0f851f643f11d2c90fe1607df8fb21ff51bc298e0021d59b9805b26e03e7",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/lxx_qoh.json",
+      "size": 366602,
+      "sha256": "df3d1b2248268d62888dea8b1ad010c35d8261527771a74e27658f5df3cbfde3",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/lxx_ruth.json",
+      "size": 166902,
+      "sha256": "4a222322d88ae9a34762fc001818d1900eed60e765cd7bfce172abcdb2b56b01",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/lxx_zech.json",
+      "size": 409535,
+      "sha256": "2ac26575becf350223bee1f1cee57cd1eb56732a04d3f166bf3373d92216ba81",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/lxx_zeph.json",
+      "size": 101544,
+      "sha256": "150b98185a888c860bd097231f05e62d4ea4da3c846364a591e7499c004ce45f",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/nt_1co.json",
+      "size": 1025059,
+      "sha256": "7f420a99adb625132c2117ba33172090ad8335bfdfcdc182fa3153f555860ce8",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/nt_1jn.json",
+      "size": 310146,
+      "sha256": "002315dcc4856a07267f106f4445e0306984017e8b3cef72002fabb137fd3d12",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/nt_1pe.json",
+      "size": 258212,
+      "sha256": "7ec2574776e429d0d1fce2bdfd4b0bafe5375a55522b0c60fa64b2dbd890d1c4",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/nt_1th.json",
+      "size": 220135,
+      "sha256": "83c8d36dc704a4c9158a556697531c5034cdf4a21d5eec5f9ea2aac2572e864d",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/nt_1ti.json",
+      "size": 247068,
+      "sha256": "f1672b925c626b2c581752b81ada3a13dcab152716f5163be0914449c12503d1",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/nt_2co.json",
+      "size": 662640,
+      "sha256": "fe3189aee59e67566966a19e23d2354cb090ca3193e22e8d364604dea9ccbaf3",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/nt_2jn.json",
+      "size": 36180,
+      "sha256": "721dcbed42a61905d502c983a89c6f25a16cfc24137e0fa0f02e8af5117bdcb1",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/nt_2pe.json",
+      "size": 166683,
+      "sha256": "13935f2371e19188870099decec41b55dadb8d80cb50ae6831544c3b3c9b24f5",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/nt_2th.json",
+      "size": 122441,
+      "sha256": "c85393dfc588151ff4fbfe244307ec42d7ebbe35683af162b8ba8f8d5a814205",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/nt_2ti.json",
+      "size": 190751,
+      "sha256": "f7113369d39d1b9ead367a37febd1b87b0d2322cc8c2fa53653b05cc13e8b614",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/nt_3jn.json",
+      "size": 31476,
+      "sha256": "c634b7799bcf7b246f5ddfca63b45e814616ccf212a915533a3c14ee1acded31",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/nt_act.json",
+      "size": 2792771,
+      "sha256": "64308c95afcbc8e1c35190c54bcd8847f384f2e7fdbb2d7de2031e6c7317fdfd",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/nt_col.json",
+      "size": 238359,
+      "sha256": "1432d72d1659adebcaa337b6c64af5cf035228f5a4ca659fdc96c8fa0734cce9",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/nt_eph.json",
+      "size": 362098,
+      "sha256": "3ad4c1c6544d1fc86abf6f929a6af36fe5aafb31ed58d36487c92d37324ba708",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/nt_gal.json",
+      "size": 337169,
+      "sha256": "b1568fb5fd35b770a4355e876a91295817ad3f83e4ec35e48e627ee280c6d946",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/nt_heb.json",
+      "size": 751196,
+      "sha256": "eae20012ed821144dd702e19f3fc5ffe028f863314eafbd8e13f01485a51e592",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/nt_jas.json",
+      "size": 262746,
+      "sha256": "61d31175450bdea3e2984107200ee991bd3383e8cf4b35f0fe88b339d9c3c036",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/nt_jhn.json",
+      "size": 2316232,
+      "sha256": "dee51eee60e574c5fa6d78ee95d4b7b77902ccbbe584af01c744aa3b987b5d17",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/nt_jud.json",
+      "size": 70436,
+      "sha256": "2c1f04f3f839df51e5f15358fdaed5d0c342782ec54402760ede4f4d2757e2d5",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/nt_luk.json",
+      "size": 2945262,
+      "sha256": "35cb83932f70bc442a8b307517b480e1a3c8464fa4ef951eb4e3bc5b502b5638",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/nt_mat.json",
+      "size": 2757662,
+      "sha256": "3a443f778a510f1e2e745f019eae61af87d196bf25ec8e6ca66cf5ec12582c10",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/nt_mrk.json",
+      "size": 1734423,
+      "sha256": "0857ffe92fc1e7e6f274d41f209bfea9dad8976258494ce63efdd2fca1c17af7",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/nt_phm.json",
+      "size": 51115,
+      "sha256": "4c0d6560b2d2a17af3b96e8c686062fa4a7b341b0f55d9676fb6437df9df2d52",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/nt_php.json",
+      "size": 240290,
+      "sha256": "98987060a0944d352fac26594e3bc6b31302148d5810fe37c16cded2b1f204bc",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/nt_rev.json",
+      "size": 1433742,
+      "sha256": "1754ceff51f574cf89dde2786b23ff8320e5dcd34941534b111b34afbc1ef883",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/nt_rom.json",
+      "size": 1051938,
+      "sha256": "a2d1da61efe2362d012823baa0885ce43a0073d02e9be2a3c6e2df477c8d7b5f",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/books/nt_tit.json",
+      "size": 103680,
+      "sha256": "2c4f6ab26b9e60c11001dc50fe78c746922ef663d54a77a660956156e62f55d6",
+      "tier": "full",
+      "category": "books_greek",
+      "gzip": false
+    },
+    {
+      "path": "data/concordance_greek/shard_0.json",
+      "size": 177477,
+      "sha256": "e59314f589639c8f4001a8c8ea27a4f14c5a1b2e5e15196ea969a515d35d6800",
+      "tier": "full",
+      "category": "concordances",
+      "gzip": false
+    },
+    {
+      "path": "data/concordance_greek/shard_1.json",
+      "size": 204056,
+      "sha256": "8af3403b1a3a9e7330834b8c36478d2fb1208a3192a5a00e39575d08091bfbf8",
+      "tier": "full",
+      "category": "concordances",
+      "gzip": false
+    },
+    {
+      "path": "data/concordance_greek/shard_10.json",
+      "size": 210009,
+      "sha256": "aeef8929a7aafc84c143324dd2139bffe0a4cbc1990ae6477bca3cf08298ff2b",
+      "tier": "full",
+      "category": "concordances",
+      "gzip": false
+    },
+    {
+      "path": "data/concordance_greek/shard_11.json",
+      "size": 203246,
+      "sha256": "811b523f4dba7b196459414fc34493c1cdf55f069fb564fd92f9d3bd2acc9cfa",
+      "tier": "full",
+      "category": "concordances",
+      "gzip": false
+    },
+    {
+      "path": "data/concordance_greek/shard_12.json",
+      "size": 387058,
+      "sha256": "3e80fdea205459546f946560d54739557601db5bce6d7d29276e9772acd60f50",
+      "tier": "full",
+      "category": "concordances",
+      "gzip": false
+    },
+    {
+      "path": "data/concordance_greek/shard_13.json",
+      "size": 218402,
+      "sha256": "910b1d70c5c41d955ecdaef0426a9fc9000f89966242a739cca51527f2653d98",
+      "tier": "full",
+      "category": "concordances",
+      "gzip": false
+    },
+    {
+      "path": "data/concordance_greek/shard_14.json",
+      "size": 187832,
+      "sha256": "64645fffdbf56b2a12a69ca7b830108ff45d4e71c8b6cc1715f7333e5d2934a4",
+      "tier": "full",
+      "category": "concordances",
+      "gzip": false
+    },
+    {
+      "path": "data/concordance_greek/shard_15.json",
+      "size": 179750,
+      "sha256": "8cb4d68c4c22f98ef335bbcd60b28e1f432c3a75fc8b69ac64dfbb6f79efeffa",
+      "tier": "full",
+      "category": "concordances",
+      "gzip": false
+    },
+    {
+      "path": "data/concordance_greek/shard_16.json",
+      "size": 335518,
+      "sha256": "72d8342570e3418cc3ae444cff2ea7499517929ed2ae58412903b6608c911642",
+      "tier": "full",
+      "category": "concordances",
+      "gzip": false
+    },
+    {
+      "path": "data/concordance_greek/shard_17.json",
+      "size": 138677,
+      "sha256": "3256ee2dc4d67c5edba0719af768c00c6a6133e79fd703b4d8cffd7c0d1ccf1a",
+      "tier": "full",
+      "category": "concordances",
+      "gzip": false
+    },
+    {
+      "path": "data/concordance_greek/shard_18.json",
+      "size": 182744,
+      "sha256": "731edf43184e91e13c050e77b752a8d3795bf2c51efea20d1dc4a453a01a7962",
+      "tier": "full",
+      "category": "concordances",
+      "gzip": false
+    },
+    {
+      "path": "data/concordance_greek/shard_19.json",
+      "size": 231658,
+      "sha256": "b634808967642503394e92da820d3d84d4d6e521fe4121ddd1414bc4a0de8ac8",
+      "tier": "full",
+      "category": "concordances",
+      "gzip": false
+    },
+    {
+      "path": "data/concordance_greek/shard_2.json",
+      "size": 293072,
+      "sha256": "3e9cea324e4b89d2f0072c7e79c9a77a3f000d7e78189f6145039394d6d32ebc",
+      "tier": "full",
+      "category": "concordances",
+      "gzip": false
+    },
+    {
+      "path": "data/concordance_greek/shard_3.json",
+      "size": 179742,
+      "sha256": "9fd360cfb3dec3d80da186b9039684f2f0efa40d30508e1a69378198344c8e38",
+      "tier": "full",
+      "category": "concordances",
+      "gzip": false
+    },
+    {
+      "path": "data/concordance_greek/shard_4.json",
+      "size": 206205,
+      "sha256": "24204f6978d3e76e47aaa72a423658855cfb4220f5c164799d6afa78e4bad0a2",
+      "tier": "full",
+      "category": "concordances",
+      "gzip": false
+    },
+    {
+      "path": "data/concordance_greek/shard_5.json",
+      "size": 160158,
+      "sha256": "fbe275d65718cffbe7c65e7483e7e5bba46449278453bf131ecb0ad6b774ba13",
+      "tier": "full",
+      "category": "concordances",
+      "gzip": false
+    },
+    {
+      "path": "data/concordance_greek/shard_6.json",
+      "size": 274976,
+      "sha256": "4b43bb8eeb97f9a6518214e30a45c18281b42d1ce743607dd03c07a548ae4829",
+      "tier": "full",
+      "category": "concordances",
+      "gzip": false
+    },
+    {
+      "path": "data/concordance_greek/shard_7.json",
+      "size": 152425,
+      "sha256": "dd001f997b97c6653378da7501cbc38d9b60d0f9716cc1f9cd2a8154bab656ed",
+      "tier": "full",
+      "category": "concordances",
+      "gzip": false
+    },
+    {
+      "path": "data/concordance_greek/shard_8.json",
+      "size": 427965,
+      "sha256": "142f75ee7c75ecd858c85312104c242ec7cf4a7d174af467a93cdfb204193175",
+      "tier": "full",
+      "category": "concordances",
+      "gzip": false
+    },
+    {
+      "path": "data/concordance_greek/shard_9.json",
+      "size": 149879,
+      "sha256": "44c8d64924535d2d9870fc9ff8ec028555edb5b327499c5c47f0367df6bd9b53",
+      "tier": "full",
+      "category": "concordances",
+      "gzip": false
+    },
+    {
+      "path": "data/concordance_greek/uncoded.json",
+      "size": 284003,
+      "sha256": "250333fe93b6da8696257c184e757b8533ca75d1ceff1c4125c0e975a189e97d",
+      "tier": "full",
+      "category": "concordances",
+      "gzip": false
+    },
+    {
+      "path": "data/concordance_hebrew/shard_0.json",
+      "size": 187467,
+      "sha256": "110638473d16e598186499118af2e92ad5a22ceda80aecbc604ccacefa05cac4",
+      "tier": "full",
+      "category": "concordances",
+      "gzip": false
+    },
+    {
+      "path": "data/concordance_hebrew/shard_1.json",
+      "size": 328085,
+      "sha256": "62bcad1b553c77615bbbdc6e0bd8ff242c0eb0c1e8a73f020f07ce78eb8d7bc8",
+      "tier": "full",
+      "category": "concordances",
+      "gzip": false
+    },
+    {
+      "path": "data/concordance_hebrew/shard_10.json",
+      "size": 137327,
+      "sha256": "4890a4c45f9ebf822537d48d1e7274b43609beffa0d12c21de8e70e65690810d",
+      "tier": "full",
+      "category": "concordances",
+      "gzip": false
+    },
+    {
+      "path": "data/concordance_hebrew/shard_11.json",
+      "size": 146117,
+      "sha256": "3a25656b23adf4e7eb9b52cbbd9ae8daba39fed4d43d8f1de3ff71b12036ef78",
+      "tier": "full",
+      "category": "concordances",
+      "gzip": false
+    },
+    {
+      "path": "data/concordance_hebrew/shard_12.json",
+      "size": 99928,
+      "sha256": "4501db8388b418d656fbd295ff37971b668505ec14d4b7c24de37624d248887d",
+      "tier": "full",
+      "category": "concordances",
+      "gzip": false
+    },
+    {
+      "path": "data/concordance_hebrew/shard_13.json",
+      "size": 200691,
+      "sha256": "8f3d83d14c69adcce1e7a6c45a5e9a798abf0fc0f68d2b9da7826b9f70720b5c",
+      "tier": "full",
+      "category": "concordances",
+      "gzip": false
+    },
+    {
+      "path": "data/concordance_hebrew/shard_14.json",
+      "size": 149722,
+      "sha256": "9009a784ad630e716ce3876207ba7cb53adebcc6a1639fab8ee73d80e7530369",
+      "tier": "full",
+      "category": "concordances",
+      "gzip": false
+    },
+    {
+      "path": "data/concordance_hebrew/shard_15.json",
+      "size": 108705,
+      "sha256": "8e72f8cc096dd61fc83120c7cd5e2a3c3c498a49041f3897a36c3ff84f62e038",
+      "tier": "full",
+      "category": "concordances",
+      "gzip": false
+    },
+    {
+      "path": "data/concordance_hebrew/shard_16.json",
+      "size": 128221,
+      "sha256": "d7f29c8353a2f06f7232eac46614e3b027938d6593eb3a805f9a52de6982a9bd",
+      "tier": "full",
+      "category": "concordances",
+      "gzip": false
+    },
+    {
+      "path": "data/concordance_hebrew/shard_17.json",
+      "size": 104928,
+      "sha256": "ab0c1ea49c06cf45aaed67b276df241eb97db5b23e26997454300aa71a5ab9d0",
+      "tier": "full",
+      "category": "concordances",
+      "gzip": false
+    },
+    {
+      "path": "data/concordance_hebrew/shard_18.json",
+      "size": 120017,
+      "sha256": "c447aedb98b8920fa2241c2c41776c6ab5c59d26a06096d3672e86e66bfd025d",
+      "tier": "full",
+      "category": "concordances",
+      "gzip": false
+    },
+    {
+      "path": "data/concordance_hebrew/shard_19.json",
+      "size": 140954,
+      "sha256": "f4a6fbcba2a89232c3ac6cdb447d0fbd80a80fdf0a17219da2e1cdb5ea2a6bf7",
+      "tier": "full",
+      "category": "concordances",
+      "gzip": false
+    },
+    {
+      "path": "data/concordance_hebrew/shard_2.json",
+      "size": 105320,
+      "sha256": "e4ca1fea2b066fca340fd6adbf661779ac1b322c81056d2113ee37221a42014b",
+      "tier": "full",
+      "category": "concordances",
+      "gzip": false
+    },
+    {
+      "path": "data/concordance_hebrew/shard_3.json",
+      "size": 205514,
+      "sha256": "a4bf30fb75790e2e6a6c8776ee0f98e5043cc9042d71f9a50c15c9800d6fb5d5",
+      "tier": "full",
+      "category": "concordances",
+      "gzip": false
+    },
+    {
+      "path": "data/concordance_hebrew/shard_4.json",
+      "size": 106173,
+      "sha256": "0f021bfed77d578dbe2e8107e0cb486b1d71642f22d036b4c83fe082c0ad5fd7",
+      "tier": "full",
+      "category": "concordances",
+      "gzip": false
+    },
+    {
+      "path": "data/concordance_hebrew/shard_5.json",
+      "size": 360072,
+      "sha256": "9a4affcf6c6633b3e8dcd9296c5606e6359d3c5b2d3affa437adc08cb99bc117",
+      "tier": "full",
+      "category": "concordances",
+      "gzip": false
+    },
+    {
+      "path": "data/concordance_hebrew/shard_6.json",
+      "size": 183341,
+      "sha256": "5ff9f963b2bad63c22e31420aa0589de828d90f566df514b035742d88f1b4cd7",
+      "tier": "full",
+      "category": "concordances",
+      "gzip": false
+    },
+    {
+      "path": "data/concordance_hebrew/shard_7.json",
+      "size": 131913,
+      "sha256": "a2f48da5d72667a0d1cbe7b96fa72b490b60ae130301f77ead5a9477b2350873",
+      "tier": "full",
+      "category": "concordances",
+      "gzip": false
+    },
+    {
+      "path": "data/concordance_hebrew/shard_8.json",
+      "size": 252023,
+      "sha256": "ef36863a295eb91f142f1f21bb7f79d24abc4400d52164a45d33373bddbfbf50",
+      "tier": "full",
+      "category": "concordances",
+      "gzip": false
+    },
+    {
+      "path": "data/concordance_hebrew/shard_9.json",
+      "size": 105999,
+      "sha256": "1655108d6fddb1a408af470509775215dc00d49e24fd8337490e05005283ac64",
+      "tier": "full",
+      "category": "concordances",
+      "gzip": false
+    },
+    {
+      "path": "data/concordance_hebrew/uncoded.json",
+      "size": 2,
+      "sha256": "44136fa355b3678a1146ad16f7e8649e94fb4fc21fe77e8310c060f61caaff8a",
+      "tier": "full",
+      "category": "concordances",
+      "gzip": false
+    },
+    {
+      "path": "data/diccionario_griego_strong.json",
+      "size": 2155381,
+      "sha256": "e7d8678f7ddd86a02d9cf684ca7af2f725fc40893526dddc710607bf2e894e41",
+      "tier": "full",
+      "category": "dictionaries",
+      "gzip": false
+    },
+    {
+      "path": "data/diccionario_hebreo_strong.json",
+      "size": 3308231,
+      "sha256": "10691cb1b8cd3f6717cc7d9226b48e9cfd6916b541bc8260ec5564b166c1c084",
+      "tier": "full",
+      "category": "dictionaries",
+      "gzip": false
+    },
+    {
+      "path": "data/genesis_1_1_5.json",
+      "size": 546346,
+      "sha256": "bba0a7ceff4775c14ef3c6d7bb2963ff9f6053228f214ae0bde80bd8f0dc61d9",
+      "tier": "shell",
+      "category": "core_data",
+      "gzip": false
+    },
+    {
+      "path": "data/genesis_random_20.json",
+      "size": 118220,
+      "sha256": "de2be17e565af99b71fbd0852c8127969cc5d6459f93ad57f52138b4a6d85868",
+      "tier": "full",
+      "category": "core_data",
+      "gzip": false
+    },
+    {
+      "path": "data/greek_course_lessons.json",
+      "size": 34064,
+      "sha256": "6ed63f595008d6aaea4f51016c31dcab5822071725a98358a3234204153f872e",
+      "tier": "full",
+      "category": "core_data",
+      "gzip": false
+    },
+    {
+      "path": "data/greek_grammar_rules.json",
+      "size": 148241,
+      "sha256": "96b42ff2611b0a4d8b0db2b988f77510e0174275be9bc3515e53c02d9a08bd10",
+      "tier": "shell",
+      "category": "core_data",
+      "gzip": false
+    },
+    {
+      "path": "data/hebrew_books/lxx_1chr.json.gz",
+      "size": 214171,
+      "sha256": "53bdb7cf765c1982340434d5306c8675ab76216cdbdea79cbd75791d6697a76f",
+      "tier": "full",
+      "category": "books_hebrew",
+      "gzip": true
+    },
+    {
+      "path": "data/hebrew_books/lxx_1kgs.json.gz",
+      "size": 233884,
+      "sha256": "cc1113439b3f2d9c40ca09a2048d851b09050253b529b18aacc0709dfcdc1228",
+      "tier": "full",
+      "category": "books_hebrew",
+      "gzip": true
+    },
+    {
+      "path": "data/hebrew_books/lxx_1sam.json.gz",
+      "size": 251508,
+      "sha256": "d1551574b147cbe79234dd78eebfb942021aa747e359281ec1c2af31aab86d73",
+      "tier": "full",
+      "category": "books_hebrew",
+      "gzip": true
+    },
+    {
+      "path": "data/hebrew_books/lxx_2chr.json.gz",
+      "size": 267861,
+      "sha256": "ebc2caadfc6ad5d5e9eaadf2d858b1ffa5218f38e77a80a659e2af98c0d35068",
+      "tier": "full",
+      "category": "books_hebrew",
+      "gzip": true
+    },
+    {
+      "path": "data/hebrew_books/lxx_2kgs.json.gz",
+      "size": 224306,
+      "sha256": "9d84664df05316c126a8175569842c08197aaaf3d812019f06e26715fcf89adf",
+      "tier": "full",
+      "category": "books_hebrew",
+      "gzip": true
+    },
+    {
+      "path": "data/hebrew_books/lxx_2sam.json.gz",
+      "size": 209414,
+      "sha256": "19570c9bbfc4d36924f537ce8d9023e7ce007c2c8f1f9f9a0bfb1bb09aa14ae5",
+      "tier": "full",
+      "category": "books_hebrew",
+      "gzip": true
+    },
+    {
+      "path": "data/hebrew_books/lxx_amos.json.gz",
+      "size": 44223,
+      "sha256": "1de49d7ea3af53cdc82d14e29e99d1f46d467b72b66a7db7411352292678d06a",
+      "tier": "full",
+      "category": "books_hebrew",
+      "gzip": true
+    },
+    {
+      "path": "data/hebrew_books/lxx_cant.json.gz",
+      "size": 32896,
+      "sha256": "dcdd59badaa6c7e22d132bcd08744d04f8bc89443ae583fb1ea4e4ff2fd4911c",
+      "tier": "full",
+      "category": "books_hebrew",
+      "gzip": true
+    },
+    {
+      "path": "data/hebrew_books/lxx_dan_th.json.gz",
+      "size": 119168,
+      "sha256": "9cf6e1068646664d1f9d3c03d2b948f1654a10a76de67a7b6b63e2649e932a45",
+      "tier": "full",
+      "category": "books_hebrew",
+      "gzip": true
+    },
+    {
+      "path": "data/hebrew_books/lxx_deut.json.gz",
+      "size": 272668,
+      "sha256": "090932d8ce117ead64fdbd900f0c7d88644daf9f13a6e1aa200dc018f0681f66",
+      "tier": "full",
+      "category": "books_hebrew",
+      "gzip": true
+    },
+    {
+      "path": "data/hebrew_books/lxx_esth.json.gz",
+      "size": 57703,
+      "sha256": "e949f5bcc740113d94899d03aec69c9eeb78ad520674fc671044c351d316c3bb",
+      "tier": "full",
+      "category": "books_hebrew",
+      "gzip": true
+    },
+    {
+      "path": "data/hebrew_books/lxx_exod.json.gz",
+      "size": 290850,
+      "sha256": "c9a29e9af98637e8c25eab21a3d193c6eddcbab290b36801d8c96f66ca061474",
+      "tier": "full",
+      "category": "books_hebrew",
+      "gzip": true
+    },
+    {
+      "path": "data/hebrew_books/lxx_ezek.json.gz",
+      "size": 349740,
+      "sha256": "ac1a539336a7721df6b5b4dc1b3b7928587411bdd525dbaa85d9519f0dddb585",
+      "tier": "full",
+      "category": "books_hebrew",
+      "gzip": true
+    },
+    {
+      "path": "data/hebrew_books/lxx_ezra.json.gz",
+      "size": 77746,
+      "sha256": "1fa2bfd623073cb7be9c53f337a00630ef9c95911eeb7d361056045c68f67c67",
+      "tier": "full",
+      "category": "books_hebrew",
+      "gzip": true
+    },
+    {
+      "path": "data/hebrew_books/lxx_gen.json.gz",
+      "size": 373033,
+      "sha256": "5c0ac155cb1f08a605dbac65932fafc9204bfda6388d7f2898ced90a52de318d",
+      "tier": "full",
+      "category": "books_hebrew",
+      "gzip": true
+    },
+    {
+      "path": "data/hebrew_books/lxx_hab.json.gz",
+      "size": 18150,
+      "sha256": "e561df29a06d78c8375966d78678fc11d8c4aef728b6389454b341b5dff7ce5c",
+      "tier": "full",
+      "category": "books_hebrew",
+      "gzip": true
+    },
+    {
+      "path": "data/hebrew_books/lxx_hag.json.gz",
+      "size": 11627,
+      "sha256": "38e8d86a15a1de746b049afaaf05f92032ecf30ecca114b5324b913ae123fc5e",
+      "tier": "full",
+      "category": "books_hebrew",
+      "gzip": true
+    },
+    {
+      "path": "data/hebrew_books/lxx_hos.json.gz",
+      "size": 56521,
+      "sha256": "79fd91a9e5ae62bd354ad0959855f6f7d0d0db772e4f391431bc45ccf77cebc9",
+      "tier": "full",
+      "category": "books_hebrew",
+      "gzip": true
+    },
+    {
+      "path": "data/hebrew_books/lxx_isa.json.gz",
+      "size": 396597,
+      "sha256": "a41e526b8b459be00bd26d0cd2c0170695735bfd2ababe8a62b77f8a4cc8097c",
+      "tier": "full",
+      "category": "books_hebrew",
+      "gzip": true
+    },
+    {
+      "path": "data/hebrew_books/lxx_jer.json.gz",
+      "size": 436309,
+      "sha256": "5ffecd19014bf5eaeee20987525f003f1a3cee371668a052cd27cd8236f41434",
+      "tier": "full",
+      "category": "books_hebrew",
+      "gzip": true
+    },
+    {
+      "path": "data/hebrew_books/lxx_job.json.gz",
+      "size": 210454,
+      "sha256": "65b5ba65c08c60ef6b66c20298df53a0732a079845d83a4d22f2340dbb1c0721",
+      "tier": "full",
+      "category": "books_hebrew",
+      "gzip": true
+    },
+    {
+      "path": "data/hebrew_books/lxx_joel.json.gz",
+      "size": 23040,
+      "sha256": "22684fa7780000a6d97e23ac5fa5a578872017ab8a41a882996fd9b6e451acff",
+      "tier": "full",
+      "category": "books_hebrew",
+      "gzip": true
+    },
+    {
+      "path": "data/hebrew_books/lxx_jonah.json.gz",
+      "size": 15419,
+      "sha256": "ddc5f375981afcfdf24c6ac23268183d9dfee1dd598c0f11a3f7967a50921576",
+      "tier": "full",
+      "category": "books_hebrew",
+      "gzip": true
+    },
+    {
+      "path": "data/hebrew_books/lxx_josh_b.json.gz",
+      "size": 178372,
+      "sha256": "25e624ab7d7a7f60ca6f53776eef245d403ca3630f08d39a5af9364de46dc961",
+      "tier": "full",
+      "category": "books_hebrew",
+      "gzip": true
+    },
+    {
+      "path": "data/hebrew_books/lxx_judg_b.json.gz",
+      "size": 186347,
+      "sha256": "195f37cef2d06708dd4a1cd4a2a80a34d2410f6bec43abfcd3a7cb7c892ed1bc",
+      "tier": "full",
+      "category": "books_hebrew",
+      "gzip": true
+    },
+    {
+      "path": "data/hebrew_books/lxx_lam.json.gz",
+      "size": 39357,
+      "sha256": "c42cd06e452217f8dcac0fd12f856c85cd497093ce5e50af0b3bb4c730835532",
+      "tier": "full",
+      "category": "books_hebrew",
+      "gzip": true
+    },
+    {
+      "path": "data/hebrew_books/lxx_lev.json.gz",
+      "size": 185585,
+      "sha256": "37f3e7ad49dc1d20bbddb7fe41fe816b4c3eaf9ac8372b5446946fe202a02c62",
+      "tier": "full",
+      "category": "books_hebrew",
+      "gzip": true
+    },
+    {
+      "path": "data/hebrew_books/lxx_mal.json.gz",
+      "size": 19844,
+      "sha256": "857cb1048f10fa333f45d6f0bbfe511aa906dc77bb792ded6cfc4ee3d19be6af",
+      "tier": "full",
+      "category": "books_hebrew",
+      "gzip": true
+    },
+    {
+      "path": "data/hebrew_books/lxx_mic.json.gz",
+      "size": 35137,
+      "sha256": "0a59ead64e415a935f6925f478c33e13708969546e4a791cafea5d09afc018e3",
+      "tier": "full",
+      "category": "books_hebrew",
+      "gzip": true
+    },
+    {
+      "path": "data/hebrew_books/lxx_nah.json.gz",
+      "size": 16218,
+      "sha256": "dbd49454950a7fff049242c3cefc76f8c55393b65d15d380a80bdd8576b5f3cd",
+      "tier": "full",
+      "category": "books_hebrew",
+      "gzip": true
+    },
+    {
+      "path": "data/hebrew_books/lxx_neh.json.gz",
+      "size": 113156,
+      "sha256": "988e3859eb6d3affa5a737d930ea18a7d300f8cbfbff8ecb457be3919546aa25",
+      "tier": "full",
+      "category": "books_hebrew",
+      "gzip": true
+    },
+    {
+      "path": "data/hebrew_books/lxx_num.json.gz",
+      "size": 266347,
+      "sha256": "ff283feac05d87ebd93e54d5bc1f8631eb0a0c7fddd463282610520bfc30be23",
+      "tier": "full",
+      "category": "books_hebrew",
+      "gzip": true
+    },
+    {
+      "path": "data/hebrew_books/lxx_obad.json.gz",
+      "size": 7871,
+      "sha256": "b19fab39b005b6b8ea03a7b2f8dbb748a5bfd09c95f07f1ccf4e7d494c30cf70",
+      "tier": "full",
+      "category": "books_hebrew",
+      "gzip": true
+    },
+    {
+      "path": "data/hebrew_books/lxx_prov.json.gz",
+      "size": 167775,
+      "sha256": "6b3b11b8095901e10d7c6e7792522c5af635885df987925d0656153c09e1beb3",
+      "tier": "full",
+      "category": "books_hebrew",
+      "gzip": true
+    },
+    {
+      "path": "data/hebrew_books/lxx_ps.json.gz",
+      "size": 481114,
+      "sha256": "d692c5f6362b63be1f3b5376483c55dd961bb98692e278ebdf0cc027c3a00bde",
+      "tier": "full",
+      "category": "books_hebrew",
+      "gzip": true
+    },
+    {
+      "path": "data/hebrew_books/lxx_qoh.json.gz",
+      "size": 60522,
+      "sha256": "b0e02e90e5e6f094fe1c774151c38b4b88d7541f24af697cd59f05a972882b91",
+      "tier": "full",
+      "category": "books_hebrew",
+      "gzip": true
+    },
+    {
+      "path": "data/hebrew_books/lxx_ruth.json.gz",
+      "size": 26791,
+      "sha256": "6bfdea595615b4f5fe362003418b6e993fbd037b9fac3635ee952a82c5084818",
+      "tier": "full",
+      "category": "books_hebrew",
+      "gzip": true
+    },
+    {
+      "path": "data/hebrew_books/lxx_zech.json.gz",
+      "size": 63341,
+      "sha256": "1f593052d64491e62eae51d3b5f699e238f5e7bbda907ce73bffde4e501f3c3b",
+      "tier": "full",
+      "category": "books_hebrew",
+      "gzip": true
+    },
+    {
+      "path": "data/hebrew_books/lxx_zeph.json.gz",
+      "size": 18278,
+      "sha256": "d2a8817e709883d15178d9c8ecb56e6c9ea723e70af349f2ec20032029590a43",
+      "tier": "full",
+      "category": "books_hebrew",
+      "gzip": true
+    },
+    {
+      "path": "data/hebrew_lemma_index.json.gz",
+      "size": 268369,
+      "sha256": "86b52d6aa87a03acd7ca4f4960c87139cbfe2b352554a06e7c133f9f6f079d61",
+      "tier": "full",
+      "category": "core_data",
+      "gzip": true
+    },
+    {
+      "path": "data/lemma_index.json",
+      "size": 1419274,
+      "sha256": "5b76af79c13378e9b5ddc39186f4e969b9655e48e67aa4522de8b4a61a988c77",
+      "tier": "full",
+      "category": "core_data",
+      "gzip": false
+    },
+    {
+      "path": "data/macula_nt/nt_1co.json.gz",
+      "size": 40812,
+      "sha256": "3e62f9ca3ca6090e5573ce1f27aab304c39f27a15bc2281c3d7777562f6ca6ee",
+      "tier": "full",
+      "category": "syntax_macula",
+      "gzip": true
+    },
+    {
+      "path": "data/macula_nt/nt_1jn.json.gz",
+      "size": 10108,
+      "sha256": "2469abe6741db3d90e16eb9b089d6db8c1ad6ca3397461c4aa42b5f06fe12421",
+      "tier": "full",
+      "category": "syntax_macula",
+      "gzip": true
+    },
+    {
+      "path": "data/macula_nt/nt_1pe.json.gz",
+      "size": 11626,
+      "sha256": "d7cf9872b15437d29f191b72bf6f46e2526e13b8fa08e31870bae93900f0357b",
+      "tier": "full",
+      "category": "syntax_macula",
+      "gzip": true
+    },
+    {
+      "path": "data/macula_nt/nt_1th.json.gz",
+      "size": 9372,
+      "sha256": "f90c0f86ecf8070f616921fa544d54c254715f759d202d6c105f9eb9766c7e7c",
+      "tier": "full",
+      "category": "syntax_macula",
+      "gzip": true
+    },
+    {
+      "path": "data/macula_nt/nt_1ti.json.gz",
+      "size": 10981,
+      "sha256": "d6aa26460f2464d6e1089baaf3b5611c2776d33c815978fd63acbff36b08bda0",
+      "tier": "full",
+      "category": "syntax_macula",
+      "gzip": true
+    },
+    {
+      "path": "data/macula_nt/nt_2co.json.gz",
+      "size": 27046,
+      "sha256": "db85046653e12413586bf7dbfeaec20aec8a3370dbc3195beca3f3f2946ff09d",
+      "tier": "full",
+      "category": "syntax_macula",
+      "gzip": true
+    },
+    {
+      "path": "data/macula_nt/nt_2jn.json.gz",
+      "size": 1885,
+      "sha256": "8a8ce95747396a273262f14f3aaad085c43388bd03dcaccc11985993ef0c2f03",
+      "tier": "full",
+      "category": "syntax_macula",
+      "gzip": true
+    },
+    {
+      "path": "data/macula_nt/nt_2pe.json.gz",
+      "size": 7545,
+      "sha256": "6c96c6f53134e1788660d8043356e0487fb61048974beb68727c459abed9fdb6",
+      "tier": "full",
+      "category": "syntax_macula",
+      "gzip": true
+    },
+    {
+      "path": "data/macula_nt/nt_2th.json.gz",
+      "size": 5360,
+      "sha256": "d554259a25a42b4b6055898abea460147efd92c2ff084618b41b816ec867291d",
+      "tier": "full",
+      "category": "syntax_macula",
+      "gzip": true
+    },
+    {
+      "path": "data/macula_nt/nt_2ti.json.gz",
+      "size": 9084,
+      "sha256": "1c63a1ff6305fcce3db601d9fafc92b5a6c9fc0e1cde09d7f206ea0fa241b799",
+      "tier": "full",
+      "category": "syntax_macula",
+      "gzip": true
+    },
+    {
+      "path": "data/macula_nt/nt_3jn.json.gz",
+      "size": 1944,
+      "sha256": "837f0343da0c6f15ad8df5c7abc65dc8ddedb5bf6fb74d3dac189396ec273c08",
+      "tier": "full",
+      "category": "syntax_macula",
+      "gzip": true
+    },
+    {
+      "path": "data/macula_nt/nt_act.json.gz",
+      "size": 123747,
+      "sha256": "8a3e9e7812ebd0ccca60ee0baef33f6da0ed74ba84a8c0c1928d2f96d1429f8a",
+      "tier": "full",
+      "category": "syntax_macula",
+      "gzip": true
+    },
+    {
+      "path": "data/macula_nt/nt_col.json.gz",
+      "size": 10045,
+      "sha256": "a6e556d921c4e80e94b44048441ab473eae88855bab7ce2c329322e86b182c28",
+      "tier": "full",
+      "category": "syntax_macula",
+      "gzip": true
+    },
+    {
+      "path": "data/macula_nt/nt_eph.json.gz",
+      "size": 14326,
+      "sha256": "9c29d45fd7d9543e55d0b4da84a00582e00bb6fb38c3495aa6d39a74a08ca245",
+      "tier": "full",
+      "category": "syntax_macula",
+      "gzip": true
+    },
+    {
+      "path": "data/macula_nt/nt_gal.json.gz",
+      "size": 14620,
+      "sha256": "36dd2f1e5acd50c8cae9f9f8238127c6d1db6bb4e9345917cb4331f1bc0bb8e4",
+      "tier": "full",
+      "category": "syntax_macula",
+      "gzip": true
+    },
+    {
+      "path": "data/macula_nt/nt_heb.json.gz",
+      "size": 33183,
+      "sha256": "42b1472a36083bea27f2d7f15cf8f18396b83a128ef2e8e8d3cb3d1df59d7bd4",
+      "tier": "full",
+      "category": "syntax_macula",
+      "gzip": true
+    },
+    {
+      "path": "data/macula_nt/nt_jas.json.gz",
+      "size": 12133,
+      "sha256": "364a1690fb9a3c9f4b08edb844b7a2cf8b07fe36272e8faf8d8a4a815882e3f9",
+      "tier": "full",
+      "category": "syntax_macula",
+      "gzip": true
+    },
+    {
+      "path": "data/macula_nt/nt_jhn.json.gz",
+      "size": 88750,
+      "sha256": "130ef49acb1b2b4140a1208c7e5411c2d59054297ce77d9cd3ff93bb8e0a73f3",
+      "tier": "full",
+      "category": "syntax_macula",
+      "gzip": true
+    },
+    {
+      "path": "data/macula_nt/nt_jud.json.gz",
+      "size": 3631,
+      "sha256": "d5cb4c763de64c04f6c1c362c38176a20e1898d1fb6f9f5829ea5b64aa4eabe1",
+      "tier": "full",
+      "category": "syntax_macula",
+      "gzip": true
+    },
+    {
+      "path": "data/macula_nt/nt_luk.json.gz",
+      "size": 124409,
+      "sha256": "15ad8de8a8c5838d67c4ba96d97dc8e4673afa693e2230c8bb6f2b98b4f08bdc",
+      "tier": "full",
+      "category": "syntax_macula",
+      "gzip": true
+    },
+    {
+      "path": "data/macula_nt/nt_mat.json.gz",
+      "size": 111821,
+      "sha256": "ce3af7fc95ee77674c0e1c5c4e01b89d481431bcdcfa39aa7ea4ecb5a6cec50c",
+      "tier": "full",
+      "category": "syntax_macula",
+      "gzip": true
+    },
+    {
+      "path": "data/macula_nt/nt_mrk.json.gz",
+      "size": 71935,
+      "sha256": "f5bc3f8383ae9258042dc8809ae31649d31002be230dffe1e1e198b733495792",
+      "tier": "full",
+      "category": "syntax_macula",
+      "gzip": true
+    },
+    {
+      "path": "data/macula_nt/nt_phm.json.gz",
+      "size": 2534,
+      "sha256": "8e77e9b18c20f52bda49e70ecd7338ec35afba9e33d0c523c839a13b152fceaf",
+      "tier": "full",
+      "category": "syntax_macula",
+      "gzip": true
+    },
+    {
+      "path": "data/macula_nt/nt_php.json.gz",
+      "size": 10351,
+      "sha256": "c67f455447d6eb9eb9083707afa182efbc3844e7888fede5b7bb03a025b42571",
+      "tier": "full",
+      "category": "syntax_macula",
+      "gzip": true
+    },
+    {
+      "path": "data/macula_nt/nt_rev.json.gz",
+      "size": 45614,
+      "sha256": "4a2623909a19c0296f4f3e1df732b059bd2788aca40ae3ceab8c104d1afd3f60",
+      "tier": "full",
+      "category": "syntax_macula",
+      "gzip": true
+    },
+    {
+      "path": "data/macula_nt/nt_rom.json.gz",
+      "size": 41531,
+      "sha256": "4be9d2b9e1fee6ff2ca96fc365393caba0b14b1df11f8467ca158e52c1d18510",
+      "tier": "full",
+      "category": "syntax_macula",
+      "gzip": true
+    },
+    {
+      "path": "data/macula_nt/nt_tit.json.gz",
+      "size": 5511,
+      "sha256": "7716fa146ae4976aee606afe48cc2ab005a74285e27e0c3f30d7f06af9a8edd5",
+      "tier": "full",
+      "category": "syntax_macula",
+      "gzip": true
+    },
+    {
+      "path": "data/nt_gloss_map.json",
+      "size": 494656,
+      "sha256": "d3240b4398ebf032ac5eef4733deec7ea70501aca5c65fc86ec1b443267784ef",
+      "tier": "shell",
+      "category": "core_data",
+      "gzip": false
+    },
+    {
+      "path": "data/nt_hgib_books/nt_1co.json.gz",
+      "size": 97311,
+      "sha256": "d6f6eb71be6fc8f48930004ce064667343c33ead70f0ef938e52a349abe6d87c",
+      "tier": "full",
+      "category": "books_nt_hgib",
+      "gzip": true
+    },
+    {
+      "path": "data/nt_hgib_books/nt_1jn.json.gz",
+      "size": 22303,
+      "sha256": "49a587bf34bc080ff4906b448c0d207b2d8004deb5001eddfce1f6e6e64f5a74",
+      "tier": "full",
+      "category": "books_nt_hgib",
+      "gzip": true
+    },
+    {
+      "path": "data/nt_hgib_books/nt_1pe.json.gz",
+      "size": 30197,
+      "sha256": "5f5d13d5633972436d2d15a8ad6990f9c02a1c48ebce9211d1d30185d01f5991",
+      "tier": "full",
+      "category": "books_nt_hgib",
+      "gzip": true
+    },
+    {
+      "path": "data/nt_hgib_books/nt_1th.json.gz",
+      "size": 21760,
+      "sha256": "2868b1f61efa2824bd848b48ae6b1d4b9eec603317836ccc13fd78337d646c50",
+      "tier": "full",
+      "category": "books_nt_hgib",
+      "gzip": true
+    },
+    {
+      "path": "data/nt_hgib_books/nt_1ti.json.gz",
+      "size": 30459,
+      "sha256": "85c621b27e23f147d847d1830aed90dfbc94852eaf18460c076d4a58b1f6c129",
+      "tier": "full",
+      "category": "books_nt_hgib",
+      "gzip": true
+    },
+    {
+      "path": "data/nt_hgib_books/nt_2co.json.gz",
+      "size": 66352,
+      "sha256": "df3afb436558b25ae9387aa0df6f74b10450e59766f44a7d93da9ed0ae8f380a",
+      "tier": "full",
+      "category": "books_nt_hgib",
+      "gzip": true
+    },
+    {
+      "path": "data/nt_hgib_books/nt_2jn.json.gz",
+      "size": 4629,
+      "sha256": "a56aa8f3594e4001e7c525245b6ff6821ee898231f803b3bc096346bd9a73b95",
+      "tier": "full",
+      "category": "books_nt_hgib",
+      "gzip": true
+    },
+    {
+      "path": "data/nt_hgib_books/nt_2pe.json.gz",
+      "size": 20882,
+      "sha256": "3218c26a18bc11c8ad1b82b591c83d2544067e12745e8be6ba89273e93ac4c1a",
+      "tier": "full",
+      "category": "books_nt_hgib",
+      "gzip": true
+    },
+    {
+      "path": "data/nt_hgib_books/nt_2th.json.gz",
+      "size": 12835,
+      "sha256": "8c9d7ae0be52603d4c505564da71ad944fb84a59f650b34d260b00b7cb8531d5",
+      "tier": "full",
+      "category": "books_nt_hgib",
+      "gzip": true
+    },
+    {
+      "path": "data/nt_hgib_books/nt_2ti.json.gz",
+      "size": 22787,
+      "sha256": "bd76448ac7aada438956c93cedbffcedae1c39db5152f49401a334a66b2ab15c",
+      "tier": "full",
+      "category": "books_nt_hgib",
+      "gzip": true
+    },
+    {
+      "path": "data/nt_hgib_books/nt_3jn.json.gz",
+      "size": 4895,
+      "sha256": "00c8f9de751e450cead0eaaa1a6a1df33582148ae79b3c3483c9be59cfef3ae9",
+      "tier": "full",
+      "category": "books_nt_hgib",
+      "gzip": true
+    },
+    {
+      "path": "data/nt_hgib_books/nt_act.json.gz",
+      "size": 294283,
+      "sha256": "c1dba6ebdb5ac4b67a3dea4fdc7acd4ba9096ab2252175b6ad1da418ec1393a1",
+      "tier": "full",
+      "category": "books_nt_hgib",
+      "gzip": true
+    },
+    {
+      "path": "data/nt_hgib_books/nt_col.json.gz",
+      "size": 24696,
+      "sha256": "3701730bf1606a4714fbee0e9579995581547d3acb50490e8e05def19500de9f",
+      "tier": "full",
+      "category": "books_nt_hgib",
+      "gzip": true
+    },
+    {
+      "path": "data/nt_hgib_books/nt_eph.json.gz",
+      "size": 35936,
+      "sha256": "255e72bc547d86dcef25e56456ef020d087f52544ee1d8f45a2553c9e4604e12",
+      "tier": "full",
+      "category": "books_nt_hgib",
+      "gzip": true
+    },
+    {
+      "path": "data/nt_hgib_books/nt_gal.json.gz",
+      "size": 34969,
+      "sha256": "362ad37d39c1be597ac65d4e598c41b056bc65b070cd6a304cdecb9ed30f05c7",
+      "tier": "full",
+      "category": "books_nt_hgib",
+      "gzip": true
+    },
+    {
+      "path": "data/nt_hgib_books/nt_heb.json.gz",
+      "size": 84413,
+      "sha256": "e86ae8b8e41d21e3784b3188b515f0120b98738d784180c455872e2effce666b",
+      "tier": "full",
+      "category": "books_nt_hgib",
+      "gzip": true
+    },
+    {
+      "path": "data/nt_hgib_books/nt_jas.json.gz",
+      "size": 29513,
+      "sha256": "d658a9a7d146a49bff8bfacdb7d91f62c89bacd8af8fac177e31e051c01a6dc5",
+      "tier": "full",
+      "category": "books_nt_hgib",
+      "gzip": true
+    },
+    {
+      "path": "data/nt_hgib_books/nt_jhn.json.gz",
+      "size": 190529,
+      "sha256": "0e35c4ece90b5ec9e7edda5cb5b3c4d3f0bf8300d09f25890bf0c0af2b580ed1",
+      "tier": "full",
+      "category": "books_nt_hgib",
+      "gzip": true
+    },
+    {
+      "path": "data/nt_hgib_books/nt_jud.json.gz",
+      "size": 9936,
+      "sha256": "a46b0da114d5910ab3741209071ef24472dcdffe463514631990c3fd22256f2a",
+      "tier": "full",
+      "category": "books_nt_hgib",
+      "gzip": true
+    },
+    {
+      "path": "data/nt_hgib_books/nt_luk.json.gz",
+      "size": 292026,
+      "sha256": "19364963f000e2bef710dae1fce54a4527b1903113042be6ae6e0827e3e14675",
+      "tier": "full",
+      "category": "books_nt_hgib",
+      "gzip": true
+    },
+    {
+      "path": "data/nt_hgib_books/nt_mat.json.gz",
+      "size": 257955,
+      "sha256": "33531df8739988fbc0a904ac8edd093fa953149736f7c37409c5a22286723b72",
+      "tier": "full",
+      "category": "books_nt_hgib",
+      "gzip": true
+    },
+    {
+      "path": "data/nt_hgib_books/nt_mrk.json.gz",
+      "size": 164395,
+      "sha256": "59174c6e083b9c31678fcf2ada61a1ce0d16586b86bd04a8f2336f2daa477d8f",
+      "tier": "full",
+      "category": "books_nt_hgib",
+      "gzip": true
+    },
+    {
+      "path": "data/nt_hgib_books/nt_phm.json.gz",
+      "size": 6340,
+      "sha256": "dd59a3f3ad0700e3d2f34e18939b0f91e0aa03837d2259b8cc628929bbb7043b",
+      "tier": "full",
+      "category": "books_nt_hgib",
+      "gzip": true
+    },
+    {
+      "path": "data/nt_hgib_books/nt_php.json.gz",
+      "size": 26036,
+      "sha256": "4d4bb6648de504529a3a04c8af28fd53e4d6e00eac89f71db7ff723ae12a6942",
+      "tier": "full",
+      "category": "books_nt_hgib",
+      "gzip": true
+    },
+    {
+      "path": "data/nt_hgib_books/nt_rev.json.gz",
+      "size": 122623,
+      "sha256": "92af61e3c17e800b43b592f1b70f892b99ec30fd61c2b6dc342abb919dff5c3d",
+      "tier": "full",
+      "category": "books_nt_hgib",
+      "gzip": true
+    },
+    {
+      "path": "data/nt_hgib_books/nt_rom.json.gz",
+      "size": 100087,
+      "sha256": "3b63f5cb64e5c446ada8b246188fbbd8397c6dbb166a75deddf7cc0c8a70c221",
+      "tier": "full",
+      "category": "books_nt_hgib",
+      "gzip": true
+    },
+    {
+      "path": "data/nt_hgib_books/nt_tit.json.gz",
+      "size": 13531,
+      "sha256": "a78d39a51320e105e7a947a5695d9a20f550314aadc6ff437eedbd07af40c406",
+      "tier": "full",
+      "category": "books_nt_hgib",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/lxx_1chr.json.gz",
+      "size": 271873,
+      "sha256": "4cce5ec2e8b812b26e34ae34e8420a0e035296b85c3489f82ac1a53e5e714ad8",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/lxx_1kgs.json.gz",
+      "size": 317138,
+      "sha256": "b8df12e1913b0182d57d9efd63150654e5727cf719d8468aa50028999bbf74a7",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/lxx_1sam.json.gz",
+      "size": 350616,
+      "sha256": "061ffe2ced92833cb766ae859a90adf56a46573e67edb948e5fae290e05c95c4",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/lxx_2chr.json.gz",
+      "size": 349155,
+      "sha256": "ebc382b6ddf3ed6fe2b7d8785cc8f134b94ac3b4dc2ca6d483f3c2c6556c392a",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/lxx_2kgs.json.gz",
+      "size": 296712,
+      "sha256": "fc4d5ad5bc7b3af3f79bb710a6c9a783ce86e22a8671d6594351fe45cfbbf9e4",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/lxx_2sam.json.gz",
+      "size": 291933,
+      "sha256": "06f34d0724ab95ff13075378d95258a963bc9731af11f4a52808fea5241b95b5",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/lxx_amos.json.gz",
+      "size": 63257,
+      "sha256": "df714b3f559737cff2e81cb80ad091b9e790582b4ab1ebc3c5eec969faffb694",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/lxx_cant.json.gz",
+      "size": 42097,
+      "sha256": "f9e69730dccce6a930dde5d1a4c27055d1b4b3becc5d5b7044cbdd03eb64fcbe",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/lxx_dan_th.json.gz",
+      "size": 163692,
+      "sha256": "c2486bd5086d951bb9f48e1d360afea919871f8aadf2035d62c0b6c1ceae7c72",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/lxx_deut.json.gz",
+      "size": 373182,
+      "sha256": "dc92f738481f425c342150186d667ab6fc209996eb17ac21f38f414574f81906",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/lxx_esth.json.gz",
+      "size": 76195,
+      "sha256": "044b43763df14902f38f0b7af88c01ce39272dbaa6c404b478afa866aafdbfcd",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/lxx_exod.json.gz",
+      "size": 411094,
+      "sha256": "d6557686762ca890cd407f29a663bafcce50b0e3e7e6843b11f83df6f9712680",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/lxx_ezek.json.gz",
+      "size": 528262,
+      "sha256": "2ccf247fdbcfad6052e5080049343a114338cc321787df960710fe26f2dbc97a",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/lxx_ezra.json.gz",
+      "size": 94056,
+      "sha256": "8005d65c4974300a01b25258fdae8f22738121758a3470a259b1dd9f029b9736",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/lxx_gen.json.gz",
+      "size": 499638,
+      "sha256": "c34761b6771fa4cd45921b410aacb7bf802b2598c910c112feb5c91c273eaa7f",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/lxx_hab.json.gz",
+      "size": 27196,
+      "sha256": "1871134d9e2fc4b4776c1ffdfb3bcfa508b719157f3a54ccebdd4d291e05f264",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/lxx_hag.json.gz",
+      "size": 16392,
+      "sha256": "aba2bade17ecdb138266d2085aee50fdce876e1d4e31cd860db0762b0ccabf4d",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/lxx_hos.json.gz",
+      "size": 87107,
+      "sha256": "db37a0ad95b6f7f27067ea5d5c5895dc13b540ce9459d0d0d3aa7eabd3ca0128",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/lxx_isa.json.gz",
+      "size": 573634,
+      "sha256": "1a76ec44e3ea345a249fa922a39b9e3f3f7601d6918b3d2c582dd7dd0ee2b149",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/lxx_jer.json.gz",
+      "size": 612656,
+      "sha256": "73f7ec1b2611da4b0382aaf2b137efc610876a41cdace556f5db0e5c677592a1",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/lxx_job.json.gz",
+      "size": 312852,
+      "sha256": "9ac4d8f7ad2d48c42753f40abda39018f4b370ae92973e18d1459bfc3715596c",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/lxx_joel.json.gz",
+      "size": 32116,
+      "sha256": "9aa55236b16dd12cfb2d1bfdafc35520b4d5a3db43ae62549bc5f48ac43adfe4",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/lxx_jonah.json.gz",
+      "size": 20198,
+      "sha256": "93d621f789c619f748e02aacc5a4a58c9cbac9cabe32356435b02aac0c18c93c",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/lxx_josh_b.json.gz",
+      "size": 229475,
+      "sha256": "8d472113c292ad3028f2abec7d0a527a0bcbcab84e1f5ac23a4e7a09358a0c29",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/lxx_judg_b.json.gz",
+      "size": 249682,
+      "sha256": "75a7e63dd5fb3aa7a4e535e081a4142ae5fd6aa04bdd26f73f9be9718f2c56e0",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/lxx_lam.json.gz",
+      "size": 59234,
+      "sha256": "bc2866e9044b962532b0134ee6f8f65428082e8c50e987a9f635ecb97f25cbf1",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/lxx_lev.json.gz",
+      "size": 283991,
+      "sha256": "4d8431f970647210d1605de23b47a161ea46f0053d623b4bc704bcd644df114d",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/lxx_mal.json.gz",
+      "size": 30578,
+      "sha256": "26b70e52669cac2a7d756855c651df14a48745fff374f2682f0d091605ffa05d",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/lxx_mic.json.gz",
+      "size": 50493,
+      "sha256": "ed8f65802549df9a6e7269d3ddc32b1518d367392519a7b3ef951da2c5f121f7",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/lxx_nah.json.gz",
+      "size": 23109,
+      "sha256": "95804f6e83dff4cb21a4acedf57b3b4a717e227286442f8633049870eec747e4",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/lxx_neh.json.gz",
+      "size": 143556,
+      "sha256": "819ecc32070ab1beca3d9252363a16aa8a9bc54e4707d683e81d47ae7ff23819",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/lxx_num.json.gz",
+      "size": 380816,
+      "sha256": "5ffd0696204cce320761d741540f3859970d8c75e08755e99443411debe462de",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/lxx_obad.json.gz",
+      "size": 11323,
+      "sha256": "c0b44f8cb9c7a9956242a5142c122b18eda41064a83b8f3abda742ee628711ce",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/lxx_prov.json.gz",
+      "size": 244197,
+      "sha256": "95219f6d3e0e59aa2df7a346cfca10572b441623e8ecbc6aa1724756e27a16e5",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/lxx_ps.json.gz",
+      "size": 689560,
+      "sha256": "75f5a1833b7cde8f9300b58737ba756c496f6021b5c5982e0a678ccd347b4b7f",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/lxx_qoh.json.gz",
+      "size": 86289,
+      "sha256": "83c5c6aa2801b7a54bc7644f2a591f85202243d946bbc5983b08f09bdee9fd8c",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/lxx_ruth.json.gz",
+      "size": 36580,
+      "sha256": "062ee9883c6eddbb9f6570d7a969a689a27468eba9d200fbf11af7a543438464",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/lxx_zech.json.gz",
+      "size": 90373,
+      "sha256": "1b5fc59a8059ef7298db8b648365f247d2897da42e779b033df9793b5af31584",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/lxx_zeph.json.gz",
+      "size": 26232,
+      "sha256": "3c03b300a83b163eff14b321739cba4b414ae2c7bb583fd57a1d13c9ae7eeccc",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/nt_1co.json.gz",
+      "size": 136768,
+      "sha256": "d5538a121afc5ed3ccc35857b21d5f160ac84707173f079ab1aa8c1ef4ca65d9",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/nt_1jn.json.gz",
+      "size": 28622,
+      "sha256": "b2b6501b2afc49fdd88f7e7c544a3b696c30b6e8d5de15a1765f5bb0b3efeb7f",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/nt_1pe.json.gz",
+      "size": 43183,
+      "sha256": "843a91d04660a3eb1a38def824d828fc49d7ae7979d4275433d0f44ece760118",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/nt_1th.json.gz",
+      "size": 30283,
+      "sha256": "18599d108a76af3184888603ca96d15b33ecdb98b1dfb3768c2637a5e9c2e110",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/nt_1ti.json.gz",
+      "size": 39294,
+      "sha256": "214c5adfa111eb7c468d879b69b6aaad359a42d45c0c919b934130f3ec8294b5",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/nt_2co.json.gz",
+      "size": 99796,
+      "sha256": "777fee5e741f7d716d4c0e9d8811f1bb63b090ec35ffa578997edf0e52fae1d9",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/nt_2jn.json.gz",
+      "size": 4778,
+      "sha256": "f88c32188337885271d766e77a34aef55ef4da03243233418c278c445b34dd01",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/nt_2pe.json.gz",
+      "size": 26675,
+      "sha256": "db10fe04eecd99e5766123d23b971574e2e84c4d6782f1eaabf20d007da19ee8",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/nt_2th.json.gz",
+      "size": 16328,
+      "sha256": "104519d03fcf4f68142fee68a0779f6cc7af34bd7eced7e8e3f07d243efb8ef7",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/nt_2ti.json.gz",
+      "size": 26516,
+      "sha256": "271806630ea028de66b75e60f9a764ecbc0d8ccfd5d65a3235037f0ade1bedf9",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/nt_3jn.json.gz",
+      "size": 5415,
+      "sha256": "96af858de5c1b91fa9e2a6baa2badc7e8c475aaab7fc7b0dad2880f4bf5f130d",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/nt_act.json.gz",
+      "size": 351523,
+      "sha256": "70cd3fe5e720f44ba4d2cd51e213d50564ff671cab22c722f5b626eaad6ad115",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/nt_col.json.gz",
+      "size": 33524,
+      "sha256": "65c4a92d1274b9422da4b7cb55d93d8c34e6e7ba400f53f7a779ad063b696375",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/nt_eph.json.gz",
+      "size": 48311,
+      "sha256": "30f2a7afba70f4b5968992f2712427993c92574beb7e03bb8659c37e0d381f78",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/nt_gal.json.gz",
+      "size": 49946,
+      "sha256": "2a31cf0d223d518fdb4c2ec8585fd6cc6f4fbe3357edef7bec53d1f20435b1f7",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/nt_heb.json.gz",
+      "size": 107573,
+      "sha256": "e048e1864cfb498e2daa6e20dde908354987f6e648d9bb297114e8824f46c01d",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/nt_jas.json.gz",
+      "size": 37366,
+      "sha256": "da550171dd53cbdff6c15841b7d188d3003696dff14aeaa7235359daeb02e020",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/nt_jhn.json.gz",
+      "size": 232790,
+      "sha256": "2fc521242578fbc69f5d9d5f996e44a6f8d6cf89b31593698641f5d9c00a24bc",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/nt_jud.json.gz",
+      "size": 12519,
+      "sha256": "4b5d34b909437335a69efcda30ee56510f440e9f514e95a71b66ab79a1acc5d4",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/nt_luk.json.gz",
+      "size": 350160,
+      "sha256": "8af920b8b20a120f36ddee2a81db7a99cd3f30e46f7a2a7320475871dc81a58e",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/nt_mat.json.gz",
+      "size": 314130,
+      "sha256": "fe7d9e1c22752898885dd077aee499a9b89feaaa5ca854398cb9ffb0b5d9525f",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/nt_mrk.json.gz",
+      "size": 205251,
+      "sha256": "1f8073e02988ef66012c3875a9a7fdb2334af33d41ceb7c2ea7979198b70aadb",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/nt_phm.json.gz",
+      "size": 7603,
+      "sha256": "bcd3f6491ae90ded7732333544e671fec292fac7c3bae756eb6072c8aa58b99f",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/nt_php.json.gz",
+      "size": 35972,
+      "sha256": "65a431c50c740d22c5c4e5d0c3caaaf65b7135f4688b7b4c87bd44dafd19504a",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/nt_rev.json.gz",
+      "size": 139712,
+      "sha256": "8cda838fe7827257b1c949c752d40695158ed8e45dec44693e3b460c97bf776d",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/nt_rom.json.gz",
+      "size": 142844,
+      "sha256": "4a221b828549add4b5885f9100a6d30eb87d07828ec85ef4ad189c022202759e",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/parallel_books/nt_tit.json.gz",
+      "size": 16678,
+      "sha256": "bacf56671f008a2d99a2015e033601193ac9d06c06c431ffd1f8852be229dea8",
+      "tier": "full",
+      "category": "parallel_bibles",
+      "gzip": true
+    },
+    {
+      "path": "data/stepbible_tegmc.json",
+      "size": 218575,
+      "sha256": "6155853240bae739a49533430b038976c893332563d331f53ad0506abf4d9829",
+      "tier": "shell",
+      "category": "core_data",
+      "gzip": false
+    },
+    {
+      "path": "data/tbesg_all.json",
+      "size": 3552892,
+      "sha256": "6c088e92abef9ff1c9ce086941a054604653c2af3e93c434962c10e5d959e28e",
+      "tier": "full",
+      "category": "dictionaries",
+      "gzip": false
+    },
+    {
+      "path": "data/tflsj/shard_0.json",
+      "size": 384877,
+      "sha256": "b02927355156bc5dedce8051142911d8b0b17ee78f67384aacbf0fd18f2be25e",
+      "tier": "full",
+      "category": "lexicon_tflsj",
+      "gzip": false
+    },
+    {
+      "path": "data/tflsj/shard_1.json",
+      "size": 369008,
+      "sha256": "8859b6d1b197dec6bdc6226c2a92a488843692e06ef13b84acdd05a0ad8a27f8",
+      "tier": "full",
+      "category": "lexicon_tflsj",
+      "gzip": false
+    },
+    {
+      "path": "data/tflsj/shard_10.json",
+      "size": 373486,
+      "sha256": "c102df49733b0309e6f8c30fe82185658c34da48dd841c69f56d28c2eb7c0f0b",
+      "tier": "full",
+      "category": "lexicon_tflsj",
+      "gzip": false
+    },
+    {
+      "path": "data/tflsj/shard_11.json",
+      "size": 400624,
+      "sha256": "c3dbb3177c7bf0097914e20f56a30c21aa054487f8f9b8fb5dd3332ef825ba09",
+      "tier": "full",
+      "category": "lexicon_tflsj",
+      "gzip": false
+    },
+    {
+      "path": "data/tflsj/shard_12.json",
+      "size": 366409,
+      "sha256": "00cbd33c126033eb1be6aae1a20d4223cac8dd7a25a2cb4b34c4522dbf0b17f4",
+      "tier": "full",
+      "category": "lexicon_tflsj",
+      "gzip": false
+    },
+    {
+      "path": "data/tflsj/shard_13.json",
+      "size": 382843,
+      "sha256": "e898a980d76c59e5bf4dd1a95c84cc793cbf4a276894064c23272c458f89b854",
+      "tier": "full",
+      "category": "lexicon_tflsj",
+      "gzip": false
+    },
+    {
+      "path": "data/tflsj/shard_14.json",
+      "size": 368046,
+      "sha256": "ac72bff4aeb89c564b8a1bc42f9e605250ba4dd87a00d6401c3fd9921a82d51f",
+      "tier": "full",
+      "category": "lexicon_tflsj",
+      "gzip": false
+    },
+    {
+      "path": "data/tflsj/shard_15.json",
+      "size": 376271,
+      "sha256": "b3a40e91a49b4e55fa4551699b0391a344706e3e9f17faad222059182a4ed957",
+      "tier": "full",
+      "category": "lexicon_tflsj",
+      "gzip": false
+    },
+    {
+      "path": "data/tflsj/shard_16.json",
+      "size": 390337,
+      "sha256": "34de677058241452c8944f0221a6389c910db949e6c77c635730b28593c801ba",
+      "tier": "full",
+      "category": "lexicon_tflsj",
+      "gzip": false
+    },
+    {
+      "path": "data/tflsj/shard_17.json",
+      "size": 360002,
+      "sha256": "9f67752c582135bc4187567287bcbc0b3bb33409fb668d3ae5b53a86f3d01eb3",
+      "tier": "full",
+      "category": "lexicon_tflsj",
+      "gzip": false
+    },
+    {
+      "path": "data/tflsj/shard_18.json",
+      "size": 391027,
+      "sha256": "3d63a1d7999fce8f33a6954ab1273d69dd92074f055db2aa4a4e775ef14141ba",
+      "tier": "full",
+      "category": "lexicon_tflsj",
+      "gzip": false
+    },
+    {
+      "path": "data/tflsj/shard_19.json",
+      "size": 407669,
+      "sha256": "4f42e6ca9cd0c03cbcd4917ed6fa5842af121d5ee61ae201e8c2ff8bdcef727c",
+      "tier": "full",
+      "category": "lexicon_tflsj",
+      "gzip": false
+    },
+    {
+      "path": "data/tflsj/shard_2.json",
+      "size": 373170,
+      "sha256": "92ccd26fb5a30d2719f95a7c50da959b7923d454ad0c2ab643670ffafdf151a5",
+      "tier": "full",
+      "category": "lexicon_tflsj",
+      "gzip": false
+    },
+    {
+      "path": "data/tflsj/shard_3.json",
+      "size": 381942,
+      "sha256": "4043a066d95dd2d3d1079bcbee92a62473ce7782764d396b193355af12d8c5bb",
+      "tier": "full",
+      "category": "lexicon_tflsj",
+      "gzip": false
+    },
+    {
+      "path": "data/tflsj/shard_4.json",
+      "size": 415569,
+      "sha256": "cad94c359e030efa6a32d85f77738a8780a1fcddd6b933e8ccbe2770d82d9476",
+      "tier": "full",
+      "category": "lexicon_tflsj",
+      "gzip": false
+    },
+    {
+      "path": "data/tflsj/shard_5.json",
+      "size": 410335,
+      "sha256": "c9c66c02687b398d2384be6c560752d095692bda7eac250dc990c790a2c00955",
+      "tier": "full",
+      "category": "lexicon_tflsj",
+      "gzip": false
+    },
+    {
+      "path": "data/tflsj/shard_6.json",
+      "size": 391606,
+      "sha256": "979843ed3efc73a6918fc549f48b955a2d374823f97097af5a7c5ea10da0cd4e",
+      "tier": "full",
+      "category": "lexicon_tflsj",
+      "gzip": false
+    },
+    {
+      "path": "data/tflsj/shard_7.json",
+      "size": 389330,
+      "sha256": "5922512b18381b27a7cee92f0130ac9fa9508ceeca55a81d5e4dd6190cc464cd",
+      "tier": "full",
+      "category": "lexicon_tflsj",
+      "gzip": false
+    },
+    {
+      "path": "data/tflsj/shard_8.json",
+      "size": 405865,
+      "sha256": "745b2c47e1d4b16b782b57029d9afa04fb2e8521a3793d94e86f93b89ccbb8f9",
+      "tier": "full",
+      "category": "lexicon_tflsj",
+      "gzip": false
+    },
+    {
+      "path": "data/tflsj/shard_9.json",
+      "size": 366062,
+      "sha256": "01d222df57a03184a641c0ec1edbdad29e3784105480171914fb205afa260a7b",
+      "tier": "full",
+      "category": "lexicon_tflsj",
+      "gzip": false
+    },
+    {
+      "path": "extensions/engine/context-comparison-engine.js",
+      "size": 8018,
+      "sha256": "8b228e7b5cea7370b61f9b6e5fef581e1f9b4ef5df4c359b3256e9dcbc796ecc",
+      "tier": "shell",
+      "category": "extensions",
+      "gzip": false
+    },
+    {
+      "path": "extensions/engine/evidence-explorer.js",
+      "size": 7715,
+      "sha256": "06ae8aae40fc112ed927b4d6c220c8b187fec1764cff33e73fec8eacb47f8d93",
+      "tier": "shell",
+      "category": "extensions",
+      "gzip": false
+    },
+    {
+      "path": "extensions/engine/extension-adapter.js",
+      "size": 6165,
+      "sha256": "c3625e27f04289f9a6e73545d7eece55a03fbff9ab91e259367c1d9dc720fce0",
+      "tier": "shell",
+      "category": "extensions",
+      "gzip": false
+    },
+    {
+      "path": "extensions/engine/grammar-pattern-search.js",
+      "size": 48943,
+      "sha256": "258270df78067b28f2f4154876a02a3b45cb3523c6929ad976fa4fc22394b0f9",
+      "tier": "shell",
+      "category": "extensions",
+      "gzip": false
+    },
+    {
+      "path": "extensions/engine/grammar-rule-explorer.js",
+      "size": 5314,
+      "sha256": "e00cc853913da1cec71c36dec26b48ac3596be553c0957c6c35125c9c05e31fe",
+      "tier": "shell",
+      "category": "extensions",
+      "gzip": false
+    },
+    {
+      "path": "extensions/engine/guided-study-engine.js",
+      "size": 12830,
+      "sha256": "ffd0c12370b6e364353099fca5fcc13ce9b1a8ce64ba2f5413b60d0006886268",
+      "tier": "shell",
+      "category": "extensions",
+      "gzip": false
+    },
+    {
+      "path": "extensions/engine/interpretation-comparison-engine.js",
+      "size": 3985,
+      "sha256": "f3d7c001586c2c0bfa068c050908193203c6a4e9a9586fe48cd0c85f29384ae9",
+      "tier": "shell",
+      "category": "extensions",
+      "gzip": false
+    },
+    {
+      "path": "extensions/engine/linguistic-statistics.js",
+      "size": 7042,
+      "sha256": "147e5dcb5ca3f15b798c7d4436a8965f9a4b753dabfbeaf2fe13ceaf9b69fe1d",
+      "tier": "shell",
+      "category": "extensions",
+      "gzip": false
+    },
+    {
+      "path": "extensions/engine/pattern-comparison-engine.js",
+      "size": 2515,
+      "sha256": "7f097109c7d29e002abf677525fae45b6da9347683d262981a963fe2d907fad4",
+      "tier": "shell",
+      "category": "extensions",
+      "gzip": false
+    },
+    {
+      "path": "extensions/engine/word-display-helper.js",
+      "size": 10169,
+      "sha256": "925c7567d180af44a16809c8c0463390d24080236ae139ecbedde9ccabf15bda",
+      "tier": "shell",
+      "category": "extensions",
+      "gzip": false
+    },
+    {
+      "path": "extensions/learning/learning-progress-extension.js",
+      "size": 3356,
+      "sha256": "dc7c174b70d7729aae55047f4f81758bea41fe08d3936f9056ebd800b07b701a",
+      "tier": "shell",
+      "category": "extensions",
+      "gzip": false
+    },
+    {
+      "path": "extensions/learning/practice-generator.js",
+      "size": 10348,
+      "sha256": "6817c2c3e44bf348698f1c4d21242276c2ecada63106eb516735ef54225b4ffb",
+      "tier": "shell",
+      "category": "extensions",
+      "gzip": false
+    },
+    {
+      "path": "extensions/linguistic-calculators/comparison/construction-context-calc.js",
+      "size": 5693,
+      "sha256": "576e2dda069db5fa804b1adde1e1bc77ce48803058ee0018525129a471ce7bd1",
+      "tier": "shell",
+      "category": "extensions",
+      "gzip": false
+    },
+    {
+      "path": "extensions/linguistic-calculators/comparison/structural-similarity-calc.js",
+      "size": 3765,
+      "sha256": "fa7826475f01026894cbedc5c30d5517f54b08f80d39761c668c7fff7e654340",
+      "tier": "shell",
+      "category": "extensions",
+      "gzip": false
+    },
+    {
+      "path": "extensions/linguistic-calculators/comparison/translation-comparator-calc.js",
+      "size": 4670,
+      "sha256": "3d310feb12016dc836a10b13b19551dfa717d45e29e8374b61e51ec73be28e69",
+      "tier": "shell",
+      "category": "extensions",
+      "gzip": false
+    },
+    {
+      "path": "extensions/linguistic-calculators/concordance/frequency-concordance-calc.js",
+      "size": 3598,
+      "sha256": "6f5f836cf1410dfab14d75d0d7818de71bd35763b10491a4abb276e05b142b07",
+      "tier": "shell",
+      "category": "extensions",
+      "gzip": false
+    },
+    {
+      "path": "extensions/linguistic-calculators/concordance/root-lemma-explorer.js",
+      "size": 5538,
+      "sha256": "bf143c83e8f3ae33304b9a38bb8e8dbe2098bf0c50493202dbd1397776b1a3dd",
+      "tier": "shell",
+      "category": "extensions",
+      "gzip": false
+    },
+    {
+      "path": "extensions/linguistic-calculators/core/calculator-adapter.js",
+      "size": 5254,
+      "sha256": "7b5eb024b4a265771dce04712d67e7f743e30b699c20f608b5d4c75fdf2dc079",
+      "tier": "shell",
+      "category": "extensions",
+      "gzip": false
+    },
+    {
+      "path": "extensions/linguistic-calculators/core/layered-explanation.js",
+      "size": 3001,
+      "sha256": "2299554037236e1e8f5c8db673c842a0976dff23d3059a61f24e80bd7dcfbb3a",
+      "tier": "shell",
+      "category": "extensions",
+      "gzip": false
+    },
+    {
+      "path": "extensions/linguistic-calculators/core/transliteration.js",
+      "size": 3034,
+      "sha256": "b783555ad1b9112823e3400e05eaf5e04692759c2de8084ebc9aa329097c6a11",
+      "tier": "shell",
+      "category": "extensions",
+      "gzip": false
+    },
+    {
+      "path": "extensions/linguistic-calculators/greek/greek-case-prep-calc.js",
+      "size": 6351,
+      "sha256": "6e6ef3d639044042b07a12e429d52673994f870b6447f52850adb175eb43429f",
+      "tier": "shell",
+      "category": "extensions",
+      "gzip": false
+    },
+    {
+      "path": "extensions/linguistic-calculators/greek/greek-morphology-calc.js",
+      "size": 5865,
+      "sha256": "7e7e866276dbeb8707499ca3a9ec9a0ec29c267dcc722f2450e07df01174a60d",
+      "tier": "shell",
+      "category": "extensions",
+      "gzip": false
+    },
+    {
+      "path": "extensions/linguistic-calculators/greek/greek-verb-calc.js",
+      "size": 7536,
+      "sha256": "eda84df5ea8d808547f0c482137886ef925c9b5b6928005ddee2b60b5553a26a",
+      "tier": "shell",
+      "category": "extensions",
+      "gzip": false
+    },
+    {
+      "path": "extensions/linguistic-calculators/hebrew/hebrew-morphology-calc.js",
+      "size": 6513,
+      "sha256": "2c47e8352d53205ad45e10d35b3e82e0191e5dc3dd7f2bd1544ea597fa9cd5e0",
+      "tier": "shell",
+      "category": "extensions",
+      "gzip": false
+    },
+    {
+      "path": "extensions/linguistic-calculators/hebrew/hebrew-relations-calc.js",
+      "size": 5955,
+      "sha256": "58466032891ff432e95ac2e8fa6851b61d9b15352ba07d47b27759b8b057153c",
+      "tier": "shell",
+      "category": "extensions",
+      "gzip": false
+    },
+    {
+      "path": "extensions/linguistic-calculators/hebrew/hebrew-verb-calc.js",
+      "size": 5786,
+      "sha256": "dc513ce85bc661e29a748f8083600cae13485cb863b2e7ad906a3c946634990a",
+      "tier": "shell",
+      "category": "extensions",
+      "gzip": false
+    },
+    {
+      "path": "extensions/linguistic-calculators/pedagogy/calculator-guided-flow.js",
+      "size": 5536,
+      "sha256": "5637f029a132e07d92298660f8c33cc8f560a7613cd7cf7bd9b5adea5712a87e",
+      "tier": "shell",
+      "category": "extensions",
+      "gzip": false
+    },
+    {
+      "path": "extensions/linguistic-calculators/syntax/structure-analyzer.js",
+      "size": 6996,
+      "sha256": "ac427c79de4eddf4b52d193f151cd8f0db6f0dc4a335c37f2c5583ed3232e5eb",
+      "tier": "shell",
+      "category": "extensions",
+      "gzip": false
+    },
+    {
+      "path": "extensions/linguistic-calculators/syntax/syntax-tree-builder.js",
+      "size": 5596,
+      "sha256": "4ae16545d01322400e5cd4ca6d34222d014055987896702ad303c5e1bf1f1db7",
+      "tier": "shell",
+      "category": "extensions",
+      "gzip": false
+    },
+    {
+      "path": "extensions/linguistic-calculators/ui/calculators.css",
+      "size": 4824,
+      "sha256": "f3a5624b5924933e0e052f29b5f0ff7e21a1ffcfb18d13c97da263080d2233d9",
+      "tier": "shell",
+      "category": "extensions",
+      "gzip": false
+    },
+    {
+      "path": "extensions/linguistic-calculators/ui/calculators.html",
+      "size": 5855,
+      "sha256": "e92c3f01cb74f426ce1d8807eeba6e287861eb69c2132edccbe0939f5c7ac777",
+      "tier": "shell",
+      "category": "extensions",
+      "gzip": false
+    },
+    {
+      "path": "extensions/linguistic-calculators/ui/calculators.js",
+      "size": 65741,
+      "sha256": "73843c2bed8a76896ff11ab161b3c596a848af9c5a203c5d06ece72db166046c",
+      "tier": "shell",
+      "category": "extensions",
+      "gzip": false
+    },
+    {
+      "path": "extensions/pedagogy/greek-concepts.json",
+      "size": 11878,
+      "sha256": "7ad400dbb19e16b7f803b601a2bd55bb6a6b0a2f8fccd5434cab75c071d543b3",
+      "tier": "shell",
+      "category": "extensions",
+      "gzip": false
+    },
+    {
+      "path": "extensions/pedagogy/hebrew-concepts.json",
+      "size": 11079,
+      "sha256": "60e45403c38d7dca6c64a4f0a0de64d2ba3ea45bc1be268a3c9ed7c7be11e4c5",
+      "tier": "shell",
+      "category": "extensions",
+      "gzip": false
+    },
+    {
+      "path": "extensions/studio.css",
+      "size": 9533,
+      "sha256": "6e5f057a8c64c3e5f0074f787f29ed78b066662c884324c3f49fb69e2eaa9550",
+      "tier": "shell",
+      "category": "extensions",
+      "gzip": false
+    },
+    {
+      "path": "extensions/studio.html",
+      "size": 4922,
+      "sha256": "154030379516cfb2e610010b0737396a2422a6139cbf089c35543f0c6c0d199e",
+      "tier": "shell",
+      "category": "extensions",
+      "gzip": false
+    },
+    {
+      "path": "extensions/studio.js",
+      "size": 63944,
+      "sha256": "f690b1ee00b3b600f9230baee0d95fd7eb712c8a03c610a27339f6469c4dbd8a",
+      "tier": "shell",
+      "category": "extensions",
+      "gzip": false
+    },
+    {
+      "path": "index.html",
+      "size": 5774,
+      "sha256": "804ce65a5e9324c107baf7f49336c298f0adf9784fb5fb28b2ec285cd1829864",
+      "tier": "shell",
+      "category": "app",
+      "gzip": false
+    },
+    {
+      "path": "js/ccat-parser.js",
+      "size": 23789,
+      "sha256": "5146083898f79e0ad4cfcf2e747520f79c0627dadd97b9a75d7a2958196fa9ee",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/data-loader.js",
+      "size": 13371,
+      "sha256": "b414b80963386112b32491db937812b859f9c8f6efc30954aa37e75624f2b99a",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/grammar-engine/core/clause-analysis-builder.js",
+      "size": 9677,
+      "sha256": "d3a40530241c3d97883438735553b483e5381e42cd16787411eeea60f9e3a74a",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/grammar-engine/core/constants.js",
+      "size": 2276,
+      "sha256": "400acf146e53ac82e950be874bf61221b0218475a00b1de39861ae8a9a90d1be",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/grammar-engine/core/evidence-engine.js",
+      "size": 3519,
+      "sha256": "25a075d836d2f96a90d50822f0487f4c1b0a7f59cada742dbba92ea34ae43cc4",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/grammar-engine/core/explanation-builder.js",
+      "size": 4921,
+      "sha256": "94b6b5b1b84e5daccd3801c6c4f84bd58b5fe85bd48f6bfe1efa8ce703ed1e96",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/grammar-engine/core/explanation-library.js",
+      "size": 186593,
+      "sha256": "98759985fa976d524f4777f11197c1f54392994ff3f9140d036ebe85770421db",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/grammar-engine/core/explanation-selector.js",
+      "size": 32387,
+      "sha256": "8bbea3a4064c627476d2e48c988d4cf6d1acc851dd3102f39dacc414ee803a7c",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/grammar-engine/core/grammar-engine.js",
+      "size": 2589,
+      "sha256": "0e84c78949b3f1547f43d1da5e76ae43a0d285a0940fa3ecdc0150f053685508",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/grammar-engine/core/hypothesis-engine.js",
+      "size": 8602,
+      "sha256": "f3d715f51e7523d3bb75b42bee6d5a1407978ccb66606268b960cb9a309518f6",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/grammar-engine/core/language-detector.js",
+      "size": 1336,
+      "sha256": "8781cf444e3b0edfd2592df1b355a8831a25c6e5ddef8492c33f5f96361801d4",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/grammar-engine/core/linguistic-presenter.js",
+      "size": 13104,
+      "sha256": "9f945cd0088bd69065232bf808f3e69cc6a6fcfef2eb16e48a8df25920629be5",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/grammar-engine/core/normalization-engine.js",
+      "size": 3418,
+      "sha256": "e46d2da74c1af354adc31fe49e5bdc39ee94a499afa591bd9578bc4c6d1f9dc6",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/grammar-engine/core/reasoning-trace.js",
+      "size": 770,
+      "sha256": "2fa50239e79dd68eaf0734e9a57309dc541721d64a3061c29bc54d719f86ff47",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/grammar-engine/core/rule-engine.js",
+      "size": 3849,
+      "sha256": "3a1bed7f08fcce2dd431583319cc179bfcccc03aaccda5953afdc878258c40d0",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/grammar-engine/core/translation-engine.js",
+      "size": 2203,
+      "sha256": "83da9027342974c78ca2b0d0d1ec0373acc37ecb4824979ae470e2926de2dd39",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/grammar-engine/greek/greek-engine.js",
+      "size": 61866,
+      "sha256": "9c8569fe14685351da4c52c19a3ff0902335fb1a2142cada44ac940acf9adcb7",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/grammar-engine/greek/greek-morphology.js",
+      "size": 12012,
+      "sha256": "3d50ceef85262fa03be7d2a8b1bf45fe53da134f804b48b6517073a80d445d40",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/grammar-engine/greek/greek-rules-kb.js",
+      "size": 27445,
+      "sha256": "9276f1ca87b8fb8338acbb37f2911e9cff76a1eff34a8a6488003473a8753d45",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/grammar-engine/greek/greek-syntax.js",
+      "size": 32102,
+      "sha256": "a1a5e0589f98ca4d874245736db603d31b97623c4772eaaee3f23494cb68d86a",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/grammar-engine/hebrew/hebrew-engine.js",
+      "size": 22534,
+      "sha256": "6974f8c9993ccea3f2572d0b07dff327e78162c67e5102d4b9d1bba1c22d494e",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/grammar-engine/hebrew/hebrew-evaluator.js",
+      "size": 4034,
+      "sha256": "db6d1b9451f1edb4413eafdd99cb5f8b6a43e1671884db24d38769845035b850",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/grammar-engine/hebrew/hebrew-morphology.js",
+      "size": 8787,
+      "sha256": "a88aad9abdb2f7b2704bb8d61afc659f7c6484b27e439d651ca019db56962001",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/grammar-engine/hebrew/hebrew-rules-kb.js",
+      "size": 12225,
+      "sha256": "fc0b7fe2c002a400b7522809a6f2687beaf81f68cca6fe44da8ed2d14ce83c44",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/grammar-engine/hebrew/hebrew-syntax.js",
+      "size": 12681,
+      "sha256": "a5e8940404e3963fbfd9c996888edb546b567ce5792f5c3d28950083384c9748",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/grammar-engine/math/constraint-engine.js",
+      "size": 8139,
+      "sha256": "cdc626418142ce2ea8d6c9be96c05e8854bb0720e2f8df1ac96a7f4f80be1615",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/grammar-engine/math/context-evaluator.js",
+      "size": 5133,
+      "sha256": "6b823cecffc2a081787519053ed1bac3b12327157aafe0c81462d3ea811fe36c",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/grammar-engine/math/hypothesis-scorer.js",
+      "size": 17610,
+      "sha256": "14020fa8585f2fa84c23a40d64d54758e78bb0e96be2a77e38476655951a76f7",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/grammar-engine/math/math-config.js",
+      "size": 9532,
+      "sha256": "6ba0fb72c51ce0c8331fa654111707e6f6a9e977cf5d923004295101279b66ba",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/grammar-engine/math/morphology-evaluator.js",
+      "size": 9109,
+      "sha256": "841daa4eb411d17db46f53aedfead4f20ca410123e1dba0dadc306f2015548cf",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/grammar-engine/math/preposition-evaluator.js",
+      "size": 17784,
+      "sha256": "09df2bc455c6d16055a543f8a2d4464ab2a07740dfcd2374034c583794feedfc",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/grammar-engine/math/semantic-evaluator.js",
+      "size": 7347,
+      "sha256": "08121db5ef6dc5fcf8535bff65705c309b3a06f6944ffbd1556d6ede1e0a0d37",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/grammar-engine/math/syntax-evaluator.js",
+      "size": 6013,
+      "sha256": "c98371f7eb68aa2fddd44b9d01c8e7482a2a86371feb600a5d190fe61832159f",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/grammar-engine/math/verbal-constructions-evaluator.js",
+      "size": 17438,
+      "sha256": "595430c1e029bd65768763fe627fea3ce3d064fd38694808d23b0931b9321dff",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/grammar-engine/offline/offline-manager.js",
+      "size": 3366,
+      "sha256": "70389cedcb0f18cff0b59d3fc0e3b05b2c89c2ac5b2e0512406071ff53494485",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/hebrew-morph.js",
+      "size": 26260,
+      "sha256": "5cd114cb4d3c0b788c1684dd7188b4432bc97ea5d791358d4f5ff160d2c38d7e",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/main.js",
+      "size": 8201,
+      "sha256": "951a7d135aa2999c488bec15cbea0c1230a4b54de379bdd543eb0f924c8d5ec4",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/offline-pwa.js",
+      "size": 34301,
+      "sha256": "3aab3204960663d549f3f526d0f768421c3796c2c6235ef43c4357919242f31c",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/store.js",
+      "size": 33690,
+      "sha256": "255028b9e7a753b29eeb4d28c29f39085354017ff9c35ae131712a4560395905",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/strongs-repo.js",
+      "size": 7719,
+      "sha256": "01c7e04a1f91bcea08170fc5d666b38cfeca69d04f8be1e736e04f7b27a8f5ee",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/syntax-analyzer.js",
+      "size": 107784,
+      "sha256": "ebdd29c38f5ab9d5e1a78fb81e7078850a59df9f453b614a7979e265e83979af",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/ui-dialogs.js",
+      "size": 17439,
+      "sha256": "48e3954ae381f1cd4f398cd0d6db8a930d861409b1ea2236f061810817e45ea5",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/ui-expert-panel.js",
+      "size": 34758,
+      "sha256": "36873bcdb5085a7ac47d6ff8cdd8a866023628eb558abbabe3f43b0572b156e5",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/ui-grammar.js",
+      "size": 11560,
+      "sha256": "bc42140b064568da1f5f8f0c301458c2ddb1ba7769378b13cdac033b1d44d040",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/ui-home.js",
+      "size": 11005,
+      "sha256": "9b6bd461be6585a453b98757c95588b3c24487c90fcb8a570955b555bc11f716",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/ui-inspector.js",
+      "size": 22746,
+      "sha256": "383242ca86865ab68329e9f20a9d4a9c5af3f365fb93230d7f2991b48335c253",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/ui-interlinear.js",
+      "size": 64574,
+      "sha256": "0e7545f351fea20d46de9d9d4e513e4e71bd63eab208a114263ee8532e768c6f",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/ui-notes.js",
+      "size": 11248,
+      "sha256": "9ffd452c3328eb45d1baa2d1893945029abbbb4074453e824780c946393d6145",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/ui-offline.js",
+      "size": 12952,
+      "sha256": "3b97f237bc1b4f7ee240307932056784f7606b35d977924dc67d578c540e7fdc",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/ui-search.js",
+      "size": 19624,
+      "sha256": "d1bdd26ee26235b7abaca72ba0005b1dc790e98fdb916fdefa688900789e60f7",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "js/utils.js",
+      "size": 7420,
+      "sha256": "c2e46fb91192bbde424df3f0afdac97a383fda214ed85a25d7ed963f6809afba",
+      "tier": "shell",
+      "category": "scripts",
+      "gzip": false
+    },
+    {
+      "path": "manifest.webmanifest",
+      "size": 878,
+      "sha256": "0ed576a0b0815c7cd3ebffea2448e2727affbdc3c0e5ed414e6783c56b4aa949",
+      "tier": "shell",
+      "category": "app",
+      "gzip": false
+    }
+  ]
+}
