@@ -1,6 +1,8 @@
 import { getMaculaRoleSpanish } from '../../syntax-analyzer.js';
 import { EXPLANATION_LEVELS } from '../core/constants.js';
 import { buildLayeredExplanation } from '../core/explanation-builder.js';
+import { buildFormalSyntaxGraph, evaluateSyntaxScore } from '../math/syntax-evaluator.js';
+import { checkGreekPrepCaseConstraint } from '../math/constraint-engine.js';
 
 const CLAUSE_BOUNDARY_LEMMAS = new Set([
   'και', 'αλλα', 'αλλ', 'οτι', 'ινα', 'οπωσ', 'ωστε', 'ει', 'εαν', 'γαρ', 'ουν', 'δε', 'διο', 'οτε', 'εωσ', 'οταν'
@@ -52,38 +54,116 @@ export function getGreekPrepSenses(normLemma, governedCase) {
 }
 
 /**
- * Segmenta un versículo griego en cláusulas sin forzar un único corte cuando hay ambigüedad.
+ * Detecta pares de conjunciones correlativas en griego (τε…καί, μέν…δέ, οὔτε…οὔτε, μήτε…μήτε, εἴτε…εἴτε).
+ */
+export function detectGreekCorrelativePairs(tokens = []) {
+  const pairs = [];
+  const used = new Set();
+  for (let i = 0; i < tokens.length; i++) {
+    if (used.has(i)) continue;
+    const t = tokens[i];
+    const k = normGreekKey(t.normalizedLemma || t.lemma);
+    if (k === 'τε') {
+      const mateIdx = tokens.findIndex((n, idx) => idx > i && idx - i <= 8 && normGreekKey(n.normalizedLemma || n.lemma) === 'και');
+      if (mateIdx > i) {
+        used.add(i);
+        used.add(mateIdx);
+        pairs.push({ type: 'TE_KAI', first: t, second: tokens[mateIdx], firstIndex: i, secondIndex: mateIdx, label: 'Correlativa τε … καί (coordinación estrecha)' });
+      }
+    } else if (k === 'μεν') {
+      const mateIdx = tokens.findIndex((n, idx) => idx > i && idx - i <= 14 && normGreekKey(n.normalizedLemma || n.lemma) === 'δε');
+      if (mateIdx > i) {
+        used.add(i);
+        used.add(mateIdx);
+        pairs.push({ type: 'MEN_DE', first: t, second: tokens[mateIdx], firstIndex: i, secondIndex: mateIdx, label: 'Correlativa μέν … δέ (contraste / equilibrio)' });
+      }
+    } else if (k === 'ουτε' || k === 'μητε' || k === 'ειτε') {
+      const mateIdx = tokens.findIndex((n, idx) => idx > i && idx - i <= 10 && normGreekKey(n.normalizedLemma || n.lemma) === k);
+      if (mateIdx > i) {
+        used.add(i);
+        used.add(mateIdx);
+        pairs.push({ type: k.toUpperCase(), first: t, second: tokens[mateIdx], firstIndex: i, secondIndex: mateIdx, label: `Correlativa ${t.original} … ${tokens[mateIdx].original}` });
+      }
+    }
+  }
+  return pairs;
+}
+
+/**
+ * Segmenta un versículo griego en cláusulas sin dividir automáticamente cada καί,
+ * respetando coordinaciones correlativas (τε…καί, μέν…δέ) y reconociendo cláusulas
+ * de infinitivo articular (εἰς τό, ἐν τῷ, διὰ τό, πρὸ τοῦ + infinitivo).
  */
 export function segmentGreekClauses(tokens, maculaMap = new Map()) {
   if (!tokens.length) return [];
   const clauses = [];
   let current = [];
+  const correlatives = detectGreekCorrelativePairs(tokens);
+  const protectedKaiIndices = new Set(
+    correlatives.filter((p) => p.type === 'TE_KAI').map((p) => p.secondIndex)
+  );
 
   for (let i = 0; i < tokens.length; i++) {
     const t = tokens[i];
     const normKey = normGreekKey(t.normalizedLemma || t.lemma);
     const isBoundaryConj = t.pos === 'conjunction' && CLAUSE_BOUNDARY_LEMMAS.has(normKey);
-    const ahead = tokens.slice(i + 1, Math.min(tokens.length, i + 6));
-    const aheadHasVerb = ahead.some((n) => n.isFiniteVerb || n.isCopulativeLemma);
+    const ahead = tokens.slice(i + 1, Math.min(tokens.length, i + 7));
+    const aheadHasFiniteVerb = ahead.some((n) => n.isFiniteVerb || n.isCopulativeLemma);
     const prevHasVerb = current.some((n) => n.isFiniteVerb || n.isCopulativeLemma);
-    const looksLikeNewNominalClause =
-      normKey === 'και' &&
+
+    // ¿Inicia aquí una cláusula subordinada de infinitivo articular (prep + art neutro + inf)?
+    const startsArticularInfClause =
+      current.length >= 3 &&
       prevHasVerb &&
-      ahead.length >= 2 &&
-      (ahead[0].pos === 'noun' || ahead[0].pos === 'article') &&
-      ahead.slice(1, 4).some((n) => n.pos === 'preposition' || normGreekKey(n.normalizedLemma || n.lemma) === 'επανω');
+      t.pos === 'preposition' &&
+      ['εισ', 'εν', 'δια', 'προ', 'μετα'].includes(normKey) &&
+      tokens[i + 1]?.pos === 'article' &&
+      tokens[i + 1]?.gender === 'neutro' &&
+      tokens[i + 2]?.pos === 'infinitive';
+
+    // Para καί: NUNCA partir si cierra un par correlativo τε…καί,
+    // y solo partir si hay un verbo finito próximo o una cláusula nominal clara con preposición
+    const kaiStartsNewClause = (() => {
+      if (normKey !== 'και') return false;
+      if (protectedKaiIndices.has(i)) return false;
+      if (aheadHasFiniteVerb) {
+        // Verificar si el verbo pertenece realmente a una nueva cláusula y no a un predicado compartido
+        const nextContent = ahead[0];
+        const nextIsCoordPair = nextContent && ['noun', 'adjective'].includes(nextContent.pos) &&
+          current.length > 0 && current[current.length - 1].case === nextContent.case &&
+          current[current.length - 1].pos === nextContent.pos &&
+          !ahead.slice(1, 3).some((n) => n.isFiniteVerb);
+        if (nextIsCoordPair) return false;
+        return true;
+      }
+      // En nominalizaciones claras: ... y el cetro de justicia (con prep o nuevo artículo + sustantivo en nom)
+      const looksLikeNewNominalClause =
+        prevHasVerb &&
+        ahead.length >= 2 &&
+        (ahead[0].pos === 'noun' || ahead[0].pos === 'article') &&
+        ahead.slice(1, 4).some((n) => n.pos === 'preposition' || normGreekKey(n.normalizedLemma || n.lemma) === 'επανω');
+      return looksLikeNewNominalClause;
+    })();
+
+    // Para μέν…δέ: evitar que δέ parta una coordinación nominal muy corta sin verbo
+    const isDeAfterMen = normKey === 'δε' && correlatives.some((p) => p.type === 'MEN_DE' && p.secondIndex === i);
 
     const startsSubClause =
       current.length >= 2 &&
       (
+        startsArticularInfClause ||
         (isBoundaryConj && (
-          // Evitar partir coordinaciones cortas como «ὁ οὐρανὸς καὶ ἡ γῆ» o «ἀόρατος καὶ ἀκατασκεύαστος»
-          normKey !== 'και' || aheadHasVerb || looksLikeNewNominalClause
+          normKey === 'και'
+            ? kaiStartsNewClause
+            : (normKey === 'γαρ' || normKey === 'δε' ? (prevHasVerb || current.length >= 4 || isDeAfterMen) : true)
         )) ||
         (t.pos === 'pronoun' && t.pronounType === 'relativo')
       );
 
-    if (startsSubClause) {
+    // No partir en γάρ/δέ pospositiva en posición 1-2 de la misma cláusula
+    const isPostpositiveOpening = (normKey === 'γαρ' || normKey === 'δε' || normKey === 'ουν' || normKey === 'μεν' || normKey === 'τε') && current.length <= 2;
+
+    if (startsSubClause && !isPostpositiveOpening) {
       clauses.push(buildGreekClauseObj(clauses.length + 1, current, maculaMap));
       current = [t];
     } else {
@@ -100,7 +180,23 @@ function buildGreekClauseObj(index, slice, maculaMap) {
   const first = slice[0];
   let type = 'principal';
   let connector = null;
-  if (first && (first.pos === 'conjunction' || (first.pos === 'pronoun' && first.pronounType === 'relativo'))) {
+
+  // Detectar cláusula de infinitivo articular
+  if (
+    slice.length >= 3 &&
+    slice[0]?.pos === 'preposition' &&
+    slice[1]?.pos === 'article' &&
+    slice[1]?.gender === 'neutro' &&
+    slice[2]?.pos === 'infinitive'
+  ) {
+    const pKey = normGreekKey(slice[0].normalizedLemma || slice[0].lemma);
+    connector = `${slice[0].original} ${slice[1].original}`;
+    if (pKey === 'εισ') type = 'subordinada infinitiva (finalidad / resultado)';
+    else if (pKey === 'εν') type = 'subordinada infinitiva (temporal)';
+    else if (pKey === 'δια') type = 'subordinada infinitiva (causal)';
+    else if (pKey === 'προ') type = 'subordinada infinitiva (temporal anterior)';
+    else type = 'subordinada infinitiva articular';
+  } else if (first && (first.pos === 'conjunction' || (first.pos === 'pronoun' && first.pronounType === 'relativo'))) {
     const fKey = normGreekKey(first.normalizedLemma || first.lemma);
     connector = first.original;
     if (['ινα', 'οπωσ'].includes(fKey)) type = 'final / propósito';
@@ -309,13 +405,116 @@ export function buildGreekDependencies(tokens, clauses, maculaMap = new Map()) {
           rule: 'Genitivo adnominal',
           evidence: `«${t.original}» (genitivo) sigue a «${prevNoun.original}» sin preposición.`,
           sourceType: 'INFERENCIA_MORFOLOGICA',
+          compatibility: 0.80,
           alternatives: ['posesión / pertenencia', 'relación general', 'origen / fuente', 'partitivo', 'subjetivo vs. objetivo (si el núcleo expresa acción)']
+        });
+      }
+    }
+
+    // 5. Participio -> sustantivo/adjetivo/artículo concordante o verbo principal
+    if (t.pos === 'participle') {
+      const verbId = mainVerbByWord.get(t.id);
+      const verbHead = verbId ? tokens.find((x) => x.id === verbId) : null;
+      const agreeingNominal = tokens
+        .slice(Math.max(0, i - 8), i)
+        .reverse()
+        .find((n) => (n.pos === 'noun' || n.pos === 'adjective' || n.pos === 'pronoun') &&
+          n.case && t.case && n.case === t.case &&
+          (!n.number || !t.number || n.number === t.number) &&
+          (!n.gender || !t.gender || n.gender === t.gender));
+      if (agreeingNominal) {
+        deps.push({
+          dependentId: t.id,
+          dependentText: t.original,
+          headId: agreeingNominal.id,
+          headText: agreeingNominal.original,
+          relation: 'participio concordante',
+          rule: 'Concordancia caso/género/número del participio',
+          evidence: `«${t.original}» (${t.case || ''}, ${t.number || ''}, ${t.gender || ''}) concuerda con «${agreeingNominal.original}».`,
+          sourceType: 'INFERENCIA_MORFOLOGICA',
+          compatibility: 0.85,
+          alternatives: ['circunstancial (temporal/causal/instrumental/concesivo)', 'atributivo', 'suplementario']
+        });
+      } else if (verbHead) {
+        deps.push({
+          dependentId: t.id,
+          dependentText: t.original,
+          headId: verbHead.id,
+          headText: verbHead.original,
+          relation: 'participio dependiente verbal',
+          rule: 'Participio adjunto al verbo principal',
+          evidence: `«${t.original}» modifica o acompaña a «${verbHead.original}».`,
+          sourceType: 'INFERENCIA_MORFOLOGICA',
+          compatibility: 0.76,
+          alternatives: ['circunstancial', 'suplementario', 'sustantivado']
+        });
+      }
+    }
+
+    // 6. Infinitivo articular -> relación con preposición / verbo
+    if (t.pos === 'infinitive') {
+      const art = tokens.slice(Math.max(0, i - 3), i).reverse().find((n) => n.pos === 'article' && n.gender === 'neutro');
+      const prep = art ? tokens.slice(Math.max(0, tokens.indexOf(art) - 2), tokens.indexOf(art)).reverse().find((n) => n.pos === 'preposition') : null;
+      if (prep && art) {
+        const regCheck = checkGreekPrepCaseConstraint(prep.normalizedLemma, 'acusativo');
+        deps.push({
+          dependentId: t.id,
+          dependentText: t.original,
+          headId: prep.id,
+          headText: `${prep.original} ${art.original}`,
+          relation: 'construcción infinitiva articular',
+          rule: 'Preposición + artículo neutro + infinitivo',
+          evidence: `Secuencia «${prep.original} ${art.original} ${t.original}». ${regCheck.reason}`,
+          sourceType: 'INFERENCIA_MORFOLOGICA',
+          compatibility: 0.88,
+          alternatives: normGreekKey(prep.normalizedLemma) === 'εισ'
+            ? ['finalidad («para / a fin de»)', 'resultado («de modo que»)', 'propósito/resultado mixto']
+            : ['cláusula subordinada infinitiva']
         });
       }
     }
   }
 
+  // 7. Pares de conjunciones correlativas (τε…καί, μέν…δέ)
+  const correlatives = detectGreekCorrelativePairs(tokens);
+  for (const cp of correlatives) {
+    deps.push({
+      dependentId: cp.second.id,
+      dependentText: cp.second.original,
+      headId: cp.first.id,
+      headText: cp.first.original,
+      relation: `conjunción correlativa (${cp.type})`,
+      rule: 'Emparejamiento correlativo griego',
+      evidence: `«${cp.first.original}» enlaza correlativamente con «${cp.second.original}» (${cp.label}).`,
+      sourceType: 'INFERENCIA_SINTACTICA',
+      compatibility: 0.90,
+      alternatives: []
+    });
+  }
+
   return deps;
+}
+
+export function buildGreekSyntaxGraph(tokens, clauses, dependencies) {
+  return buildFormalSyntaxGraph({ tokens, clauses, dependencies, language: 'greek' });
+}
+
+export function evaluateGreekClauseSyntaxScore(clause, dependencies = []) {
+  const wSet = new Set(clause?.wordIds || []);
+  const relevant = dependencies.filter((d) => wSet.has(d.dependentId) || wSet.has(d.headId));
+  const relItems = relevant.map((d) => ({
+    key: d.relation.includes('preposicional') ? 'prepositional_regimen'
+      : d.relation.includes('participio') ? 'participle_function'
+      : d.relation.includes('infinitiv') ? 'infinitive_function'
+      : d.relation.includes('correlativa') ? 'correlative_pair'
+      : d.relation.includes('sujeto') || d.relation.includes('predicado') ? 'subject_predicate'
+      : d.relation.includes('determinante') || d.relation.includes('sustantivador') ? 'agreement'
+      : d.relation.includes('dativo') || d.relation.includes('objeto') ? 'complement'
+      : 'dependency',
+    label: `${d.dependentText} → ${d.headText} (${d.relation})`,
+    compatibility: Number.isFinite(d.compatibility) ? d.compatibility : (d.sourceType === 'DATO_DE_CORPUS' ? 0.95 : 0.78)
+  }));
+  return evaluateSyntaxScore(relItems);
 }
 
 /**

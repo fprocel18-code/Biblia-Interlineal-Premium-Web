@@ -376,5 +376,142 @@ export const GREEK_RULES = [
         conclusion: 'Las partículas pospositivas enlazan la cláusula con el contexto previo y suelen reordenarse al inicio en la traducción al español.'
       };
     }
+  },
+  {
+    id: 'gr_correlative_conjunctions',
+    language: 'greek',
+    category: 'COORDINACION',
+    name: 'Conjunciones correlativas (τε…καί, μέν…δέ, οὔτε…οὔτε)',
+    description: 'Identifica coordinaciones correlativas estrechas para evitar segmentar erróneamente καί o δέ como inicio de nueva cláusula independiente.',
+    necessaryConditions: ['Presencia de un par correlativo dentro de la misma ventana sintáctica.'],
+    linkedLibraryRuleId: 'particulas_pospositivas',
+    bibliographicSource: INTERNAL_SOURCE,
+    pedagogicalNote: 'En τε…καί, ambos elementos coordinan constituyentes dentro de un solo bloque sintáctico (p. ej. un sujeto compuesto o una pareja de conceptos).',
+    hasRequiredData: (ctx) => ctx.tokens.some((t) => ['τε', 'μεν', 'ουτε', 'μητε', 'ειτε'].includes(t.normalizedLemma)),
+    evaluate: (ctx) => {
+      const tokens = ctx.tokens;
+      const pairs = [];
+      const used = new Set();
+      for (let i = 0; i < tokens.length; i++) {
+        if (used.has(i)) continue;
+        const k = tokens[i].normalizedLemma;
+        if (k === 'τε') {
+          const j = tokens.findIndex((n, idx) => idx > i && idx - i <= 8 && n.normalizedLemma === 'και');
+          if (j > i) {
+            used.add(i); used.add(j);
+            pairs.push({ type: 'TE_KAI', first: tokens[i], second: tokens[j] });
+          }
+        } else if (k === 'μεν') {
+          const j = tokens.findIndex((n, idx) => idx > i && idx - i <= 14 && n.normalizedLemma === 'δε');
+          if (j > i) {
+            used.add(i); used.add(j);
+            pairs.push({ type: 'MEN_DE', first: tokens[i], second: tokens[j] });
+          }
+        } else if (['ουτε', 'μητε', 'ειτε'].includes(k)) {
+          const j = tokens.findIndex((n, idx) => idx > i && idx - i <= 10 && n.normalizedLemma === k);
+          if (j > i) {
+            used.add(i); used.add(j);
+            pairs.push({ type: k.toUpperCase(), first: tokens[i], second: tokens[j] });
+          }
+        }
+      }
+      if (!pairs.length) return { matched: false };
+      return {
+        matched: true,
+        wordIds: pairs.flatMap((p) => [p.first.id, p.second.id]),
+        conditionsChecked: pairs.map((p) => `Par correlativo detectado: «${p.first.original}» … «${p.second.original}» (${p.type}).`),
+        conclusion: `Se identificaron ${pairs.length} construcción(es) correlativa(s); las conjunciones emparejadas coordinan elementos estrechamente vinculados y no implican ruptura clausal automática.`,
+        data: pairs
+      };
+    }
+  },
+  {
+    id: 'gr_dative_functions',
+    language: 'greek',
+    category: 'CASOS',
+    name: 'Evaluación funcional del dativo sin preposición',
+    description: 'Evalúa alternativas legítimas para un dativo libre (instrumental/medio, locativo/esfera, objeto indirecto o modo/causa).',
+    necessaryConditions: ['Sustantivo o adjetivo sustantivado en caso dativo sin preposición rectora inmediata.'],
+    linkedLibraryRuleId: 'caso_dativo',
+    bibliographicSource: INTERNAL_SOURCE,
+    pedagogicalNote: 'Un dativo sin preposición nunca debe reducirse automáticamente a «a/para»; con nombres inanimados u obras/instrumentos suele ser instrumental o locativo.',
+    hasRequiredData: (ctx) => ctx.tokens.some((t) => t.case === 'dativo' && t.pos !== 'article'),
+    evaluate: (ctx) => {
+      const tokens = ctx.tokens;
+      const found = [];
+      for (let i = 0; i < tokens.length; i++) {
+        const t = tokens[i];
+        if (t.case !== 'dativo' || (t.pos !== 'noun' && t.pos !== 'pronoun' && t.pos !== 'participle')) continue;
+        if (hasNearbyPrep(tokens, i, 3)) continue;
+        found.push(t);
+      }
+      if (!found.length) return { matched: false };
+      return {
+        matched: true,
+        wordIds: found.map((t) => t.id),
+        conditionsChecked: [`Detectados ${found.length} término(s) en dativo sin preposición rectora.`],
+        conclusion: 'Dativo libre: deben evaluarse funciones instrumentales/medio, locativas/esfera, objeto indirecto y modo/causa según el lema y el verbo.',
+        data: found
+      };
+    }
+  },
+  {
+    id: 'gr_participle_functions',
+    language: 'greek',
+    category: 'VERBOS',
+    name: 'Evaluación multifuncional de participios griegos',
+    description: 'Evalúa si un participio opera como atributivo, sustantivado, circunstancial (temporal/causal/instrumental/concesivo) o suplementario.',
+    necessaryConditions: ['Al menos un participio presente en el versículo.'],
+    linkedLibraryRuleId: 'participio_circunstancial',
+    bibliographicSource: INTERNAL_SOURCE,
+    pedagogicalNote: 'La función participial se evalúa combinando concordancia, artículo, verbo principal, aspecto y contexto mediante PART(H) = aA + bV + cT + dF + eC.',
+    hasRequiredData: (ctx) => ctx.tokens.some((t) => t.pos === 'participle'),
+    evaluate: (ctx) => {
+      const tokens = ctx.tokens;
+      const items = [];
+      for (let i = 0; i < tokens.length; i++) {
+        const pt = tokens[i];
+        if (pt.pos !== 'participle') continue;
+        const art = hasNearbyArticle(tokens, i, 2);
+        const headNoun = tokens.slice(Math.max(0, i - 8), i).reverse().find(
+          (n) => (n.pos === 'noun' || n.pos === 'adjective' || n.pos === 'pronoun') &&
+            n.case && pt.case && n.case === pt.case &&
+            (!n.number || !pt.number || n.number === pt.number) &&
+            (!n.gender || !pt.gender || n.gender === pt.gender)
+        ) || null;
+        items.push({ participle: pt, hasArticle: Boolean(art), headNoun });
+      }
+      if (!items.length) return { matched: false };
+      return {
+        matched: true,
+        wordIds: items.map((x) => x.participle.id),
+        conditionsChecked: [`Evaluados ${items.length} participio(s) griegos.`],
+        conclusion: 'Cada participio se evalúa por concordancia, relación verbal, aspecto, artículo y contexto sin depender de una sola señal aislada.',
+        data: items
+      };
+    }
+  },
+  {
+    id: 'gr_voice_mp_syncretism',
+    language: 'greek',
+    category: 'VERBOS',
+    name: 'Sincretismo morfológico medio/pasivo (independiente del corpus)',
+    description: 'Reconoce que en presente, imperfecto, perfecto y pluscuamperfecto las terminaciones media y pasiva son formalmente idénticas aunque el corpus elija una sola etiqueta.',
+    necessaryConditions: ['Verbo, participio o infinitivo con sincretismo medio/pasivo real.'],
+    linkedLibraryRuleId: 'voces_griegas',
+    bibliographicSource: INTERNAL_SOURCE,
+    pedagogicalNote: 'La etiqueta del corpus (p. ej. pasiva) es una decisión interpretativa/editorial; la morfología por sí sola conserva abiertas las lecturas media y pasiva.',
+    hasRequiredData: (ctx) => ctx.tokens.some((t) => t.isVoiceAmbiguous || t.hasVoiceSyncretism),
+    evaluate: (ctx) => {
+      const hits = ctx.tokens.filter((t) => t.isVoiceAmbiguous || t.hasVoiceSyncretism);
+      if (!hits.length) return { matched: false };
+      return {
+        matched: true,
+        wordIds: hits.map((t) => t.id),
+        conditionsChecked: hits.map((t) => `«${t.original}» (${t.morphCode}): forma en ${t.tense} con sincretismo M/P (etiqueta corpus: ${t.corpusAnnotatedVoice || t.voice}).`),
+        conclusion: `Se identificaron ${hits.length} forma(s) con sincretismo morfológico medio/pasivo; la etiqueta del corpus no debe presentarse como prueba formal exclusiva de una sola voz.`,
+        data: hits
+      };
+    }
   }
 ];

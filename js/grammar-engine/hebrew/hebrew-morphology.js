@@ -2,6 +2,7 @@ import { normalizeHebrewWord } from '../core/normalization-engine.js';
 import { EVIDENCE_TYPE } from '../core/constants.js';
 import { createEvidence } from '../core/evidence-engine.js';
 import { parseHebrewMorph } from '../../hebrew-morph.js';
+import { evaluateMorphologyScore, buildTokenMorphFeatureScores } from '../math/morphology-evaluator.js';
 
 const BINYAN_SET = new Set(['Qal', 'Niphal', 'Piel', 'Pual', 'Hiphil', 'Hophal', 'Hithpael', 'Nithpael', 'Tiphil']);
 
@@ -153,7 +154,7 @@ export function parseHebrewMorphology(word) {
     });
   }
 
-  return {
+  const baseToken = {
     id: word.id,
     position: word.position,
     original: norm.original,
@@ -194,4 +195,14 @@ export function parseHebrewMorphology(word) {
       })
     ]
   };
+
+  const { featureScores, featureNotes } = buildTokenMorphFeatureScores(baseToken, 'hebrew');
+  baseToken.morphMath = evaluateMorphologyScore({
+    language: 'hebrew',
+    pos: baseToken.pos,
+    featureScores,
+    featureNotes
+  });
+
+  return baseToken;
 }

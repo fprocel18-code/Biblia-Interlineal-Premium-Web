@@ -12,7 +12,8 @@ import { getCachedAnalysis, setCachedAnalysis } from '../offline/offline-manager
 export function analyzeVerseExpert(words = [], options = {}) {
   const language = options.language || detectVerseLanguage(words);
   const verseId = options.verseId || 'unknown';
-  const cacheKey = `${ENGINE_VERSION}|${language}|${verseId}|${words.map((w) => `${w.greekForm}:${w.morphCode}`).join('|')}`;
+  const ctxTag = `${options.lexicon ? 'L1' : 'L0'}:${options.lemmaIndex ? 'I1' : 'I0'}:${Array.isArray(options.passageWords) ? options.passageWords.length : 0}`;
+  const cacheKey = `${ENGINE_VERSION}|${language}|${verseId}|${ctxTag}|${words.map((w) => `${w.greekForm}:${w.morphCode}`).join('|')}`;
 
   if (options.useCache !== false) {
     const hit = getCachedAnalysis(cacheKey);

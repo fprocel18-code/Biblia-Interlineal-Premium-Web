@@ -413,7 +413,9 @@ export async function loadBookById(bookId, jumpTarget = null) {
     state.activeVerseSyntaxReport = analyzeVerseSyntax(built.words, activeMaculaVerseMap);
     state.activeVerseExpertReport = analyzeVerseExpert(built.words, {
       verseId: `${book.id}:${built.chapterKey}:${built.verseKey}`,
-      maculaMap: activeMaculaVerseMap
+      maculaMap: activeMaculaVerseMap,
+      lexicon: state.tbesgAll || null,
+      lemmaIndex: state.lemmaIndex || null
     });
 
     if (built.words.length) {
@@ -515,7 +517,9 @@ export function navigateInBook(chapterKey, verseKey) {
   state.activeVerseSyntaxReport = analyzeVerseSyntax(built.words, activeMaculaVerseMap);
   state.activeVerseExpertReport = analyzeVerseExpert(built.words, {
     verseId: `${book.id}:${built.chapterKey}:${built.verseKey}`,
-    maculaMap: activeMaculaVerseMap
+    maculaMap: activeMaculaVerseMap,
+    lexicon: state.tbesgAll || null,
+    lemmaIndex: state.lemmaIndex || null
   });
 
   const refStr = computeActiveVerseDisplayRef(book, built.chapterKey, built.verseKey);

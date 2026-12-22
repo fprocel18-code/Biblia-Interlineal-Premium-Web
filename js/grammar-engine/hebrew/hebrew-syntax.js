@@ -1,4 +1,5 @@
 import { buildLayeredExplanation } from '../core/explanation-builder.js';
+import { buildFormalSyntaxGraph, evaluateSyntaxScore } from '../math/syntax-evaluator.js';
 
 const HEB_PREP_SENSES = {
   b: ['lugar («en»)', 'instrumento («con / por medio de»)', 'tiempo («cuando / en»)', 'precio/intercambio o referencia'],
@@ -188,6 +189,25 @@ export function buildHebrewDependencies(tokens, clauses) {
   }
 
   return deps;
+}
+
+export function buildHebrewSyntaxGraph(tokens, clauses, dependencies) {
+  return buildFormalSyntaxGraph({ tokens, clauses, dependencies, language: 'hebrew' });
+}
+
+export function evaluateHebrewClauseSyntaxScore(clause, dependencies = []) {
+  const wSet = new Set(clause?.wordIds || []);
+  const relevant = dependencies.filter((d) => wSet.has(d.dependentId) || wSet.has(d.headId));
+  const relItems = relevant.map((d) => ({
+    key: d.relation.includes('constructa') ? 'construct_chain'
+      : d.relation.includes('objeto directo definido') ? 'direct_object_marker'
+      : d.relation.includes('preposición') ? 'prepositional_regimen'
+      : d.relation.includes('determinante') ? 'agreement'
+      : 'dependency',
+    label: `${d.dependentText} → ${d.headText} (${d.relation})`,
+    compatibility: Number.isFinite(d.compatibility) ? d.compatibility : 0.78
+  }));
+  return evaluateSyntaxScore(relItems);
 }
 
 export function buildHebrewSyntaxTree(tokens, clauses, dependencies) {

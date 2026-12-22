@@ -3,8 +3,8 @@
  * 100 % local, basado en reglas explícitas y trazables. Sin IA externa ni APIs.
  */
 
-export const ENGINE_VERSION = '2.1.0-expert-local';
-export const DATA_SCHEMA_VERSION = '1.0.0';
+export const ENGINE_VERSION = '3.0.0-math-linguistic-local';
+export const DATA_SCHEMA_VERSION = '1.1.0';
 
 /**
  * Política obligatoria global: nunca forzar una interpretación única cuando

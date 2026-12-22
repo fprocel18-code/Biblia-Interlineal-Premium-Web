@@ -74,14 +74,21 @@ Extensión: exactamente dos mil palabras.]`;
 const expertCopyCache = new Map();
 
 function formatHypothesisGroupText(g, lines) {
-  lines.push(`  • Tema: ${g.topic}${g.hasTie ? ' [EMPATE OBJETIVO]' : ''}`);
+  lines.push(`  • Tema: ${g.topic}${g.hasTie ? ' [EMPATE OBJETIVO]' : ''}${g.separationD !== null && g.separationD !== undefined ? ` · D=${g.separationD}` : ''}${g.entropyU !== undefined ? ` · U=${g.entropyU} bits` : ''}`);
   if (g.hasTie && g.tieExplanation) {
     lines.push(`    Nota de empate: ${g.tieExplanation}`);
   }
   for (const h of g.hypotheses || []) {
-    lines.push(`    - [${h.status}] ${h.label}: ${h.proposal}`);
+    const m = h.mathEval;
+    const scoreTag = m
+      ? (m.disqualified ? ' [R=0 DESCARTADA]' : ` [T=${m.totalScore}/100 | M=${m.dimensions.M ?? '∅'} S=${m.dimensions.S ?? '∅'} L=${m.dimensions.L ?? '∅'} C=${m.dimensions.C ?? '∅'} | CM=${Math.round((m.morphCoverage ?? 0) * 100)}%]`)
+      : '';
+    lines.push(`    - [${h.status}] ${h.label}${scoreTag}: ${h.proposal}`);
+    if (m?.explanation) {
+      lines.push(`      Evaluación matemática (comparación interna, no probabilidad): ${m.explanation}`);
+    }
     for (const ev of h.favorableEvidence || []) {
-      lines.push(`      Evidencia favorable: ${ev.label} — ${ev.detail} (${ev.source})`);
+      lines.push(`      Evidencia favorable [${ev.epistemicLayer || ev.type}]: ${ev.label} — ${ev.detail} (${ev.source})`);
     }
     for (const d of h.difficulties || []) {
       lines.push(`      Dificultad / límite: ${d}`);
@@ -229,19 +236,27 @@ function statusBadgeClass(status) {
 
 function renderHypothesisCard(h, lookup = null) {
   const fmt = (txt) => (lookup ? enrichQuotedText(txt, lookup) : esc(txt));
+  const m = h.mathEval || null;
   return `
     <div class="expert-hyp-card">
       <div class="expert-hyp-head">
         <strong style="font-size:12px;flex:1">${fmt(h.label)}</strong>
         <span class="${statusBadgeClass(h.status)}">${esc(h.status)}</span>
       </div>
+      ${m ? `
+        <div class="mono-font muted" style="font-size:10px;line-height:15px" title="Métrica matemática interna de comparación; NO probabilidad estadística calibrada">
+          ${m.disqualified
+            ? `R(H)=0 · Descartada por restricción obligatoria`
+            : `T(H)=${esc(String(m.totalScore))}/100 · R=1 · M=${m.dimensions.M ?? '∅'} S=${m.dimensions.S ?? '∅'} L=${m.dimensions.L ?? '∅'} C=${m.dimensions.C ?? '∅'} · CM=${Math.round((m.morphCoverage ?? 0) * 100)}%`}
+        </div>
+      ` : ''}
       <div style="font-size:12px;line-height:19px;color:var(--text-primary);white-space:pre-line">${fmt(h.proposal)}</div>
 
       ${h.favorableEvidence?.length ? `
         <div class="expert-sublist" style="line-height:18px">
           <span class="expert-sublabel">Por qué tiene respaldo:</span>
           ${h.favorableEvidence.map((ev) => `
-            <div style="white-space:pre-line">• <strong>${fmt(ev.label)}</strong>: ${fmt(ev.detail)} <span class="muted">(${esc(ev.source)})</span></div>
+            <div style="white-space:pre-line">• <strong>${fmt(ev.label)}</strong>: ${fmt(ev.detail)} <span class="muted">(${esc(ev.source)}${ev.epistemicLayer ? ` · ${esc(ev.epistemicLayer)}` : ''})</span></div>
           `).join('')}
         </div>
       ` : ''}
@@ -278,7 +293,10 @@ function renderHypothesisGroupCard(g, { isHeb, wordLookup, fmt }) {
     <div class="expert-hyp-group">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
         <strong style="font-size:12px;color:var(--text-primary)">${fmt(g.topic)}</strong>
-        ${g.hasTie ? `<span class="expert-badge tie">Empate objetivo</span>` : ''}
+        <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
+          ${g.separationD !== null && g.separationD !== undefined ? `<span class="mono-font muted" style="font-size:10px" title="Separación T(H1) - T(H2) e incertidumbre interna U (no calibradas)">D=${esc(String(g.separationD))} · U=${esc(String(g.entropyU ?? 0))}</span>` : ''}
+          ${g.hasTie ? `<span class="expert-badge tie">Empate objetivo</span>` : ''}
+        </div>
       </div>
       ${renderWordPronGlossChips(groupEntries, isHeb, { clickable: true })}
       ${g.hasTie && g.tieExplanation ? `
@@ -475,7 +493,9 @@ export function renderExpertAnalysisSection({
           <div class="muted" style="font-size:10px">
             ${clauseAnalyses.length} oración${clauseAnalyses.length === 1 ? '' : 'es'} · ${esc(expertReport.engineVersion)}
             ${expertReport.hasAnnotatedSyntaxCorpus ? ` · ${esc(expertReport.annotatedCorpusName)}` : ' · Inferencia por reglas locales'}
+            ${expertReport.mathSummary ? ` · G=(${expertReport.mathSummary.graphVertices}V,${expertReport.mathSummary.graphEdges}E) · CM=${expertReport.mathSummary.averageMorphCoveragePct}%` : ''}
           </div>
+          ${expertReport.mathSummary ? `<div class="muted" style="font-size:9px">Puntuaciones T(H), D y U son métricas internas de comparación determinista, no probabilidades calibradas.</div>` : ''}
         </div>
         <div class="expert-level-switch" role="group" aria-label="Exportación">
           <button type="button" class="pill-btn" data-copy-expert="${esc(scopeId)}" title="Copiar el análisis y el prompt para IA al portapapeles" style="display:inline-flex;align-items:center;gap:4px">

@@ -1,6 +1,7 @@
 import { normalizeGreekWord } from '../core/normalization-engine.js';
 import { EVIDENCE_TYPE } from '../core/constants.js';
 import { createEvidence } from '../core/evidence-engine.js';
+import { evaluateMorphologyScore, buildTokenMorphFeatureScores } from '../math/morphology-evaluator.js';
 
 const CASE_CODES = { N: 'nominativo', G: 'genitivo', D: 'dativo', A: 'acusativo', V: 'vocativo' };
 const NUM_CODES = { S: 'singular', D: 'dual', P: 'plural' };
@@ -155,14 +156,25 @@ export function parseGreekMorphology(word) {
     ['εἰμί', 'γίγνομαι', 'γίνομαι', 'ὑπάρχω'].includes(word.lemma) ||
     (pos === 'verb' && copVerbForms.includes(norm.normalizedKey));
 
+  // Detectar sincretismo morfológico medio/pasivo REAL en griego koiné
+  // (independiente de si el corpus etiqueta solo 'pasiva' o solo 'media'):
+  // En presente e imperfecto (y también en perfecto/pluscuamperfecto), las terminaciones
+  // medias y pasivas son morfológicamente idénticas.
+  const isSyncreticTense = ['presente', 'imperfecto', 'perfecto', 'pluscuamperfecto'].includes(tense);
+  const isMPForm = voice === 'media' || voice === 'pasiva' || voice === 'media/pasiva';
+  const hasVoiceSyncretism = isSyncreticTense && isMPForm && (pos === 'verb' || pos === 'participle' || pos === 'infinitive');
+
   // Detectar ambigüedades morfológicas reales que deben preservarse
   const alternatives = [];
-  if (isVoiceAmbiguous) {
+  if (isVoiceAmbiguous || hasVoiceSyncretism) {
     alternatives.push({
       dimension: 'voz',
-      label: 'Voz media vs. voz pasiva',
-      detail: `La forma «${word.greekForm}» (${code}) comparte terminación para voz media y pasiva. Solo el contexto (agente con ὑπό, transitividad, sentido del verbo) permite orientar una u otra.`,
-      options: ['media (interés/participación del sujeto)', 'pasiva (el sujeto recibe la acción)']
+      label: 'Sincretismo morfológico: voz media vs. voz pasiva',
+      detail: isVoiceAmbiguous
+        ? `La forma «${word.greekForm}» (${code}) comparte terminación para voz media y pasiva. Solo el contexto (agente con ὑπό, transitividad, sentido del verbo) permite orientar una u otra.`
+        : `Aunque el corpus etiqueta «${word.greekForm}» (${code}) como voz ${voice}, morfológicamente en ${tense} las terminaciones media y pasiva son idénticas en griego koiné. La etiqueta del corpus refleja una decisión editorial/contextual, no una marca formal exclusiva.`,
+      options: ['media (interés/participación del sujeto)', 'pasiva (el sujeto recibe la acción)'],
+      corpusAnnotatedVoice: voice
     });
   }
   if (voice === 'deponente') {
@@ -220,7 +232,7 @@ export function parseGreekMorphology(word) {
     })
   ];
 
-  return {
+  const baseToken = {
     id: word.id,
     position: word.position,
     original: norm.original,
@@ -249,10 +261,22 @@ export function parseGreekMorphology(word) {
     isCopulativeLemma,
     isFiniteVerb: pos === 'verb',
     isVoiceAmbiguous,
+    hasVoiceSyncretism,
+    corpusAnnotatedVoice: voice,
     features: norm.features,
     alternatives,
     evidence
   };
+
+  const { featureScores, featureNotes } = buildTokenMorphFeatureScores(baseToken, 'greek');
+  baseToken.morphMath = evaluateMorphologyScore({
+    language: 'greek',
+    pos: baseToken.pos,
+    featureScores,
+    featureNotes
+  });
+
+  return baseToken;
 }
 
 export function decodeGreekCaseFromCode(ch) {

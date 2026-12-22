@@ -143,6 +143,8 @@ function isLikelyHgibVerb(rest, extra = '') {
     const second = rest[1];
     const third = rest[2];
     if (second === 'N' && extra && extra.length >= 3) return false;
+    // If extra looks like person+number (e.g. 3S, 2P), V-APM-3S is Robinson Aorist Passive Imperative, NOT HGIB participle
+    if (second === 'P' && /^[123][SPD]$/.test(extra)) return false;
     if ('ISO'.includes(second)) return true;
     if (second === 'P' && 'AM'.includes(third)) return true;
     if (second === 'N' && 'AMP'.includes(third)) return true;

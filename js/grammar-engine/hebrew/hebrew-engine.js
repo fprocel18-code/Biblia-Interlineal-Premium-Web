@@ -18,9 +18,15 @@ import {
   segmentHebrewClauses,
   buildHebrewDependencies,
   buildHebrewSyntaxTree,
+  buildHebrewSyntaxGraph,
+  evaluateHebrewClauseSyntaxScore,
   buildHebrewWordLayeredExplanation,
   getHebrewPrepSenses
 } from './hebrew-syntax.js';
+import { evaluateHebrewPreposition } from '../math/preposition-evaluator.js';
+import { evaluateSemanticScore, lookupRealLexicalStats } from '../math/semantic-evaluator.js';
+import { evaluateContextScore, computePassageLemmaPattern } from '../math/context-evaluator.js';
+import { EPISTEMIC_LAYERS, MATH_ENGINE_VERSION, round2 } from '../math/math-config.js';
 
 /**
  * Motor Gramatical Experto independiente para Hebreo Bíblico (AT / Texto Masorético).
@@ -46,10 +52,38 @@ export function runHebrewExpertAnalysis(words = [], options = {}) {
     { wordIds: tokens.map((t) => t.id), kind: 'DATA' }
   );
 
+  const lexicon = options.lexicon || null;
+  const lemmaIndex = options.lemmaIndex || null;
+  const passageWords = Array.isArray(options.passageWords) ? options.passageWords : [];
+  const authorStats = options.authorStats || null;
+
   const clauses = segmentHebrewClauses(tokens);
   const dependencies = buildHebrewDependencies(tokens, clauses);
   const syntaxTree = buildHebrewSyntaxTree(tokens, clauses, dependencies);
+  const syntaxGraph = buildHebrewSyntaxGraph(tokens, clauses, dependencies);
+  const clauseSyntaxScores = clauses.map((cl) => ({
+    clauseId: cl.id,
+    ...evaluateHebrewClauseSyntaxScore(cl, dependencies)
+  }));
   const ruleRun = evaluateRules(HEBREW_RULES, { tokens, clauses, dependencies }, trace);
+
+  const evalHebContext = (tok, immediateVal = 0.72) => {
+    const passageStat = passageWords.length ? computePassageLemmaPattern(tok?.lemma, tok?.consonantalLemma, passageWords) : { available: false };
+    const cp = passageStat.available ? Math.min(0.95, 0.55 + Math.min(passageStat.count, 5) * 0.08) : null;
+    const ca = authorStats && tok?.consonantalLemma && Number.isFinite(authorStats[tok.consonantalLemma])
+      ? Math.min(0.95, 0.55 + Math.min(authorStats[tok.consonantalLemma], 5) * 0.07)
+      : null;
+    return evaluateContextScore({
+      immediateScore: immediateVal,
+      passageScore: cp,
+      authorScore: ca,
+      immediateNote: 'Evaluado dentro de la cláusula hebrea y unidades contiguas.',
+      passageNote: passageStat.available
+        ? `Frecuencia real en el capítulo/pasaje cargado: ${passageStat.count}/${passageStat.totalWords} palabras.`
+        : 'Sin corpus de capítulo cargado; peso redistribuido.',
+      authorNote: ca !== null ? 'Ocurrencias reales del autor cargadas.' : 'Sin corpus del autor cargado; peso redistribuido.'
+    });
+  };
 
   const constructions = [];
   const hypotheses = [];
@@ -216,29 +250,58 @@ export function runHebrewExpertAnalysis(words = [], options = {}) {
     );
   }
 
-  // E. Preposiciones inseparables polisémicas (por cláusula)
+  // E. Preposiciones inseparables polisémicas evaluadas con P(H) = f(prefijo, forma, estado, sufijo, sintaxis, contexto)
+  const prepEvaluations = [];
   const insepPrepsAll = tokens.filter((t) => t.pos === 'preposition' && t.isInseparablePrefix);
   const insepPreps = clauses.length
     ? clauses.flatMap((cl) => {
         const set = new Set(cl.wordIds);
-        return insepPrepsAll.filter((p) => set.has(p.id)).slice(0, 2);
+        return insepPrepsAll.filter((p) => set.has(p.id)).slice(0, 3);
       })
-    : insepPrepsAll.slice(0, 3);
+    : insepPrepsAll.slice(0, 4);
   for (const p of insepPreps) {
-    const senses = getHebrewPrepSenses(p.prefixKind);
+    const pIdx = tokens.indexOf(p);
+    const govTok = pIdx >= 0 ? tokens[pIdx + 1] || null : null;
+    const cl = clauses.find((c) => c.wordIds.includes(p.id));
+    const mainVerb = cl?.mainVerbId ? tokens.find((t) => t.id === cl.mainVerbId) : null;
+    const clausePos = cl ? cl.wordIds.indexOf(p.id) : 0;
+    const pEval = evaluateHebrewPreposition({ prepToken: p, governedToken: govTok, mainVerb, clausePosition: clausePos });
+    prepEvaluations.push({ prepId: p.id, span: govTok ? `${p.original}${govTok.original}` : p.original, ...pEval });
+    const ctxInfo = evalHebContext(govTok || p, 0.70);
+    const lexStats = lookupRealLexicalStats(govTok || p, { lexicon, lemmaIndex, language: 'hebrew' });
+
     const topic = `Valor contextual del prefijo preposicional «${p.original}»`;
-    senses.slice(0, 3).forEach((s, idx) => {
+    const candidates = pEval.candidates.length ? pEval.candidates : getHebrewPrepSenses(p.prefixKind).slice(0, 3).map((lbl, i) => ({ senseId: `s${i}`, label: lbl, score: 70, factors: {} }));
+    candidates.slice(0, 3).forEach((cand, idx) => {
+      const semEval = evaluateSemanticScore({
+        documented: Boolean(p.glossEs && p.glossEs !== 'sin dato'),
+        constructionCompatibility: (cand.score ?? 70) / 100,
+        corpusFreq: lexStats.corpusFreq
+      });
       hypotheses.push(
         createHypothesis({
           id: `hyp_heb_prep_${p.id}_${idx}`,
           scope: 'PHRASE',
           category: 'SEMANTICA_COMPATIBLE',
           topic,
-          label: s,
-          proposal: `En hebreo, las preposiciones cortas como en, para, como o de se pegan directamente al comienzo de la palabra siguiente, y cada una sirve para varios matices igual que nuestras palabras puente en español.\n\nEn este pasaje, el inicio pegado a «${p.original}» permite entenderla con el sentido de ${s}. El hilo de la conversación te ayuda a elegir el que suena más natural.`,
-          targetWordIds: [p.id],
-          favorableEvidence: [createEvidence({ type: EVIDENCE_TYPE.RULE, label: 'Una sola letra hebrea cubre varios usos', detail: 'Es muy normal que esta pequeña pieza pegada al frente de la palabra sirva para más de una idea en español según el verbo y el contexto.', wordIds: [p.id] })],
-          translationImpact: `Sugiere traducir este enlace con el matiz de ${s}.`
+          label: cand.label,
+          proposal: `En hebreo, las preposiciones inseparables se prefijan a la palabra siguiente y cubren varios matices según estado constructo, sufijo, verbo y contexto. Aquí «${p.original}» admite el sentido de ${cand.label}.`,
+          targetWordIds: [p.id, govTok?.id].filter(Boolean),
+          favorableEvidence: [createEvidence({
+            type: EVIDENCE_TYPE.RULE,
+            label: `Evaluación P(H) para «${p.original}»`,
+            detail: `P(H)=${cand.score}/100 en 6 factores (prefijo, forma, estado, sufijo, sintaxis, contexto).`,
+            wordIds: [p.id],
+            evidenceKey: `heb_prep|${p.id}|${cand.senseId}`
+          })],
+          translationImpact: `Sugiere traducir este enlace con el matiz de ${cand.label}.`,
+          mathInputs: {
+            M: p.morphMath?.score ?? 80,
+            morphCoverage: p.morphMath?.coverage ?? 0.8,
+            S: cand.score ?? 70,
+            L: semEval.score,
+            C: ctxInfo.score
+          }
         })
       );
     });
@@ -286,10 +349,33 @@ export function runHebrewExpertAnalysis(words = [], options = {}) {
     hasAnnotatedSyntaxCorpus: false
   });
 
+  const avgMorphScore = tokens.length
+    ? round2(tokens.reduce((a, t) => a + (t.morphMath?.score ?? 0), 0) / tokens.length)
+    : null;
+  const avgMorphCoverage = tokens.length
+    ? round2((tokens.reduce((a, t) => a + (t.morphMath?.coverage ?? 0), 0) / tokens.length) * 100)
+    : 0;
+
+  const epistemicLayers = {
+    [EPISTEMIC_LAYERS.MORPHOLOGICAL_DATA]: tokens.map((t) => ({ id: t.id, form: t.original, morphCode: t.morphCode, morphScore: t.morphMath?.score ?? null, coverage: t.morphMath?.coverage ?? 0 })),
+    [EPISTEMIC_LAYERS.CORPUS_DATA]: {
+      hasAnnotatedSyntaxCorpus: false,
+      source: 'Interlineal Hebreo AT (hgib)',
+      passageWordsLoaded: passageWords.length,
+      lexiconLoaded: Boolean(lexicon),
+      lemmaIndexLoaded: Boolean(lemmaIndex)
+    },
+    [EPISTEMIC_LAYERS.GRAMMATICAL_RULES]: ruleRun.applied.map((r) => ({ ruleId: r.ruleId, name: r.name, conclusion: r.conclusion })),
+    [EPISTEMIC_LAYERS.SYNTACTIC_INFERENCES]: dependencies.map((d) => ({ head: d.headText, dependent: d.dependentText, relation: d.relation })),
+    [EPISTEMIC_LAYERS.SEMANTIC_INFERENCES]: prepEvaluations.map((p) => ({ span: p.span, candidates: p.candidates })),
+    [EPISTEMIC_LAYERS.CONTEXTUAL_CONCLUSIONS]: hypothesisGroups.map((g) => ({ topic: g.topic, separationD: g.separationD, entropyU: g.entropyU, hasTie: g.hasTie, bestSupportedLabel: g.bestSupportedLabel }))
+  };
+
   return {
     verseId,
     language: 'hebrew',
     engineVersion: ENGINE_VERSION,
+    mathEngineVersion: MATH_ENGINE_VERSION,
     dataSchemaVersion: DATA_SCHEMA_VERSION,
     policy: MULTIPLE_VALID_INTERPRETATIONS_POLICY,
     originalText: texts.originalText,
@@ -302,6 +388,9 @@ export function runHebrewExpertAnalysis(words = [], options = {}) {
     clauseAnalyses,
     dependencies,
     syntaxTree,
+    syntaxGraph,
+    clauseSyntaxScores,
+    prepEvaluations,
     constructions,
     rulesApplied: ruleRun.applied,
     rulesSkipped: ruleRun.skipped,
@@ -311,6 +400,18 @@ export function runHebrewExpertAnalysis(words = [], options = {}) {
     verseLevelHypothesisGroups,
     contradictions,
     missingDataNotices,
+    epistemicLayers,
+    mathSummary: {
+      isCalibratedProbability: false,
+      calibrationNote: 'Las puntuaciones T(H), D y U son métricas matemáticas internas de comparación, NO probabilidades estadísticas calibradas.',
+      averageMorphScore: avgMorphScore,
+      averageMorphCoveragePct: avgMorphCoverage,
+      graphVertices: syntaxGraph.vertexCount,
+      graphEdges: syntaxGraph.edgeCount,
+      totalHypotheses: hypotheses.length,
+      discardedHypotheses: hypotheses.filter((h) => h.status === 'DESCARTADA').length,
+      ambiguousGroups: hypothesisGroups.filter((g) => g.hasTie).length
+    },
     summaryExplanations,
     translations,
     trace: trace.toJSON()
