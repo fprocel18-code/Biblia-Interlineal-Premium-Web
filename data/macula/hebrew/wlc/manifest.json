@@ -1,0 +1,289 @@
+{
+  "schemaVersion": "1.0",
+  "source": "MACULA Hebrew Linguistic Datasets",
+  "repository": "https://github.com/Clear-Bible/macula-hebrew/",
+  "corpus": "Westminster Leningrad Codex (WLC) with MACULA linguistic annotations",
+  "edition": "WLC",
+  "language": "hbo",
+  "path": "data/macula/hebrew/wlc/",
+  "bookCount": 39,
+  "verseCount": 23213,
+  "wordCount": 475911,
+  "syntaxTreeWordCount": 474205,
+  "wordsNotRepresentedInSyntaxTrees": 1706,
+  "books": [
+    {
+      "book": "1CH",
+      "file": "1ch.json",
+      "verses": 943,
+      "words": 16739,
+      "bytes": 15135812
+    },
+    {
+      "book": "1KI",
+      "file": "1ki.json",
+      "verses": 817,
+      "words": 20429,
+      "bytes": 18619950
+    },
+    {
+      "book": "1SA",
+      "file": "1sa.json",
+      "verses": 811,
+      "words": 20892,
+      "bytes": 18840628
+    },
+    {
+      "book": "2CH",
+      "file": "2ch.json",
+      "verses": 822,
+      "words": 21400,
+      "bytes": 19491565
+    },
+    {
+      "book": "2KI",
+      "file": "2ki.json",
+      "verses": 719,
+      "words": 18831,
+      "bytes": 17334102
+    },
+    {
+      "book": "2SA",
+      "file": "2sa.json",
+      "verses": 695,
+      "words": 17155,
+      "bytes": 15581739
+    },
+    {
+      "book": "AMO",
+      "file": "amo.json",
+      "verses": 146,
+      "words": 3057,
+      "bytes": 2849569
+    },
+    {
+      "book": "DAN",
+      "file": "dan.json",
+      "verses": 357,
+      "words": 9587,
+      "bytes": 8684907
+    },
+    {
+      "book": "DEU",
+      "file": "deu.json",
+      "verses": 959,
+      "words": 23175,
+      "bytes": 21146935
+    },
+    {
+      "book": "ECC",
+      "file": "ecc.json",
+      "verses": 222,
+      "words": 4542,
+      "bytes": 4209573
+    },
+    {
+      "book": "EST",
+      "file": "est.json",
+      "verses": 167,
+      "words": 4917,
+      "bytes": 4356138
+    },
+    {
+      "book": "EXO",
+      "file": "exo.json",
+      "verses": 1213,
+      "words": 26102,
+      "bytes": 23846814
+    },
+    {
+      "book": "EZK",
+      "file": "ezk.json",
+      "verses": 1273,
+      "words": 29882,
+      "bytes": 27504700
+    },
+    {
+      "book": "EZR",
+      "file": "ezr.json",
+      "verses": 280,
+      "words": 5856,
+      "bytes": 5422955
+    },
+    {
+      "book": "GEN",
+      "file": "gen.json",
+      "verses": 1533,
+      "words": 32365,
+      "bytes": 29531160
+    },
+    {
+      "book": "HAB",
+      "file": "hab.json",
+      "verses": 56,
+      "words": 1018,
+      "bytes": 969695
+    },
+    {
+      "book": "HAG",
+      "file": "hag.json",
+      "verses": 38,
+      "words": 928,
+      "bytes": 846510
+    },
+    {
+      "book": "HOS",
+      "file": "hos.json",
+      "verses": 197,
+      "words": 3641,
+      "bytes": 3406199
+    },
+    {
+      "book": "ISA",
+      "file": "isa.json",
+      "verses": 1291,
+      "words": 25697,
+      "bytes": 24095934
+    },
+    {
+      "book": "JDG",
+      "file": "jdg.json",
+      "verses": 618,
+      "words": 15541,
+      "bytes": 14117347
+    },
+    {
+      "book": "JER",
+      "file": "jer.json",
+      "verses": 1364,
+      "words": 33016,
+      "bytes": 30327274
+    },
+    {
+      "book": "JOB",
+      "file": "job.json",
+      "verses": 1070,
+      "words": 12660,
+      "bytes": 11940086
+    },
+    {
+      "book": "JOL",
+      "file": "jol.json",
+      "verses": 73,
+      "words": 1459,
+      "bytes": 1378912
+    },
+    {
+      "book": "JON",
+      "file": "jon.json",
+      "verses": 48,
+      "words": 1089,
+      "bytes": 994885
+    },
+    {
+      "book": "JOS",
+      "file": "jos.json",
+      "verses": 658,
+      "words": 15953,
+      "bytes": 14128190
+    },
+    {
+      "book": "LAM",
+      "file": "lam.json",
+      "verses": 154,
+      "words": 2303,
+      "bytes": 2222620
+    },
+    {
+      "book": "LEV",
+      "file": "lev.json",
+      "verses": 859,
+      "words": 18912,
+      "bytes": 17321058
+    },
+    {
+      "book": "MAL",
+      "file": "mal.json",
+      "verses": 55,
+      "words": 1323,
+      "bytes": 1242670
+    },
+    {
+      "book": "MIC",
+      "file": "mic.json",
+      "verses": 105,
+      "words": 2134,
+      "bytes": 2001193
+    },
+    {
+      "book": "NAM",
+      "file": "nam.json",
+      "verses": 47,
+      "words": 849,
+      "bytes": 810316
+    },
+    {
+      "book": "NEH",
+      "file": "neh.json",
+      "verses": 405,
+      "words": 8557,
+      "bytes": 7816341
+    },
+    {
+      "book": "NUM",
+      "file": "num.json",
+      "verses": 1289,
+      "words": 25253,
+      "bytes": 23286011
+    },
+    {
+      "book": "OBA",
+      "file": "oba.json",
+      "verses": 21,
+      "words": 440,
+      "bytes": 409190
+    },
+    {
+      "book": "PRO",
+      "file": "pro.json",
+      "verses": 915,
+      "words": 9834,
+      "bytes": 9614903
+    },
+    {
+      "book": "PSA",
+      "file": "psa.json",
+      "verses": 2527,
+      "words": 30299,
+      "bytes": 29464655
+    },
+    {
+      "book": "RUT",
+      "file": "rut.json",
+      "verses": 85,
+      "words": 2041,
+      "bytes": 1856303
+    },
+    {
+      "book": "SNG",
+      "file": "sng.json",
+      "verses": 117,
+      "words": 2022,
+      "bytes": 1940281
+    },
+    {
+      "book": "ZEC",
+      "file": "zec.json",
+      "verses": 211,
+      "words": 4867,
+      "bytes": 4514104
+    },
+    {
+      "book": "ZEP",
+      "file": "zep.json",
+      "verses": 53,
+      "words": 1146,
+      "bytes": 1075899
+    }
+  ]
+}
