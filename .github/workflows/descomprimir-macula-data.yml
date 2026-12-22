@@ -1,0 +1,46 @@
+name: Descomprimir corpus MACULA en data
+
+on:
+  push:
+    paths:
+      - "data/*.zip"
+
+permissions:
+  contents: write
+
+jobs:
+  extract:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Descomprimir todos los ZIP de data
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+
+          ZIP_FILES=(data/*.zip)
+          if [ ${#ZIP_FILES[@]} -eq 0 ]; then
+            echo "No hay archivos ZIP en data/"
+            exit 1
+          fi
+
+          mkdir -p data
+
+          for ZIP in "${ZIP_FILES[@]}"; do
+            echo "Procesando: $ZIP"
+            unzip -oq "$ZIP" -d data
+            rm "$ZIP"
+          done
+
+      - name: Guardar corpus en GitHub
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data
+          if ! git diff --cached --quiet; then
+            git commit -m "Incorporar corpus MACULA en data"
+            git push
+          fi
