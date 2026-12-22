@@ -17,17 +17,9 @@ import {
   loadBatch1ParallelForVerse,
   pushVerseReturnPoint,
   returnToPreviousVerse,
-  clearVerseReturnStack,
-  makeAiVerseBusyKey,
-  getAiExplanationForVerse,
-  generateSingleVerseAiExplanation,
-  startAiBatchGeneration,
-  pauseAiBatchGeneration,
-  resumeAiBatchGeneration,
-  cancelAiBatchGeneration
+  clearVerseReturnStack
 } from './store.js';
-import { getCorpusGroupForSelection, exportAllSavedAiExplanationsJson } from './ai-explanations.js';
-import { openBookPickerDialog, openNumberPickerDialog, openNoteEditorDialog, openConfirmDialog, copyTextWithToast } from './ui-dialogs.js';
+import { openBookPickerDialog, openNumberPickerDialog, openNoteEditorDialog } from './ui-dialogs.js';
 
 function getFilteredCatalog() {
   if (state.testamentFilter === 'LXX') return state.catalog.filter((b) => b.testament === 'LXX');
@@ -49,7 +41,7 @@ function renderWordTile(word, isSelected) {
     <button type="button" class="word-tile ${isSelected ? 'selected' : ''}" data-word-id="${esc(word.id)}">
       <span class="word-form-row">${formHtml}</span>
       ${state.showTranslit && word.transliteration ? `<span class="word-translit">${esc(word.transliteration)}</span>` : ''}
-      ${state.showGloss ? `<span class="word-gloss" style="color:${word.isLoadedTerm ? 'var(--tertiary)' : 'var(--text-primary)'}">${esc(word.glossEs || 'sin dato')}</span>` : ''}
+      ${state.showGloss ? `<span class="word-gloss">${esc(word.glossEs || 'sin dato')}</span>` : ''}
       ${state.showMorph && word.morphCode ? `<span class="word-morph">${esc(word.morphCode)}</span>` : ''}
     </button>
   `;
@@ -126,146 +118,6 @@ function renderParallelVersionsAccordion({
   `;
 }
 
-function formatAiParagraphsHtml(text) {
-  const clean = String(text || '').trim();
-  if (!clean) return '';
-  return clean
-    .split(/\n{2,}/)
-    .map((block) => `<p class="ai-exp-paragraph">${esc(block).replace(/\n/g, '<br>')}</p>`)
-    .join('');
-}
-
-function renderBatchJobStatusBox() {
-  const job = state.aiBatchJob;
-  if (!job || job.status === 'idle') return '';
-  const pct = job.total > 0 ? Math.min(100, Math.round((job.completed / job.total) * 100)) : 0;
-  const active = job.status === 'running' || job.status === 'paused';
-
-  return `
-    <div class="ai-batch-card">
-      <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap">
-        <strong style="font-size:12px">${esc(job.scopeLabel || 'Generación en lote')}</strong>
-        <span class="mono-font" style="font-size:11px">${formatIntEs(job.completed)} / ${formatIntEs(job.total)} (${pct}%)</span>
-      </div>
-      <div class="offline-progress-track">
-        <div class="offline-progress-fill" style="width:${pct}%"></div>
-      </div>
-      <div style="font-size:11px;display:flex;flex-wrap:wrap;gap:10px">
-        <span>Generados: <strong>${formatIntEs(job.generated)}</strong></span>
-        <span>Omitidos (ya guardados): <strong>${formatIntEs(job.skipped)}</strong></span>
-        ${job.failed ? `<span>Errores: <strong>${formatIntEs(job.failed)}</strong></span>` : ''}
-      </div>
-      ${job.currentRef ? `<div style="font-size:11px">${job.status === 'paused' ? 'En pausa en' : 'Procesando'}: ${esc(job.currentRef)}</div>` : ''}
-      ${job.status === 'done' ? '<div style="font-size:11px;font-weight:600">Proceso completado y guardado por defecto en la aplicación.</div>' : ''}
-      ${job.status === 'cancelled' ? '<div style="font-size:11px">Proceso detenido. Todo lo generado hasta ese punto quedó guardado.</div>' : ''}
-      ${job.lastError ? `<div class="error-banner" style="margin-top:2px">${esc(job.lastError)}</div>` : ''}
-      ${active ? `
-        <div class="flow-row">
-          ${job.status === 'running'
-            ? `<button type="button" class="pill-btn" data-ai-batch-ctrl="pause">Pausar</button>`
-            : `<button type="button" class="pill-btn active" data-ai-batch-ctrl="resume">Reanudar</button>`}
-          <button type="button" class="pill-btn" data-ai-batch-ctrl="cancel">Detener</button>
-        </div>
-      ` : ''}
-    </div>
-  `;
-}
-
-function renderAiExplanationSection({
-  bookId,
-  chapterKey,
-  verseKey,
-  otEdition,
-  refLabel,
-  isOpen,
-  triggerAttr
-}) {
-  const corpusGroup = getCorpusGroupForSelection(bookId, otEdition);
-  const busyKey = makeAiVerseBusyKey(bookId, corpusGroup, chapterKey, verseKey);
-  const generating = Boolean(state.aiGeneratingKeys[busyKey]);
-  const loadingBookAi = Boolean(state.aiLoadingBooks[bookId]);
-  const verseError = state.aiVerseErrorByKey[busyKey] || null;
-  const entry = getAiExplanationForVerse({ bookId, chapterKey, verseKey, otEdition });
-  const batchActive = state.aiBatchJob.status === 'running' || state.aiBatchJob.status === 'paused';
-  const charCount = entry ? (entry.charCount || entry.text.length) : 0;
-
-  let subtitle = `Análisis gramatical sencillo, contextual y sin sesgos para ${refLabel}`;
-  if (generating) {
-    subtitle = `Generando explicación gramatical para ${refLabel}…`;
-  } else if (loadingBookAi && !entry) {
-    subtitle = 'Cargando explicaciones guardadas…';
-  } else if (entry && !isOpen) {
-    subtitle = entry.text;
-  } else if (entry) {
-    subtitle = `Guardada por defecto · ${formatIntEs(charCount)} / 5.000 caracteres`;
-  }
-
-  return `
-    <div class="accordion-section ai-explanation-section">
-      <button type="button" class="accordion-trigger" ${triggerAttr}>
-        <div style="min-width:0;flex:1">
-          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
-            <span class="accordion-title">Explicación gramatical (IA)</span>
-            ${entry ? `<span class="parallel-count-pill">Guardada · ${formatIntEs(charCount)} car.</span>` : ''}
-            ${entry?.isAlternateEdition ? `<span class="mono-font muted" style="font-size:10px">${esc(entry.sourceLabel)}</span>` : ''}
-          </div>
-          <div class="accordion-subtitle parallel-subtitle-clamp">${esc(subtitle)}</div>
-        </div>
-        <span>${isOpen ? ICONS.expandLess : ICONS.expandMore}</span>
-      </button>
-
-      ${isOpen ? `
-        <div class="accordion-body">
-          <div class="ai-actions-bar">
-            <button
-              type="button"
-              class="btn-primary ai-btn-main"
-              data-ai-gen-verse="${esc(bookId)}|${esc(chapterKey)}|${esc(verseKey)}|${esc(otEdition)}|${entry && !entry.isAlternateEdition ? '1' : '0'}"
-              ${generating || batchActive ? 'disabled' : ''}
-            >
-              ${generating ? 'Generando…' : (entry && !entry.isAlternateEdition ? 'Regenerar explicación gramatical' : 'Generar explicación gramatical')}
-            </button>
-          </div>
-
-          <div class="flow-row">
-            <span class="muted" style="font-size:11px;font-weight:600">Generar en lote:</span>
-            <button type="button" class="pill-btn ai-batch-btn" data-ai-batch="CHAPTER" ${batchActive ? 'disabled' : ''}>Todo el capítulo</button>
-            <button type="button" class="pill-btn ai-batch-btn" data-ai-batch="BOOK" ${batchActive ? 'disabled' : ''}>Todo el libro</button>
-            <button type="button" class="pill-btn ai-batch-btn nt-accent" data-ai-batch="NT" ${batchActive ? 'disabled' : ''}>Todo el Nuevo Testamento</button>
-            <button type="button" class="pill-btn ai-batch-btn" data-ai-batch="AT" ${batchActive ? 'disabled' : ''}>Todo el Antiguo Testamento</button>
-          </div>
-
-          ${renderBatchJobStatusBox()}
-
-          ${generating ? `
-            <div class="progress-bar"><div></div></div>
-            <div class="muted" style="font-size:12px">Analizando morfología, contexto y traducciones posibles sin sesgos teológicos…</div>
-          ` : ''}
-
-          ${verseError ? `
-            <div class="error-banner" style="margin-top:0">${esc(verseError)}</div>
-          ` : ''}
-
-          ${entry?.text ? `
-            <div class="ai-exp-box">
-              <div class="ai-exp-content">${formatAiParagraphsHtml(entry.text)}</div>
-              <div class="ai-exp-footer">
-                <span class="muted" style="font-size:11px">${esc(entry.sourceLabel || '')} · ${formatIntEs(charCount)} / 5.000 car.</span>
-                <div class="flow-row">
-                  <button type="button" class="pill-btn" data-ai-copy="${esc(bookId)}|${esc(chapterKey)}|${esc(verseKey)}|${esc(otEdition)}">${ICONS.copy} Copiar</button>
-                  <button type="button" class="pill-btn" data-ai-export="1">${ICONS.download} Exportar JSON</button>
-                </div>
-              </div>
-            </div>
-          ` : (!generating && !loadingBookAi ? `
-            <div class="muted" style="font-size:12px">Aún no hay una explicación guardada para ${esc(refLabel)}. Pulsa «Generar explicación gramatical» para crearla y dejarla registrada por defecto.</div>
-          ` : '')}
-        </div>
-      ` : ''}
-    </div>
-  `;
-}
-
 function renderBatch1Verses() {
   const verses = state.batch1?.verses || [];
   if (!verses.length) {
@@ -302,16 +154,6 @@ function renderBatch1Verses() {
           refLabel: v.refDisplay || `Génesis 1:${v.verseGreek}`,
           triggerAttr: `data-toggle-batch-parallel="${v.verseGreek}"`,
           retryAttr: `data-retry-batch-parallel="${v.verseGreek}"`
-        })}
-
-        ${renderAiExplanationSection({
-          bookId: 'lxx_gen',
-          chapterKey: '1',
-          verseKey: String(v.verseGreek),
-          otEdition: 'LXX',
-          refLabel: v.refDisplay || `Génesis 1:${v.verseGreek}`,
-          isOpen: Boolean(state.expandedBatchAi[v.verseGreek] ?? true),
-          triggerAttr: `data-toggle-batch-ai="${v.verseGreek}"`
         })}
 
         <div class="accordion-section">
@@ -408,16 +250,6 @@ function renderCorpusVerse(activeBook, currentChapterObj, currentVerseRaw) {
         refLabel: verseDisplayRef,
         triggerAttr: 'id="btnToggleParallelVersions"',
         retryAttr: 'id="btnRetryParallelVersions"'
-      })}
-
-      ${renderAiExplanationSection({
-        bookId: activeBook.id,
-        chapterKey: String(currentChapterObj?.c || state.activeChapterKey),
-        verseKey: String(currentVerseRaw.v || state.activeVerseKey),
-        otEdition: state.otTextEdition,
-        refLabel: verseDisplayRef,
-        isOpen: state.showAiExplanation,
-        triggerAttr: 'id="btnToggleAiExplanation"'
       })}
     </article>
   `;
@@ -720,90 +552,6 @@ export function renderInterlinearScreen(container) {
 
   container.querySelector('#btnRetryParallelVersions')?.addEventListener('click', () => {
     loadParallelVersionsForActiveVerse();
-  });
-
-  container.querySelector('#btnToggleAiExplanation')?.addEventListener('click', () => {
-    setState({ showAiExplanation: !state.showAiExplanation });
-  });
-
-  container.querySelectorAll('[data-toggle-batch-ai]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const vg = Number(btn.getAttribute('data-toggle-batch-ai'));
-      const cur = state.expandedBatchAi[vg] ?? true;
-      state.expandedBatchAi = {
-        ...state.expandedBatchAi,
-        [vg]: !cur
-      };
-      setState({});
-    });
-  });
-
-  container.querySelectorAll('[data-ai-gen-verse]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const [bookId, chapterKey, verseKey, otEdition, forceFlag] = btn.getAttribute('data-ai-gen-verse').split('|');
-      generateSingleVerseAiExplanation({
-        bookId,
-        chapterKey,
-        verseKey,
-        otEdition,
-        ntMode: state.ntTextFilterMode,
-        force: forceFlag === '1'
-      });
-    });
-  });
-
-  container.querySelectorAll('[data-ai-batch]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const scope = btn.getAttribute('data-ai-batch');
-      if (scope === 'NT' || scope === 'AT') {
-        const count = state.catalog
-          .filter((b) => (scope === 'NT' ? b.testament === 'NT' : b.testament === 'LXX'))
-          .reduce((acc, b) => acc + (Number(b.versesCount) || 0), 0);
-        openConfirmDialog({
-          title: scope === 'NT' ? 'Generar todo el Nuevo Testamento' : 'Generar todo el Antiguo Testamento',
-          message: `Se procesarán hasta ${formatIntEs(count)} versículos secuencialmente. Los versículos que ya tengan una explicación guardada se omitirán automáticamente y podrás pausar o detener en cualquier momento.`,
-          confirmLabel: 'Comenzar generación',
-          onConfirm: () => startAiBatchGeneration(scope)
-        });
-        return;
-      }
-      startAiBatchGeneration(scope);
-    });
-  });
-
-  container.querySelectorAll('[data-ai-batch-ctrl]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const act = btn.getAttribute('data-ai-batch-ctrl');
-      if (act === 'pause') pauseAiBatchGeneration();
-      else if (act === 'resume') resumeAiBatchGeneration();
-      else if (act === 'cancel') cancelAiBatchGeneration();
-    });
-  });
-
-  container.querySelectorAll('[data-ai-copy]').forEach((btn) => {
-    btn.addEventListener('click', () => {
-      const [bookId, chapterKey, verseKey, otEdition] = btn.getAttribute('data-ai-copy').split('|');
-      const entry = getAiExplanationForVerse({ bookId, chapterKey, verseKey, otEdition });
-      if (entry?.text) {
-        copyTextWithToast(`${entry.verseRef}\n\n${entry.text}`, 'Explicación copiada');
-      }
-    });
-  });
-
-  container.querySelectorAll('[data-ai-export]').forEach((btn) => {
-    btn.addEventListener('click', async () => {
-      const jsonStr = await exportAllSavedAiExplanationsJson();
-      const blob = new Blob([jsonStr], { type: 'application/json;charset=utf-8' });
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = `explicaciones_gramaticales_${new Date().toISOString().slice(0, 10)}.json`;
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      URL.revokeObjectURL(url);
-      showToast('Archivo JSON de explicaciones descargado');
-    });
   });
 
   // Batch1 expandable notes

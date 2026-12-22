@@ -8,7 +8,6 @@ import {
   openLemmaInBookSearch,
   retryStrongsLoad
 } from './store.js';
-import { getMaculaRoleSpanish } from './syntax-analyzer.js';
 import { formatStrongEntrySpanish } from './strongs-repo.js';
 import { openFullConcordanceDialog, copyTextWithToast } from './ui-dialogs.js';
 
@@ -16,7 +15,6 @@ const panelLocal = {
   wordId: null,
   expandLexicon: true,
   expandMorph: true,
-  expandMacula: true,
   expandOccurrences: false,
   expandVariants: false,
   showTegmcEn: false
@@ -27,7 +25,6 @@ function ensureWordPanelState(wordId) {
     panelLocal.wordId = wordId;
     panelLocal.expandLexicon = true;
     panelLocal.expandMorph = true;
-    panelLocal.expandMacula = true;
     panelLocal.expandOccurrences = false;
     panelLocal.expandVariants = false;
     panelLocal.showTegmcEn = false;
@@ -54,7 +51,7 @@ export function renderWordInspector(container, { isSidebar = false } = {}) {
     container.innerHTML = `
       <div class="scholar-card">
         <strong style="font-size:16px">Inspector filológico</strong>
-        <p class="muted" style="margin:0">Toca cualquier palabra en el texto interlineal para consultar (A) información léxica Strong y concordancia, (B) morfología (STEP Bible / CCAT / Hebreo) y (C) datos originales de MACULA griego (NT).</p>
+        <p class="muted" style="margin:0">Toca cualquier palabra en el texto interlineal para consultar (A) información léxica Strong y concordancia, (B) morfología (STEP Bible / CCAT / Hebreo), (C) ocurrencias en el libro y (D) variantes textuales.</p>
       </div>
     `;
     return;
@@ -65,7 +62,6 @@ export function renderWordInspector(container, { isSidebar = false } = {}) {
   const activeBookMeta = getBookMeta(state.activeBookId);
   const activeBookName = activeBookMeta?.nameEs || state.activeBookId;
   const morphDetail = state.activeWordMorphDetail;
-  const macula = state.activeWordMacula;
   const concReport = state.activeWordConcordance;
   const strongEntry = state.resolvedOpenStrongsKey === word.id ? state.resolvedOpenStrongsEntry : null;
 
@@ -101,14 +97,6 @@ export function renderWordInspector(container, { isSidebar = false } = {}) {
         ${morphDetail ? `<div class="muted" style="font-size:12px">${esc(morphDetail.posLabel)} · ${esc(word.morphAnalysisEs)}</div>` : ''}
       </div>
 
-      ${word.isLoadedTerm && word.loadedTermNote ? `
-        <div class="alert-tertiary-box">
-          <div style="display:flex;align-items:center;gap:6px;font-weight:700;margin-bottom:4px">
-            ${ICONS.warning}<span>Control de neutralidad léxica</span>
-          </div>
-          <div>${esc(word.loadedTermNote)}</div>
-        </div>
-      ` : ''}
 
       <!-- Section A: Lexicon & Concordance -->
       ${renderAccordionHeader('lexicon', 'A. Información léxica (Español)', `Strong ${word.strongsId} · ${occTotal > 0 ? `${formatIntEs(occTotal)} versículos en la Biblia` : 'Definición y concordancia'}`, panelLocal.expandLexicon)}
@@ -206,50 +194,8 @@ export function renderWordInspector(container, { isSidebar = false } = {}) {
         </div>
       ` : ''}
 
-      <!-- Section C: Original MACULA Greek Data (NT only) -->
-      ${(() => {
-        const hasMaculaData = Boolean(macula && (macula.role || macula.louwNida || macula.frame || macula.subjRef));
-        const roleLabel = macula?.role ? (getMaculaRoleSpanish(macula.role) || macula.role) : '';
-        const maculaSubtitle = hasMaculaData
-          ? (roleLabel || 'Registro SBLGNT disponible')
-          : (isHeb
-              ? 'Solo Nuevo Testamento griego'
-              : word.corpusSource === 'NT'
-                ? 'Sin anotación MACULA para esta palabra'
-                : 'Disponible solo para Nuevo Testamento');
-        return `
-          ${renderAccordionHeader('macula', 'C. Datos originales de MACULA griego', maculaSubtitle, panelLocal.expandMacula)}
-          ${panelLocal.expandMacula ? `
-            <div class="accordion-body">
-              <div class="scholar-card compact">
-                ${hasMaculaData ? `
-                  <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
-                    <strong style="font-size:13px">${esc(roleLabel || 'Anotación MACULA')}</strong>
-                    <span class="mono-font muted" style="font-size:10px">MACULA Greek · SBLGNT</span>
-                  </div>
-                  ${macula.role ? `<div class="kv-row"><span>Rol anotado</span><span class="mono-font">${esc(roleLabel)}${roleLabel !== macula.role ? ` (${esc(macula.role)})` : ''}</span></div>` : ''}
-                  ${macula.louwNida ? `<div class="kv-row"><span>Dominio Louw-Nida</span><span class="mono-font">${esc(macula.louwNida)}</span></div>` : ''}
-                  ${macula.frame ? `<div class="kv-row"><span>Marco semántico (frame)</span><span class="mono-font">${esc(macula.frame)}</span></div>` : ''}
-                  ${macula.subjRef ? `<div class="kv-row"><span>Referencia sujeto (subjRef)</span><span class="mono-font">${esc(macula.subjRef)}</span></div>` : ''}
-                  <div class="divider-subtle"></div>
-                  <div class="muted" style="font-size:11px">Fuente original: MACULA Greek (SBLGNT · CC BY 4.0) · Datos directos sin inferencias heurísticas.</div>
-                ` : `
-                  <div class="muted" style="font-size:12px;line-height:18px">
-                    ${isHeb
-                      ? 'El conjunto MACULA griego cubre únicamente los 27 libros del Nuevo Testamento.'
-                      : word.corpusSource === 'NT'
-                        ? 'Esta palabra o edición crítica no tiene un registro MACULA SBLGNT coincidente en este versículo.'
-                        : 'El conjunto MACULA griego cubre los 27 libros del Nuevo Testamento (los textos LXX / Tanda 1 no incluyen anotación MACULA).'}
-                  </div>
-                `}
-              </div>
-            </div>
-          ` : ''}
-        `;
-      })()}
-
-      <!-- Book Occurrences -->
-      ${renderAccordionHeader('occurrences', `Ocurrencias en ${activeBookName}`, `${word.otherLxxUses?.totalInGenesis || 0} apariciones en este libro`, panelLocal.expandOccurrences)}
+      <!-- Section C: Book Occurrences -->
+      ${renderAccordionHeader('occurrences', `C. Ocurrencias en ${activeBookName}`, `${word.otherLxxUses?.totalInGenesis || 0} apariciones en este libro`, panelLocal.expandOccurrences)}
       ${panelLocal.expandOccurrences ? `
         <div class="accordion-body">
           <div class="muted" style="font-size:11px">${esc(word.otherLxxUses?.corpusNote || '')}</div>
@@ -268,8 +214,8 @@ export function renderWordInspector(container, { isSidebar = false } = {}) {
         </div>
       ` : ''}
 
-      <!-- Textual Variants -->
-      ${renderAccordionHeader('variants', 'Variantes textuales', word.variants ? `${word.variants.length} registro(s)` : word.variantStatus, panelLocal.expandVariants)}
+      <!-- Section D: Textual Variants -->
+      ${renderAccordionHeader('variants', 'D. Variantes textuales', word.variants ? `${word.variants.length} registro(s)` : word.variantStatus, panelLocal.expandVariants)}
       ${panelLocal.expandVariants ? `
         <div class="accordion-body">
           ${word.variants?.length ? word.variants.map((v) => `
@@ -310,7 +256,6 @@ export function renderWordInspector(container, { isSidebar = false } = {}) {
       const map = {
         lexicon: 'expandLexicon',
         morph: 'expandMorph',
-        macula: 'expandMacula',
         occurrences: 'expandOccurrences',
         variants: 'expandVariants'
       };

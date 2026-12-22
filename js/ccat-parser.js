@@ -485,10 +485,8 @@ export function compactWordToWordData({
       : `Lema base: ${w.l} · análisis: ${morphAnalysisEs}`,
     glossEs,
     glossNeedsTranslation,
-    isLoadedTerm: isLoaded,
-    loadedTermNote: isLoaded
-      ? 'Término marcado para control de neutralidad léxica: revisa la definición completa en el Diccionario Strong antes de fijar una lectura confesional.'
-      : null,
+    isLoadedTerm: false,
+    loadedTermNote: null,
     strongsId,
     lexiconTBESG: {
       entry: tbesgEntry?.d || 'sin dato',
