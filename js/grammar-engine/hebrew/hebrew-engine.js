@@ -26,7 +26,12 @@ import {
 import { evaluateHebrewPreposition } from '../math/preposition-evaluator.js';
 import { evaluateSemanticScore, lookupRealLexicalStats } from '../math/semantic-evaluator.js';
 import { evaluateContextScore, computePassageLemmaPattern } from '../math/context-evaluator.js';
-import { EPISTEMIC_LAYERS, MATH_ENGINE_VERSION, round2 } from '../math/math-config.js';
+import { EPISTEMIC_LAYERS, MATH_ENGINE_VERSION, round4 } from '../math/math-config.js';
+import {
+  analyzeHebrewRootProfile,
+  detectHebrewPoeticParallelism,
+  evaluateHebrewConstructChain
+} from './hebrew-evaluator.js';
 
 /**
  * Motor Gramatical Experto independiente para Hebreo Bíblico (AT / Texto Masorético).
@@ -61,6 +66,7 @@ export function runHebrewExpertAnalysis(words = [], options = {}) {
   const dependencies = buildHebrewDependencies(tokens, clauses);
   const syntaxTree = buildHebrewSyntaxTree(tokens, clauses, dependencies);
   const syntaxGraph = buildHebrewSyntaxGraph(tokens, clauses, dependencies);
+  const hebrewParallelism = detectHebrewPoeticParallelism(clauses, tokens);
   const clauseSyntaxScores = clauses.map((cl) => ({
     clauseId: cl.id,
     ...evaluateHebrewClauseSyntaxScore(cl, dependencies)
@@ -119,6 +125,7 @@ export function runHebrewExpertAnalysis(words = [], options = {}) {
         ruleId: 'heb_construct_chain',
         sourceType: 'INFERENCIA_POR_REGLAS'
       });
+      const ccEval = evaluateHebrewConstructChain(chain, 0.68);
       hypotheses.push(
         createHypothesis({
           id: `hyp_cc_pos_${chain[0].id}`,
@@ -126,11 +133,12 @@ export function runHebrewExpertAnalysis(words = [], options = {}) {
           category: 'SINTAXIS',
           topic,
           label: 'Relación de pertenencia o vínculo',
-          proposal: `El hebreo no usa una palabra aparte para decir de. En lugar de eso, pega las palabras en fila como vagones de un tren: la primera se apoya en la siguiente y a eso se le llama estado constructo.\n\nEn esta lectura, «${span}» expresa pertenencia o relación cercana entre las palabras enlazadas, igual que cuando en español decimos la casa del rey o el hijo de María.`,
+          proposal: `El hebreo no usa una palabra aparte para decir de. En lugar de eso, enlaza las palabras en estado constructo: la primera se apoya en la siguiente.\n\nEn esta lectura, «${span}» expresa pertenencia o relación cercana entre las palabras enlazadas, igual que la casa del rey.`,
           targetWordIds: chain.map((t) => t.id),
           supportingRules: ['heb_construct_chain'],
-          favorableEvidence: [createEvidence({ type: EVIDENCE_TYPE.RULE, label: 'Palabras enlazadas sin usar la palabra de', detail: 'Esta cadena une las palabras una tras otra para formar un solo bloque de significado, igual que decir rapidito fin de semana.', ruleId: 'heb_construct_chain' })],
-          translationImpact: `Se lee en español enlazando con de: «${chain.map((t) => t.glossEs).join(' de ')}».`
+          favorableEvidence: [createEvidence({ type: EVIDENCE_TYPE.RULE, label: 'Palabras enlazadas en estado constructo', detail: 'Esta cadena une las palabras una tras otra para formar una unidad sintáctica y semántica.', ruleId: 'heb_construct_chain' })],
+          translationImpact: `Se lee en español enlazando con de: «${chain.map((t) => t.glossEs).join(' de ')}».`,
+          mathInputs: { S: ccEval.candidates.find((c) => c.id === 'possession_relation')?.score ?? null }
         }),
         createHypothesis({
           id: `hyp_cc_attr_${chain[0].id}`,
@@ -138,11 +146,12 @@ export function runHebrewExpertAnalysis(words = [], options = {}) {
           category: 'SEMANTICA_COMPATIBLE',
           topic,
           label: 'Relación de cualidad, material u origen',
-          proposal: `Como el hebreo antiguo tiene poquitos adjetivos, muy seguido usa esta misma fila de palabras enlazadas para describir cómo es algo, de qué está hecho o de dónde proviene.\n\nPiensa en decir anillo de oro o hombre de paz: no significa que la paz sea dueña del hombre, sino que describe su carácter. Del mismo modo, «${span}» admite leerse como una cualidad o procedencia.`,
+          proposal: `Como el hebreo bíblico utiliza pocos adjetivos independientes, con frecuencia emplea el estado constructo para describir cualidad, material u origen.\n\nDe ese modo, «${span}» también admite leerse como una característica o procedencia.`,
           targetWordIds: chain.map((t) => t.id),
           supportingRules: ['heb_construct_chain'],
-          favorableEvidence: [createEvidence({ type: EVIDENCE_TYPE.RULE, label: 'El enlace hebreo admite varios sentidos', detail: 'La forma escrita de una cadena enlazada nunca fija por sí sola si habla de dueño, de cualidad o de origen; el resto del relato decide qué suena más natural.', ruleId: 'heb_construct_chain' })],
-          translationImpact: 'Admite leerlo describiendo origen o característica, por ejemplo procedente de o propio de.'
+          favorableEvidence: [createEvidence({ type: EVIDENCE_TYPE.RULE, label: 'El enlace hebreo admite varios matices', detail: 'La forma escrita de una cadena constructa no fija por sí sola si expresa pertenencia, cualidad u origen; el contexto ayuda a decidir.', ruleId: 'heb_construct_chain' })],
+          translationImpact: 'Admite leerlo describiendo origen o característica, por ejemplo procedente de o propio de.',
+          mathInputs: { S: ccEval.candidates.find((c) => c.id === 'attribute_origin')?.score ?? null }
         })
       );
     }
@@ -271,11 +280,11 @@ export function runHebrewExpertAnalysis(words = [], options = {}) {
     const lexStats = lookupRealLexicalStats(govTok || p, { lexicon, lemmaIndex, language: 'hebrew' });
 
     const topic = `Valor contextual del prefijo preposicional «${p.original}»`;
-    const candidates = pEval.candidates.length ? pEval.candidates : getHebrewPrepSenses(p.prefixKind).slice(0, 3).map((lbl, i) => ({ senseId: `s${i}`, label: lbl, score: 70, factors: {} }));
+    const candidates = pEval.candidates.length ? pEval.candidates : getHebrewPrepSenses(p.prefixKind).slice(0, 3).map((lbl, i) => ({ senseId: `s${i}`, label: lbl, score: 0.70, factors: {} }));
     candidates.slice(0, 3).forEach((cand, idx) => {
       const semEval = evaluateSemanticScore({
         documented: Boolean(p.glossEs && p.glossEs !== 'sin dato'),
-        constructionCompatibility: (cand.score ?? 70) / 100,
+        constructionCompatibility: cand.score ?? 0.70,
         corpusFreq: lexStats.corpusFreq
       });
       hypotheses.push(
@@ -289,16 +298,16 @@ export function runHebrewExpertAnalysis(words = [], options = {}) {
           targetWordIds: [p.id, govTok?.id].filter(Boolean),
           favorableEvidence: [createEvidence({
             type: EVIDENCE_TYPE.RULE,
-            label: `Evaluación P(H) para «${p.original}»`,
-            detail: `P(H)=${cand.score}/100 en 6 factores (prefijo, forma, estado, sufijo, sintaxis, contexto).`,
+            label: `Compatibilidad contextual de «${p.original}»`,
+            detail: pEval.naturalSummary,
             wordIds: [p.id],
             evidenceKey: `heb_prep|${p.id}|${cand.senseId}`
           })],
           translationImpact: `Sugiere traducir este enlace con el matiz de ${cand.label}.`,
           mathInputs: {
-            M: p.morphMath?.score ?? 80,
-            morphCoverage: p.morphMath?.coverage ?? 0.8,
-            S: cand.score ?? 70,
+            M: p.morphMath?.score ?? null,
+            morphCoverage: p.morphMath?.coverage ?? 0,
+            S: cand.score ?? 0.70,
             L: semEval.score,
             C: ctxInfo.score
           }
@@ -319,6 +328,7 @@ export function runHebrewExpertAnalysis(words = [], options = {}) {
 
   const wordAnalyses = tokens.map((tok) => ({
     ...tok,
+    rootProfile: analyzeHebrewRootProfile(tok),
     dependencies: dependencies.filter((d) => d.dependentId === tok.id || d.headId === tok.id),
     explanations: buildHebrewWordLayeredExplanation(tok, dependencies)
   }));
@@ -350,10 +360,10 @@ export function runHebrewExpertAnalysis(words = [], options = {}) {
   });
 
   const avgMorphScore = tokens.length
-    ? round2(tokens.reduce((a, t) => a + (t.morphMath?.score ?? 0), 0) / tokens.length)
+    ? round4(tokens.reduce((a, t) => a + (t.morphMath?.score ?? 0), 0) / tokens.length)
     : null;
   const avgMorphCoverage = tokens.length
-    ? round2((tokens.reduce((a, t) => a + (t.morphMath?.coverage ?? 0), 0) / tokens.length) * 100)
+    ? round4(tokens.reduce((a, t) => a + (t.morphMath?.coverage ?? 0), 0) / tokens.length)
     : 0;
 
   const epistemicLayers = {
@@ -368,7 +378,7 @@ export function runHebrewExpertAnalysis(words = [], options = {}) {
     [EPISTEMIC_LAYERS.GRAMMATICAL_RULES]: ruleRun.applied.map((r) => ({ ruleId: r.ruleId, name: r.name, conclusion: r.conclusion })),
     [EPISTEMIC_LAYERS.SYNTACTIC_INFERENCES]: dependencies.map((d) => ({ head: d.headText, dependent: d.dependentText, relation: d.relation })),
     [EPISTEMIC_LAYERS.SEMANTIC_INFERENCES]: prepEvaluations.map((p) => ({ span: p.span, candidates: p.candidates })),
-    [EPISTEMIC_LAYERS.CONTEXTUAL_CONCLUSIONS]: hypothesisGroups.map((g) => ({ topic: g.topic, separationD: g.separationD, entropyU: g.entropyU, hasTie: g.hasTie, bestSupportedLabel: g.bestSupportedLabel }))
+    [EPISTEMIC_LAYERS.CONTEXTUAL_CONCLUSIONS]: hypothesisGroups.map((g) => ({ topic: g.topic, delta: g.mathComparison?.delta ?? null, hasTie: g.hasTie, bestSupportedLabel: g.bestSupportedLabel }))
   };
 
   return {
@@ -390,6 +400,7 @@ export function runHebrewExpertAnalysis(words = [], options = {}) {
     syntaxTree,
     syntaxGraph,
     clauseSyntaxScores,
+    hebrewParallelism,
     prepEvaluations,
     constructions,
     rulesApplied: ruleRun.applied,
@@ -403,9 +414,9 @@ export function runHebrewExpertAnalysis(words = [], options = {}) {
     epistemicLayers,
     mathSummary: {
       isCalibratedProbability: false,
-      calibrationNote: 'Las puntuaciones T(H), D y U son métricas matemáticas internas de comparación, NO probabilidades estadísticas calibradas.',
+      calibrationNote: 'Las puntuaciones Q*(H) y Δ son métricas matemáticas internas normalizadas en [0,1], NO probabilidades calibradas.',
       averageMorphScore: avgMorphScore,
-      averageMorphCoveragePct: avgMorphCoverage,
+      averageMorphCoverage: avgMorphCoverage,
       graphVertices: syntaxGraph.vertexCount,
       graphEdges: syntaxGraph.edgeCount,
       totalHypotheses: hypotheses.length,

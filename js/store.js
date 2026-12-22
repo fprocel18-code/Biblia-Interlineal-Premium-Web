@@ -30,7 +30,7 @@ import {
   analyzeVerseSyntax,
   recommendRulesForWord
 } from './syntax-analyzer.js';
-import { analyzeVerseExpert } from './grammar-engine/core/grammar-engine.js';
+import { analyzeVerseForUI } from './grammar-engine/core/grammar-engine.js';
 import { EXPLANATION_LEVELS } from './grammar-engine/core/constants.js';
 import { showToast } from './utils.js';
 
@@ -153,6 +153,8 @@ export const state = {
   explanationLevel: EXPLANATION_LEVELS.SIMPLE,
   showExpertAlternatives: true,
   showExpertTrace: false,
+  showExpertGuide: false,
+  expertGuideDepth: 1,
   showParallelVersions: true,
   parallelVersionsFilter: '',
   expandedBatchNotes: { 1: true },
@@ -411,7 +413,7 @@ export async function loadBookById(bookId, jumpTarget = null) {
       ? matchMaculaForVerse(macMap, built.chapterKey, built.verseKey, built.words)
       : new Map();
     state.activeVerseSyntaxReport = analyzeVerseSyntax(built.words, activeMaculaVerseMap);
-    state.activeVerseExpertReport = analyzeVerseExpert(built.words, {
+    state.activeVerseExpertReport = analyzeVerseForUI(built.words, {
       verseId: `${book.id}:${built.chapterKey}:${built.verseKey}`,
       maculaMap: activeMaculaVerseMap,
       lexicon: state.tbesgAll || null,
@@ -515,7 +517,7 @@ export function navigateInBook(chapterKey, verseKey) {
     ? matchMaculaForVerse(activeMaculaBook.map, built.chapterKey, built.verseKey, built.words)
     : new Map();
   state.activeVerseSyntaxReport = analyzeVerseSyntax(built.words, activeMaculaVerseMap);
-  state.activeVerseExpertReport = analyzeVerseExpert(built.words, {
+  state.activeVerseExpertReport = analyzeVerseForUI(built.words, {
     verseId: `${book.id}:${built.chapterKey}:${built.verseKey}`,
     maculaMap: activeMaculaVerseMap,
     lexicon: state.tbesgAll || null,

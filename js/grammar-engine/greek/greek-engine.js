@@ -26,11 +26,16 @@ import {
   detectGreekCorrelativePairs
 } from './greek-syntax.js';
 import { evaluateGreekPreposition } from '../math/preposition-evaluator.js';
-import { evaluateGreekParticipleFunction, evaluateGreekInfinitiveFunction } from '../math/verbal-constructions-evaluator.js';
+import {
+  evaluateGreekParticipleFunction,
+  evaluateGreekInfinitiveFunction,
+  evaluateGreekDativeFunction,
+  evaluateGreekVoiceFunction
+} from '../math/verbal-constructions-evaluator.js';
 import { evaluateSemanticScore, lookupRealLexicalStats } from '../math/semantic-evaluator.js';
 import { evaluateContextScore, computePassageLemmaPattern } from '../math/context-evaluator.js';
 import { checkGreekPrepCaseConstraint } from '../math/constraint-engine.js';
-import { EPISTEMIC_LAYERS, MATH_ENGINE_VERSION, round2 } from '../math/math-config.js';
+import { EPISTEMIC_LAYERS, MATH_ENGINE_VERSION, round4 } from '../math/math-config.js';
 
 /**
  * Motor Gramatical Experto independiente para Griego Koiné (LXX y NT).
@@ -510,7 +515,7 @@ export function runGreekExpertAnalysis(words = [], options = {}) {
       const mainVerb = tokens.find((t) => t.isFiniteVerb && t.id !== f.inf.id && (!clauseForInf || !clauseForInf.wordIds.includes(t.id))) ||
         tokens.find((t) => t.isFiniteVerb && t.id !== f.inf.id) || null;
       const ctxInfo = evalTokenContext(f.inf, 0.72);
-      const ctxScore01 = ctxInfo.score !== null ? ctxInfo.score / 100 : 0.65;
+      const ctxScore01 = ctxInfo.score !== null ? ctxInfo.score : 0.65;
 
       if (prepKey === 'εισ') {
         const evalPurp = evaluateGreekInfinitiveFunction({ infinitive: f.inf, prep: f.prep, hasArticle: true, mainVerb, functionCandidate: 'purpose', contextScore: ctxScore01 });
@@ -529,25 +534,25 @@ export function runGreekExpertAnalysis(words = [], options = {}) {
             category: 'CONSTRUCCION',
             topic,
             label: 'Finalidad / propósito («para / a fin de que»)',
-            proposal: `La construcción «${span}» (preposición εἰς + artículo neutro τό + infinitivo) suele expresar intención o finalidad: la acción principal apunta hacia un propósito determinado. El grado de soporte depende de si el verbo principal expresa una acción volitiva o intencional.`,
+            proposal: `La construcción «${span}» (preposición εἰς + artículo neutro τό + infinitivo) suele expresar intención o finalidad: la acción principal apunta hacia un propósito determinado. Su idoneidad depende de si el verbo principal expresa intención o voluntad.`,
             targetWordIds: [f.prep?.id, f.art.id, f.inf.id].filter(Boolean),
             supportingRules: ['gr_articular_infinitive'],
             favorableEvidence: [
               createEvidence({
                 type: EVIDENCE_TYPE.RULE,
-                label: 'Patrón εἰς τό + infinitivo compatible con finalidad',
-                detail: `${evalPurp.explanation} Uso frecuente en el NT para propósito.`,
+                label: 'Construcción de infinitivo con artículo compatible con finalidad',
+                detail: 'En griego koiné, εἰς τό seguido de infinitivo se emplea habitualmente para expresar propósito o meta de la acción principal.',
                 ruleId: 'gr_articular_infinitive',
                 wordIds: [f.prep?.id, f.art.id, f.inf.id].filter(Boolean)
               })
             ],
             difficulties: mainVerb && (mainVerb.voice === 'pasiva' || mainVerb.hasVoiceSyncretism)
-              ? [`El verbo principal «${mainVerb.original}» presenta forma estativa/perceptual o sincretismo M/P, lo que deja igualmente sólida la lectura de resultado.`]
+              ? [`El verbo principal «${mainVerb.original}» describe un estado o percepción, lo que mantiene igualmente abierta la lectura de resultado.`]
               : [],
             translationImpact: `Se traduce con matiz de propósito: «para / a fin de que ${f.inf.glossEs}».`,
             mathInputs: {
-              M: f.inf.morphMath?.score ?? 85,
-              morphCoverage: f.inf.morphMath?.coverage ?? 0.85,
+              M: f.inf.morphMath?.score ?? null,
+              morphCoverage: f.inf.morphMath?.coverage ?? 0,
               S: evalPurp.score,
               L: semPurp.score,
               C: ctxInfo.score
@@ -559,23 +564,23 @@ export function runGreekExpertAnalysis(words = [], options = {}) {
             category: 'CONSTRUCCION',
             topic,
             label: 'Resultado / consecuencia («de modo que»)',
-            proposal: `La misma construcción «${span}» (εἰς τό + infinitivo) en griego koiné también expresa con frecuencia consecuencia o resultado efectivo, especialmente cuando el verbo principal describe percepción, estado o evidencia manifiesta en lugar de una orden o intención explícita.`,
+            proposal: `La misma construcción «${span}» (εἰς τό + infinitivo) también expresa consecuencia o resultado efectivo, especialmente cuando el verbo principal describe percepción, estado o evidencia manifiesta en lugar de una orden o propósito explícito.`,
             targetWordIds: [f.prep?.id, f.art.id, f.inf.id].filter(Boolean),
             supportingRules: ['gr_articular_infinitive'],
             favorableEvidence: [
               createEvidence({
                 type: EVIDENCE_TYPE.RULE,
-                label: 'Patrón εἰς τό + infinitivo compatible con resultado',
-                detail: `${evalRes.explanation} En koiné la frontera entre propósito y consecuencia suele ser permeable.`,
+                label: 'Construcción de infinitivo con artículo compatible con resultado',
+                detail: 'En griego koiné la frontera entre propósito y consecuencia en εἰς τό + infinitivo suele ser permeable, y el verbo principal permite leerla como consecuencia.',
                 ruleId: 'gr_articular_infinitive',
                 wordIds: [f.prep?.id, f.art.id, f.inf.id].filter(Boolean)
               })
             ],
-            difficulties: ['No existe una marca morfológica exclusiva que separe propósito de resultado en εἰς τό + infinitivo; la distinción exige análisis contextual y léxico del verbo principal.'],
+            difficulties: ['No existe una marca morfológica exclusiva que separe propósito de resultado en εἰς τό + infinitivo; la distinción depende del verbo principal y del contexto amplio.'],
             translationImpact: `Se traduce con matiz consecutivo: «de modo que / dando por resultado ${f.inf.glossEs}».`,
             mathInputs: {
-              M: f.inf.morphMath?.score ?? 85,
-              morphCoverage: f.inf.morphMath?.coverage ?? 0.85,
+              M: f.inf.morphMath?.score ?? null,
+              morphCoverage: f.inf.morphMath?.coverage ?? 0,
               S: evalRes.score,
               L: semRes.score,
               C: ctxInfo.score
@@ -667,6 +672,9 @@ export function runGreekExpertAnalysis(words = [], options = {}) {
     });
     prepEvaluations.push({ prepId: prepTok.id, span: `${prepTok.original} ${govTok.original}`, ...pEval });
 
+    // No aplicar significados generales de preposición a un infinitivo articular (ya evaluado con INF(H))
+    if (pEval.routedToInfinitiveEvaluator || govTok.pos === 'infinitive') continue;
+
     if (pEval.candidates.length >= 2) {
       const topic = `Matiz de la preposición «${prepTok.original} ${govTok.original}»`;
       const regConstraint = checkGreekPrepCaseConstraint(prepTok.normalizedLemma, govTok.case);
@@ -676,7 +684,7 @@ export function runGreekExpertAnalysis(words = [], options = {}) {
         const cand = pEval.candidates[sIdx];
         const semEval = evaluateSemanticScore({
           documented: Boolean(prepTok.glossEs && prepTok.glossEs !== 'sin dato'),
-          constructionCompatibility: cand.score / 100,
+          constructionCompatibility: cand.score,
           corpusFreq: lexStats.corpusFreq
         });
         hypotheses.push(
@@ -686,23 +694,23 @@ export function runGreekExpertAnalysis(words = [], options = {}) {
             category: 'SEMANTICA_COMPATIBLE',
             topic,
             label: cand.label,
-            proposal: `Una preposición es una palabrita puente que cambia de matiz según el caso gramatical, el verbo y la construcción completa. Aquí «${prepTok.original}» + «${govTok.original}» (${govTok.case || 'infinitivo'}) admite la lectura de ${cand.label}.`,
+            proposal: `En esta construcción, «${prepTok.original}» acompañada de «${govTok.original}» (${govTok.case || 'construcción dependiente'}) resulta compatible con la lectura de ${cand.label}, teniendo en cuenta el sustantivo y el verbo de la frase.`,
             targetWordIds: [prepTok.id, govTok.id],
             supportingRules: ['gr_case_morph_vs_function'],
             constraints: [regConstraint],
             favorableEvidence: [
               createEvidence({
                 type: EVIDENCE_TYPE.RULE,
-                label: `Compatibilidad contextual P(H) para «${prepTok.original}»`,
-                detail: `P(H)=${cand.score}/100 [caso=${cand.factors.case}, forma=${cand.factors.form}, construcción=${cand.factors.construction}, verbo=${cand.factors.verb}, contexto=${cand.factors.context}].`,
+                label: `Compatibilidad de «${prepTok.original}» con el sentido de ${cand.label}`,
+                detail: pEval.naturalSummary,
                 wordIds: [prepTok.id, govTok.id],
                 evidenceKey: `prep|${prepTok.id}|${govTok.id}|${cand.senseId}`
               })
             ],
             translationImpact: `Orienta la preposición en español hacia ${cand.label}.`,
             mathInputs: {
-              M: govTok.morphMath?.score ?? 80,
-              morphCoverage: govTok.morphMath?.coverage ?? 0.8,
+              M: govTok.morphMath?.score ?? null,
+              morphCoverage: govTok.morphMath?.coverage ?? 0,
               S: cand.score,
               L: semEval.score,
               C: ctxInfo.score
@@ -713,47 +721,53 @@ export function runGreekExpertAnalysis(words = [], options = {}) {
     }
   }
 
-  // F2. Evaluación funcional de dativos libres (instrumental/medio vs. locativo vs. indirecto)
+  // F2. Evaluación funcional especializada de dativos libres
   const datRule = ruleRun.applied.find((r) => r.ruleId === 'gr_dative_functions');
   if (datRule && Array.isArray(datRule.data)) {
     for (const dTok of datRule.data.slice(0, 3)) {
-      const topic = `Función del dativo libre «${dTok.original}»`;
+      const cl = clauses.find((c) => c.wordIds.includes(dTok.id));
+      const mainVerb = cl?.mainVerbId ? tokens.find((t) => t.id === cl.mainVerbId) : null;
       const ctxInfo = evalTokenContext(dTok, 0.70);
+      const dEval = evaluateGreekDativeFunction({
+        token: dTok,
+        mainVerb,
+        hasPreposition: false,
+        contextScore: ctxInfo.score ?? 0.65
+      });
+      const topic = `Función del dativo libre «${dTok.original}»`;
       const lexStats = lookupRealLexicalStats(dTok, { lexicon, lemmaIndex, language: 'greek' });
-      const isActionOrThing = ['ποιημα', 'λογος', 'πνευμα', 'δυναμις', 'χειρ', 'πιστις', 'μαχαιρα', 'αιμα', 'υδωρ', 'πυρ'].includes(dTok.normalizedLemma);
-      const opts = [
-        { id: 'inst', label: 'Dativo instrumental / de medio («mediante / por medio de»)', sScore: isActionOrThing ? 82 : 70, lCompat: isActionOrThing ? 0.84 : 0.68, note: 'Con sustantivos de cosas, medios o resultados de acción, el dativo sin preposición suele indicar el instrumento o medio.' },
-        { id: 'loc', label: 'Dativo locativo / de esfera («en / en el ámbito de»)', sScore: 74, lCompat: 0.72, note: 'Indica el ámbito o esfera en la que se percibe o realiza la acción.' },
-        { id: 'io', label: 'Objeto indirecto / destinatario («a / para»)', sScore: isActionOrThing ? 58 : 78, lCompat: isActionOrThing ? 0.56 : 0.78, note: 'Función típica con sustantivos personales o animados que reciben la acción verbal.' }
-      ];
-      for (const o of opts) {
-        const semEval = evaluateSemanticScore({ documented: Boolean(dTok.glossEs && dTok.glossEs !== 'sin dato'), constructionCompatibility: o.lCompat, corpusFreq: lexStats.corpusFreq });
+      for (const o of dEval.candidates.slice(0, 3)) {
+        const semEval = evaluateSemanticScore({
+          documented: Boolean(dTok.glossEs && dTok.glossEs !== 'sin dato'),
+          constructionCompatibility: o.factors.semantics,
+          corpusFreq: lexStats.corpusFreq
+        });
         hypotheses.push(
           createHypothesis({
-            id: `hyp_dat_${o.id}_${dTok.id}`,
+            id: `hyp_dat_${o.functionId}_${dTok.id}`,
             scope: 'PHRASE',
             category: 'SINTAXIS',
             topic,
-            label: o.label,
-            proposal: `El dativo griego sin preposición abarca varias funciones. ${o.note}`,
+            label: `Dativo de ${o.label}`,
+            proposal: `El dativo griego sin preposición abarca varias funciones. ${o.reason}`,
             targetWordIds: [dTok.id],
             supportingRules: ['gr_dative_functions', 'gr_case_morph_vs_function'],
             favorableEvidence: [
               createEvidence({
                 type: EVIDENCE_TYPE.RULE,
-                label: `Compatibilidad sintáctica de ${o.label}`,
-                detail: o.note,
+                label: `Compatibilidad funcional de ${o.label}`,
+                detail: o.reason,
                 ruleId: 'gr_dative_functions',
                 wordIds: [dTok.id],
-                evidenceKey: `dat|${dTok.id}|${o.id}`
+                evidenceKey: `dat|${dTok.id}|${o.functionId}`
               })
             ],
-            difficulties: ['El dativo morfológico comparte terminación para estas funciones; se decide por significado del sustantivo y del verbo.'],
-            translationImpact: `Traduce «${dTok.original}» como ${o.label.toLowerCase()}.`,
+            difficulties: ['El caso dativo comparte terminación para estas funciones; el significado del sustantivo y del verbo ayudan a diferenciarlas.'],
+            translationImpact: `Traduce «${dTok.original}» con matiz de ${o.label}.`,
             mathInputs: {
-              M: dTok.morphMath?.score ?? 85,
-              morphCoverage: dTok.morphMath?.coverage ?? 0.85,
-              S: o.sScore,
+              M: dTok.morphMath?.score ?? null,
+              morphCoverage: dTok.morphMath?.coverage ?? 0,
+              S: o.score,
               L: semEval.score,
               C: ctxInfo.score
             }
@@ -763,7 +777,7 @@ export function runGreekExpertAnalysis(words = [], options = {}) {
     }
   }
 
-  // F3. Evaluación multifuncional de participios PART(H) = aA + bV + cT + dF + eC
+  // F3. Evaluación multifuncional de participios
   const partEvaluations = [];
   const partRule = ruleRun.applied.find((r) => r.ruleId === 'gr_participle_functions');
   if (partRule && Array.isArray(partRule.data)) {
@@ -772,20 +786,30 @@ export function runGreekExpertAnalysis(words = [], options = {}) {
       const cl = clauses.find((c) => c.wordIds.includes(pt.id));
       const mainVerb = cl?.mainVerbId ? tokens.find((t) => t.id === cl.mainVerbId) : null;
       const ctxInfo = evalTokenContext(pt, 0.72);
-      const c01 = ctxInfo.score !== null ? ctxInfo.score / 100 : 0.65;
+      const c01 = ctxInfo.score !== null ? ctxInfo.score : 0.65;
       const cands = [
         evaluateGreekParticipleFunction({ participle: pt, headNoun: item.headNoun, mainVerb, hasArticle: item.hasArticle, functionCandidate: 'circumstantial', circumstantialSubType: 'temporal', contextScore: c01 }),
         evaluateGreekParticipleFunction({ participle: pt, headNoun: item.headNoun, mainVerb, hasArticle: item.hasArticle, functionCandidate: 'circumstantial', circumstantialSubType: 'causal', contextScore: c01 }),
+        evaluateGreekParticipleFunction({ participle: pt, headNoun: item.headNoun, mainVerb, hasArticle: item.hasArticle, functionCandidate: 'circumstantial', circumstantialSubType: 'concessive', contextScore: c01 }),
+        evaluateGreekParticipleFunction({ participle: pt, headNoun: item.headNoun, mainVerb, hasArticle: item.hasArticle, functionCandidate: 'circumstantial', circumstantialSubType: 'conditional', contextScore: c01 }),
+        evaluateGreekParticipleFunction({ participle: pt, headNoun: item.headNoun, mainVerb, hasArticle: item.hasArticle, functionCandidate: 'circumstantial', circumstantialSubType: 'modal', contextScore: c01 }),
+        evaluateGreekParticipleFunction({ participle: pt, headNoun: item.headNoun, mainVerb, hasArticle: item.hasArticle, functionCandidate: 'circumstantial', circumstantialSubType: 'final', contextScore: c01 }),
         evaluateGreekParticipleFunction({ participle: pt, headNoun: item.headNoun, mainVerb, hasArticle: item.hasArticle, functionCandidate: 'attributive', contextScore: c01 }),
+        evaluateGreekParticipleFunction({ participle: pt, headNoun: item.headNoun, mainVerb, hasArticle: item.hasArticle, functionCandidate: 'predicative', contextScore: c01 }),
         evaluateGreekParticipleFunction({ participle: pt, headNoun: item.headNoun, mainVerb, hasArticle: item.hasArticle, functionCandidate: 'substantival', contextScore: c01 })
-      ].sort((a, b) => b.score - a.score);
+      ].sort((a, b) => b.score - a.score || a.candidate.localeCompare(b.candidate));
       partEvaluations.push({ participleId: pt.id, text: pt.original, evaluations: cands });
 
       const topic = `Función del participio «${pt.original}»`;
       const labels = {
         'circumstantial:temporal': 'Circunstancial temporal («al ser / mientras»)',
         'circumstantial:causal': 'Circunstancial causal / explicativo («porque / al ser»)',
+        'circumstantial:concessive': 'Circunstancial concesivo («aunque»)',
+        'circumstantial:conditional': 'Circunstancial condicional («si»)',
+        'circumstantial:modal': 'Circunstancial modal («mediante / de modo que»)',
+        'circumstantial:final': 'Circunstancial final («para / con miras a»)',
         attributive: 'Atributivo (califica a un sustantivo)',
+        predicative: 'Predicativo (completa al sujeto junto con el verbo)',
         substantival: 'Sustantivado («el que / lo que…»)'
       };
       for (const ev of cands.slice(0, 3)) {
@@ -796,24 +820,24 @@ export function runGreekExpertAnalysis(words = [], options = {}) {
             category: 'CONSTRUCCION',
             topic,
             label: labels[ev.candidate] || ev.candidate,
-            proposal: `Evaluación multidimensional del participio «${pt.original}» considerando concordancia, verbo principal, aspecto y presencia o ausencia de artículo.`,
+            proposal: `El participio «${pt.original}» admite esta función considerando su concordancia, la relación con el verbo principal, el aspecto verbal y la presencia o ausencia de artículo.`,
             targetWordIds: [pt.id, item.headNoun?.id].filter(Boolean),
             supportingRules: ['gr_participle_functions'],
             favorableEvidence: [
               createEvidence({
                 type: EVIDENCE_TYPE.RULE,
-                label: `Evaluación PART(H): ${ev.candidate}`,
-                detail: ev.explanation,
+                label: `Compatibilidad funcional del participio: ${labels[ev.candidate] || ev.candidate}`,
+                detail: 'La morfología, el aspecto y la relación con la cláusula principal permiten examinar esta lectura participial.',
                 ruleId: 'gr_participle_functions',
                 wordIds: [pt.id],
                 evidenceKey: `part|${pt.id}|${ev.candidate}`
               })
             ],
-            difficulties: ev.score < 65 ? ['Señales formales débiles (p. ej. ausencia/presencia de artículo o falta de núcleo nominal cercano) reducen el respaldo para esta función.'] : [],
-            translationImpact: `Lee el participio con función ${labels[ev.candidate] || ev.candidate}.`,
+            difficulties: ev.score < 0.65 ? ['Algunos indicios formales de esta función (como el artículo o un sustantivo próximo) resultan menos claros en esta frase.'] : [],
+            translationImpact: `Orienta la lectura del participio como ${labels[ev.candidate] || ev.candidate}.`,
             mathInputs: {
-              M: pt.morphMath?.score ?? 75,
-              morphCoverage: pt.morphMath?.coverage ?? 0.75,
+              M: pt.morphMath?.score ?? null,
+              morphCoverage: pt.morphMath?.coverage ?? 0,
               S: ev.score,
               C: ctxInfo.score
             }
@@ -823,7 +847,7 @@ export function runGreekExpertAnalysis(words = [], options = {}) {
     }
   }
 
-  // G. Hipótesis para ambigüedad / sincretismo morfológico de voz M/P (independiente de la etiqueta del corpus)
+  // G. Sincretismo morfológico de voz M/P (evaluador dedicado independiente de la etiqueta del corpus)
   const voiceToks = clauses.length
     ? clauses.flatMap((cl) => {
         const set = new Set(cl.wordIds);
@@ -833,12 +857,19 @@ export function runGreekExpertAnalysis(words = [], options = {}) {
   for (const tok of voiceToks) {
     const topic = `Voz verbal ambigua (sincretismo M/P) en «${tok.original}»`;
     const cl = clauses.find((c) => c.wordIds.includes(tok.id));
-    const hasHupoGen = cl ? cl.wordIds.some((wid) => {
-      const w = tokens.find((x) => x.id === wid);
-      return w && w.pos === 'preposition' && w.normalizedLemma === 'υπο';
-    }) : false;
+    const clTokens = cl ? cl.wordIds.map((wid) => tokens.find((x) => x.id === wid)).filter(Boolean) : [];
+    const hasHupoGen = clTokens.some((w) => w.pos === 'preposition' && w.normalizedLemma === 'υπο');
+    const hasInstrumentalDative = clTokens.some((w) => w.case === 'dativo');
+    const hasDirectObjectAcc = clTokens.some((w) => w.case === 'acusativo' && w.pos === 'noun');
     const corpusTag = tok.corpusAnnotatedVoice || tok.voice;
     const ctxInfo = evalTokenContext(tok, 0.70);
+    const vEval = evaluateGreekVoiceFunction({
+      token: tok,
+      hasHupoGenAgent: hasHupoGen,
+      hasInstrumentalDative,
+      hasDirectObjectAcc,
+      contextScore: ctxInfo.score ?? 0.65
+    });
 
     hypotheses.push(
       createHypothesis({
@@ -847,26 +878,26 @@ export function runGreekExpertAnalysis(words = [], options = {}) {
         category: 'MORFOLOGIA',
         topic,
         label: 'Voz media (participación o interés del sujeto)',
-        proposal: `En ${tok.tense || 'este tiempo'}, la voz media y la voz pasiva comparten exactamente la misma terminación en griego koiné. En voz media, el sujeto participa en la acción o resulta afectado internamente por ella.`,
+        proposal: `En ${tok.tense || 'este tiempo'}, la voz media y la voz pasiva comparten exactamente la misma terminación en griego koiné. En voz media, el sujeto participa directamente en la acción o se ve afectado internamente por ella.`,
         targetWordIds: [tok.id],
         supportingRules: ['gr_voice_mp_syncretism'],
         favorableEvidence: [
           createEvidence({
             type: EVIDENCE_TYPE.MORPHOLOGY,
-            label: 'Sincretismo morfológico medio/pasivo confirmado',
-            detail: `La forma «${tok.original}» (${tok.morphCode}) no distingue formalmente voz media de pasiva; la etiqueta del corpus (${corpusTag}) no es una prueba morfológica exclusiva.`,
+            label: 'Sincretismo morfológico medio y pasivo',
+            detail: `La forma «${tok.original}» admite morfológicamente tanto voz media como voz pasiva; la etiqueta del corpus no sustituye el análisis del contexto.`,
             wordIds: [tok.id],
             evidenceKey: `voice_syn|${tok.id}|mid`
           })
         ],
         difficulties: hasHupoGen
-          ? ['La presencia de ὑπό en la cláusula favorece habitualmente la lectura pasiva con agente.']
-          : ['Sin agente explícito ni marca formal exclusiva, el contexto del pasaje debe decidir entre voz media y pasiva.'],
-        translationImpact: 'Muestra implicación personal o autorreferente del sujeto.',
+          ? ['La presencia de un complemento con ὑπό suele favorecer una lectura pasiva con agente expreso.']
+          : ['El contexto y el significado del verbo deben ayudar a valorar si resulta más adecuada la voz media o la pasiva.'],
+        translationImpact: 'Destaca la implicación propia o autorreferente del sujeto.',
         mathInputs: {
-          M: tok.morphMath?.score ?? 72,
-          morphCoverage: tok.morphMath?.coverage ?? 0.8,
-          S: hasHupoGen ? 58 : 72,
+          M: tok.morphMath?.score ?? null,
+          morphCoverage: tok.morphMath?.coverage ?? 0,
+          S: vEval.middle.score,
           C: ctxInfo.score
         }
       }),
@@ -876,35 +907,36 @@ export function runGreekExpertAnalysis(words = [], options = {}) {
         category: 'MORFOLOGIA',
         topic,
         label: 'Voz pasiva (el sujeto recibe la acción)',
-        proposal: `En voz pasiva, el sujeto recibe la acción ejecutada por otro agente (expreso o implícito).${corpusTag === 'pasiva' ? ` El corpus TAGNT etiqueta esta forma como pasiva por criterio contextual/léxico, aunque la terminación también coincide con voz media.` : ''}`,
+        proposal: `En voz pasiva, el sujeto recibe la acción realizada por otro agente (expreso o implícito). La ausencia de un agente explícito no impide la lectura pasiva en griego koiné.${corpusTag === 'pasiva' ? ' El corpus consulta esta forma como pasiva por criterio contextual y léxico, aunque la terminación también coincide con la voz media.' : ''}`,
         targetWordIds: [tok.id],
         supportingRules: ['gr_voice_mp_syncretism'],
         favorableEvidence: [
           createEvidence({
             type: EVIDENCE_TYPE.MORPHOLOGY,
-            label: 'Sincretismo morfológico medio/pasivo confirmado',
-            detail: `La forma «${tok.original}» (${tok.morphCode}) es compatible formalmente con voz pasiva.`,
+            label: 'Forma compatible con voz pasiva',
+            detail: `La terminación de «${tok.original}» es plenamente compatible con una lectura pasiva.`,
             wordIds: [tok.id],
             evidenceKey: `voice_syn|${tok.id}|pas`
           }),
           ...(corpusTag === 'pasiva' ? [createEvidence({
             type: EVIDENCE_TYPE.CORPUS_DATA,
-            label: 'Anotación contextual del corpus (no prueba absoluta)',
-            detail: `El corpus anota voz «pasiva» para «${tok.original}». Se registra como dato de corpus separado del hecho morfológico.`,
+            label: 'Anotación de referencia del corpus',
+            detail: `El corpus consulta esta forma como pasiva. Se considera un dato de referencia y no una prueba morfológica absoluta.`,
             source: tok.source,
             wordIds: [tok.id],
             evidenceKey: `voice_corpus|${tok.id}|pas`,
-            strength: 0.35
+            reliability: 0.72,
+            relevance: 0.40
           })] : [])
         ],
         difficulties: !hasHupoGen
-          ? ['No aparece un agente explícito con ὑπό + genitivo en esta cláusula; la lectura pasiva se apoya en la semántica del verbo y el contexto.']
+          ? ['No aparece un agente expreso con ὑπό en esta cláusula; aunque eso no descarta la voz pasiva, obliga a apoyarse en el verbo y el contexto.']
           : [],
-        translationImpact: `Se lee como una acción recibida: es/son «${tok.glossEs}».`,
+        translationImpact: `Se lee como una acción recibida: es o son «${tok.glossEs}».`,
         mathInputs: {
-          M: tok.morphMath?.score ?? 72,
-          morphCoverage: tok.morphMath?.coverage ?? 0.8,
-          S: hasHupoGen ? 84 : 72,
+          M: tok.morphMath?.score ?? null,
+          morphCoverage: tok.morphMath?.coverage ?? 0,
+          S: vEval.passive.score,
           C: ctxInfo.score
         }
       })
@@ -957,10 +989,10 @@ export function runGreekExpertAnalysis(words = [], options = {}) {
   });
 
   const avgMorphScore = tokens.length
-    ? round2(tokens.reduce((a, t) => a + (t.morphMath?.score ?? 0), 0) / tokens.length)
+    ? round4(tokens.reduce((a, t) => a + (t.morphMath?.score ?? 0), 0) / tokens.length)
     : null;
   const avgMorphCoverage = tokens.length
-    ? round2((tokens.reduce((a, t) => a + (t.morphMath?.coverage ?? 0), 0) / tokens.length) * 100)
+    ? round4(tokens.reduce((a, t) => a + (t.morphMath?.coverage ?? 0), 0) / tokens.length)
     : 0;
 
   const epistemicLayers = {
@@ -975,7 +1007,7 @@ export function runGreekExpertAnalysis(words = [], options = {}) {
     [EPISTEMIC_LAYERS.GRAMMATICAL_RULES]: ruleRun.applied.map((r) => ({ ruleId: r.ruleId, name: r.name, conclusion: r.conclusion })),
     [EPISTEMIC_LAYERS.SYNTACTIC_INFERENCES]: dependencies.filter((d) => d.sourceType !== 'DATO_DE_CORPUS').map((d) => ({ head: d.headText, dependent: d.dependentText, relation: d.relation })),
     [EPISTEMIC_LAYERS.SEMANTIC_INFERENCES]: prepEvaluations.map((p) => ({ span: p.span, candidates: p.candidates })),
-    [EPISTEMIC_LAYERS.CONTEXTUAL_CONCLUSIONS]: hypothesisGroups.map((g) => ({ topic: g.topic, separationD: g.separationD, entropyU: g.entropyU, hasTie: g.hasTie, bestSupportedLabel: g.bestSupportedLabel }))
+    [EPISTEMIC_LAYERS.CONTEXTUAL_CONCLUSIONS]: hypothesisGroups.map((g) => ({ topic: g.topic, delta: g.mathComparison?.delta ?? null, hasTie: g.hasTie, bestSupportedLabel: g.bestSupportedLabel }))
   };
 
   return {
@@ -1012,9 +1044,9 @@ export function runGreekExpertAnalysis(words = [], options = {}) {
     epistemicLayers,
     mathSummary: {
       isCalibratedProbability: false,
-      calibrationNote: 'Las puntuaciones T(H), D y U son métricas matemáticas internas de comparación, NO probabilidades estadísticas calibradas.',
+      calibrationNote: 'Las puntuaciones Q*(H) y Δ son métricas matemáticas internas normalizadas en [0,1], NO probabilidades calibradas.',
       averageMorphScore: avgMorphScore,
-      averageMorphCoveragePct: avgMorphCoverage,
+      averageMorphCoverage: avgMorphCoverage,
       graphVertices: syntaxGraph.vertexCount,
       graphEdges: syntaxGraph.edgeCount,
       correlativePairsCount: correlativePairs.length,

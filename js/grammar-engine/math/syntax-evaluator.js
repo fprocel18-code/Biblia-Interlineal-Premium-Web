@@ -6,12 +6,10 @@ import {
 } from './math-config.js';
 
 /**
- * Evaluador sintáctico y constructor del grafo formal G = (V, E):
- *   S(H) = Σ(vj × sj) / Σ(vj)   (escala 0–100)
+ * Evaluador sintáctico y constructor interno del grafo formal G = (V, E):
+ *   S(H) = Σ(aj · vj · sj) / Σ(aj · vj)   ∈ [0, 1] (null si denominador = 0)
  *
- * Cada arista e ∈ E contiene:
- * - id, headId (origen/cabeza), dependentId (dependiente), relation (tipo),
- *   evidence, compatibility ∈ [0,1], sourceType, alternatives, weight (vj).
+ * El grafo formal pertenece exclusivamente a la capa interna de cálculo.
  */
 
 export function buildFormalSyntaxGraph({
@@ -49,7 +47,7 @@ export function buildFormalSyntaxGraph({
     const weight = SYNTACTIC_RELATION_WEIGHTS[relType] || 1.2;
     const compatibility = Number.isFinite(Number(d.compatibility))
       ? clamp(Number(d.compatibility), 0, 1)
-      : (d.sourceType === 'DATO_DE_CORPUS' ? 0.95 : 0.78);
+      : (d.sourceType === 'DATO_DE_CORPUS' ? 0.88 : 0.76);
 
     return {
       id: `edge_${idx + 1}_${d.headId}_${d.dependentId}`,
@@ -68,7 +66,6 @@ export function buildFormalSyntaxGraph({
     };
   });
 
-  // Aristas de pertenencia cláusula -> verbo núcleo
   for (const cl of clauses) {
     if (cl.mainVerbId) {
       edges.push({
@@ -82,7 +79,7 @@ export function buildFormalSyntaxGraph({
         rule: 'Estructura de cláusula',
         evidence: `Verbo núcleo asignado a ${cl.id}.`,
         sourceType: cl.hasMaculaSupport ? 'DATO_DE_CORPUS' : 'INFERENCIA_SINTACTICA',
-        compatibility: cl.hasMaculaSupport ? 0.95 : 0.80,
+        compatibility: cl.hasMaculaSupport ? 0.88 : 0.78,
         weight: round2(SYNTACTIC_RELATION_WEIGHTS.subject_predicate),
         alternatives: []
       });
@@ -117,10 +114,6 @@ function classifyRelationWeightKey(relationStr = '', language = 'greek') {
   return 'dependency';
 }
 
-/**
- * Calcula S(H) = Σ(vj × sj) / Σ(vj) en escala 0–100.
- * @param {Array<Object>} relations - [{ key, label, compatibility (0..1 | null), weight?, note? }]
- */
 export function evaluateSyntaxScore(relations = []) {
   let weightedSum = 0;
   let weightTotal = 0;
@@ -132,14 +125,15 @@ export function evaluateSyntaxScore(relations = []) {
     const vj = Number.isFinite(Number(rel.weight)) && Number(rel.weight) >= 0
       ? Number(rel.weight)
       : (SYNTACTIC_RELATION_WEIGHTS[rel.key] || 1.2);
-    if (rel.compatibility === null || rel.compatibility === undefined || !Number.isFinite(Number(rel.compatibility))) {
+    if (rel.compatibility === null || rel.compatibility === undefined || rel.compatibility === '' || !Number.isFinite(Number(rel.compatibility))) {
       breakdown.push({
         relation: rel.key || 'dependency',
         label: rel.label || rel.key,
         weight: round2(vj),
+        available: 0,
         compatibility: null,
         status: 'UNKNOWN',
-        note: rel.note || 'Relación no verificable con los datos disponibles.'
+        note: rel.note || 'Relación no evaluable con los datos disponibles.'
       });
       continue;
     }
@@ -151,6 +145,7 @@ export function evaluateSyntaxScore(relations = []) {
       relation: rel.key || 'dependency',
       label: rel.label || rel.key,
       weight: round2(vj),
+      available: 1,
       compatibility: round4(sj),
       contribution: round4(vj * sj),
       status: sj >= 0.8 ? 'COMPATIBLE' : sj >= 0.45 ? 'PARTIAL' : 'TENSION',
@@ -159,10 +154,12 @@ export function evaluateSyntaxScore(relations = []) {
   }
 
   const coverage = relations.length > 0 ? round4(evaluatedCount / relations.length) : 0;
-  const score = weightTotal > 0 ? round2((weightedSum / weightTotal) * 100) : null;
+  const available = weightTotal > 0;
+  const score = available ? round4(clamp(weightedSum / weightTotal, 0, 1)) : null;
 
   return {
-    formula: 'S(H) = Σ(vj × sj) / Σ(vj)',
+    formula: 'S(H) = Σ(aj × vj × sj) / Σ(aj × vj)',
+    available,
     score,
     coverage,
     evaluatedCount,
@@ -170,8 +167,8 @@ export function evaluateSyntaxScore(relations = []) {
     weightedSum: round4(weightedSum),
     weightTotal: round4(weightTotal),
     breakdown,
-    explanation: weightTotal > 0
-      ? `S(H) = ${score}/100 (Σvj·sj=${round2(weightedSum)}, Σvj=${round2(weightTotal)}) sobre ${evaluatedCount}/${relations.length} relación(es) sintáctica(s).`
-      : 'S(H) indeterminado: no hay relaciones sintácticas evaluables.'
+    explanation: available
+      ? `S = ${score} [0,1] (Σaj·vj·sj=${round4(weightedSum)}, Σaj·vj=${round4(weightTotal)}) sobre ${evaluatedCount}/${relations.length} relación(es).`
+      : 'S no evaluable: no hay relaciones sintácticas verificables.'
   };
 }

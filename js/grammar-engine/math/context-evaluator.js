@@ -1,64 +1,68 @@
 import {
   DEFAULT_CONTEXT_WEIGHTS,
   clamp,
-  round2,
   round4
 } from './math-config.js';
 
 /**
- * Evaluador contextual en tres niveles:
- *   C(H) = ai × Ci + ap × Cp + aa × Ca   donde  ai + ap + aa = 1
+ * Evaluador contextual jerárquico en tres niveles (rango [0, 1]):
+ *   C(H) = α·C1 + β·C2 + γ·C3   donde  α + β + γ = 1
  *
  * Niveles:
- * 1. Ci: contexto inmediato (palabras y cláusulas próximas dentro del versículo).
- * 2. Cp: contexto del pasaje (oraciones vecinas / capítulo cargado localmente).
- * 3. Ca: uso lingüístico documentado del autor en el corpus disponible.
+ * - C1: contexto sintáctico inmediato (palabras y cláusulas próximas).
+ * - C2: contexto de la oración y del pasaje (capítulo/sección cargada localmente).
+ * - C3: contexto del escritor y sus usos lingüísticos documentados en corpus.
  *
- * Cuando no hay datos reales para un nivel (p. ej. no se cargó corpus del autor),
- * ese nivel queda marcado como NO_DISPONIBLE, se redistribuyen pesos sobre los niveles
- * activos y se informa explícitamente la cobertura reducida. NUNCA se inventan datos.
+ * Cuando no hay datos reales para un nivel, se excluye del denominador (aj = 0),
+ * se redistribuyen pesos proporcionalmente y se informa la cobertura reducida.
+ * No utiliza criterios doctrinales, confesionales ni teológicos.
  */
 
 export function evaluateContextScore({
-  immediateScore = null,     // Ci ∈ [0, 1] | null
-  passageScore = null,       // Cp ∈ [0, 1] | null
-  authorScore = null,        // Ca ∈ [0, 1] | null
+  immediateScore = null,     // C1 ∈ [0, 1] | null
+  passageScore = null,       // C2 ∈ [0, 1] | null
+  authorScore = null,        // C3 ∈ [0, 1] | null
   immediateNote = '',
   passageNote = '',
   authorNote = '',
   weights = DEFAULT_CONTEXT_WEIGHTS
 }) {
-  const ai = Number.isFinite(weights.ai) ? weights.ai : DEFAULT_CONTEXT_WEIGHTS.ai;
-  const ap = Number.isFinite(weights.ap) ? weights.ap : DEFAULT_CONTEXT_WEIGHTS.ap;
-  const aa = Number.isFinite(weights.aa) ? weights.aa : DEFAULT_CONTEXT_WEIGHTS.aa;
+  const alpha = Number(weights?.alpha ?? weights?.ai ?? DEFAULT_CONTEXT_WEIGHTS.alpha);
+  const beta = Number(weights?.beta ?? weights?.ap ?? DEFAULT_CONTEXT_WEIGHTS.beta);
+  const gamma = Number(weights?.gamma ?? weights?.aa ?? DEFAULT_CONTEXT_WEIGHTS.gamma);
 
-  const baseSum = ai + ap + aa;
-  if (Math.abs(baseSum - 1) > 0.001) {
-    throw new Error(`Los pesos contextuales deben sumar 1 (ai+ap+aa=${baseSum}).`);
+  if (![alpha, beta, gamma].every((v) => Number.isFinite(v) && v >= 0)) {
+    throw new Error('Los pesos contextuales α, β, γ deben ser números >= 0.');
+  }
+  const baseSum = alpha + beta + gamma;
+  if (Math.abs(baseSum - 1) > 1e-6) {
+    throw new Error(`Los pesos contextuales deben sumar 1 (α+β+γ=${baseSum}).`);
   }
 
   const levels = [
-    { key: 'Ci', label: 'Contexto inmediato', baseWeight: ai, value: immediateScore, note: immediateNote },
-    { key: 'Cp', label: 'Contexto del pasaje', baseWeight: ap, value: passageScore, note: passageNote },
-    { key: 'Ca', label: 'Uso del autor (corpus)', baseWeight: aa, value: authorScore, note: authorNote }
+    { key: 'C1', label: 'Contexto sintáctico inmediato', baseWeight: alpha, value: immediateScore, note: immediateNote },
+    { key: 'C2', label: 'Contexto de la oración y el pasaje', baseWeight: beta, value: passageScore, note: passageNote },
+    { key: 'C3', label: 'Usos lingüísticos documentados del autor', baseWeight: gamma, value: authorScore, note: authorNote }
   ];
 
-  const active = levels.filter((lv) => lv.value !== null && lv.value !== undefined && Number.isFinite(Number(lv.value)));
+  const active = levels.filter((lv) => lv.value !== null && lv.value !== undefined && lv.value !== '' && Number.isFinite(Number(lv.value)));
   const activeWeightSum = active.reduce((acc, lv) => acc + lv.baseWeight, 0);
-  const coverage = round4(activeWeightSum);
+  const coverage = round4(clamp(activeWeightSum, 0, 1));
+  const available = activeWeightSum > 0;
 
   let score = null;
   const breakdown = [];
-  if (activeWeightSum > 0) {
+  if (available) {
     let weighted = 0;
     for (const lv of levels) {
-      if (lv.value !== null && lv.value !== undefined && Number.isFinite(Number(lv.value))) {
+      if (lv.value !== null && lv.value !== undefined && lv.value !== '' && Number.isFinite(Number(lv.value))) {
         const normVal = clamp(Number(lv.value), 0, 1);
         const effWeight = lv.baseWeight / activeWeightSum;
         weighted += effWeight * normVal;
         breakdown.push({
           level: lv.key,
           label: lv.label,
+          available: 1,
           baseWeight: round4(lv.baseWeight),
           effectiveWeight: round4(effWeight),
           value: round4(normVal),
@@ -69,20 +73,22 @@ export function evaluateContextScore({
         breakdown.push({
           level: lv.key,
           label: lv.label,
+          available: 0,
           baseWeight: round4(lv.baseWeight),
           effectiveWeight: 0,
           value: null,
           status: 'NO_DISPONIBLE',
-          note: lv.note || 'Sin datos documentados para este nivel; peso redistribuido y cobertura reducida.'
+          note: lv.note || 'Sin datos documentados para este nivel; excluido del denominador.'
         });
       }
     }
-    score = round2(clamp(weighted * 100, 0, 100));
+    score = round4(clamp(weighted, 0, 1));
   } else {
     for (const lv of levels) {
       breakdown.push({
         level: lv.key,
         label: lv.label,
+        available: 0,
         baseWeight: round4(lv.baseWeight),
         effectiveWeight: 0,
         value: null,
@@ -93,15 +99,16 @@ export function evaluateContextScore({
   }
 
   return {
-    formula: 'C(H) = ai·Ci + ap·Cp + aa·Ca (ai + ap + aa = 1)',
+    formula: 'C(H) = α·C1 + β·C2 + γ·C3 (α + β + γ = 1)',
+    available,
     score,
     coverage,
-    redistributed: activeWeightSum > 0 && activeWeightSum < 0.999,
-    baseWeights: { ai: round4(ai), ap: round4(ap), aa: round4(aa) },
+    redistributed: available && activeWeightSum < 0.9999,
+    baseWeights: { alpha: round4(alpha), beta: round4(beta), gamma: round4(gamma) },
     breakdown,
-    explanation: score !== null
-      ? `C(H) = ${score}/100 (cobertura contextual ${round2(coverage * 100)}%${activeWeightSum < 0.999 ? '; pesos redistribuidos por falta de corpus en niveles superiores' : ''}).`
-      : 'C(H) indeterminado: no hay datos contextuales evaluables.'
+    explanation: available
+      ? `C = ${score} [0,1] (cobertura contextual ${round4(coverage)}${activeWeightSum < 0.9999 ? '; pesos redistribuidos por niveles no disponibles' : ''}).`
+      : 'C no evaluable: no hay niveles contextuales con datos verificables.'
   };
 }
 

@@ -11,6 +11,8 @@ import {
 } from './store.js';
 import { buildPedagogicalGuide } from './ccat-parser.js';
 import { pickExplanationLevel } from './grammar-engine/core/explanation-builder.js';
+import { selectVerseLibraryExplanations, selectWordLibraryExplanation } from './grammar-engine/core/explanation-selector.js';
+import { sanitizeNaturalText } from './grammar-engine/core/linguistic-presenter.js';
 import { formatStrongEntrySpanish } from './strongs-repo.js';
 import { openFullConcordanceDialog, copyTextWithToast } from './ui-dialogs.js';
 
@@ -239,10 +241,33 @@ export function renderWordInspector(container, { isSidebar = false } = {}) {
                 ${syntaxDetail.alternativeReadings.map((a) => `<div style="font-size:12px">• ${esc(a)}</div>`).join('')}
               </div>
             ` : ''}
-            ${expertWord ? `
+            ${expertWord ? (() => {
+              const verseGuide = state.activeVerseExpertReport
+                ? selectVerseLibraryExplanations(state.activeVerseExpertReport, { depth: state.expertGuideDepth || 1 })
+                : null;
+              const wordLib = selectWordLibraryExplanation(expertWord, state.activeVerseExpertReport, {
+                depth: state.expertGuideDepth || 2,
+                excludeIds: verseGuide?.usedIds || []
+              });
+              return `
               <div class="subtle-box">
                 <div style="font-size:11px;font-weight:700;color:var(--primary)">Explicación del motor experto (nivel ${esc(state.explanationLevel)})</div>
-                <div style="font-size:12px;line-height:18px">${esc(pickExplanationLevel(expertWord.explanations, state.explanationLevel))}</div>
+                <div style="font-size:12px;line-height:18px">${esc(sanitizeNaturalText(pickExplanationLevel(expertWord.explanations, state.explanationLevel)))}</div>
+                ${wordLib?.templateText ? `
+                  <div style="font-size:12px;line-height:18px;margin-top:4px">${esc(sanitizeNaturalText(wordLib.templateText))}</div>
+                ` : ''}
+                ${wordLib?.conceptNote ? `
+                  <div style="font-size:11px;line-height:17px;margin-top:4px;color:var(--text-secondary)">
+                    <strong>${esc(wordLib.conceptNote.title)}:</strong> ${esc(sanitizeNaturalText(wordLib.conceptNote.brief))}
+                  </div>
+                ` : (wordLib?.alreadyCoveredInVerse ? `
+                  <div class="muted" style="font-size:10px;margin-top:4px">La explicación general de esta construcción ya está incluida en la «Guía lingüística aplicada» del versículo.</div>
+                ` : '')}
+                ${wordLib?.glossary?.length ? `
+                  <div class="muted" style="font-size:10px;line-height:15px;margin-top:4px">
+                    ${wordLib.glossary.slice(0, 2).map((g) => `<strong>${esc(g.term)}:</strong> ${esc(g.definition)}`).join(' · ')}
+                  </div>
+                ` : ''}
                 ${expertWord.dependencies?.length ? `
                   <div style="font-size:11px;margin-top:4px">
                     <strong>Relaciones sintácticas:</strong>
@@ -255,12 +280,13 @@ export function renderWordInspector(container, { isSidebar = false } = {}) {
                   <div style="font-size:11px;margin-top:4px">
                     <strong>Ambigüedades / alternativas morfológicas conservadas:</strong>
                     ${expertWord.alternatives.map((a) => `
-                      <div class="muted">• <strong>${esc(a.label)}:</strong> ${esc(a.detail)}</div>
+                      <div class="muted">• <strong>${esc(a.label)}:</strong> ${esc(sanitizeNaturalText(a.detail))}</div>
                     `).join('')}
                   </div>
                 ` : ''}
               </div>
-            ` : ''}
+              `;
+            })() : ''}
           </div>
         </div>
       ` : ''}

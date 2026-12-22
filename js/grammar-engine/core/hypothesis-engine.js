@@ -6,17 +6,20 @@ import { scoreHypothesis, compareScoredHypotheses } from '../math/hypothesis-sco
 import { RANKING_TIERS } from '../math/math-config.js';
 
 /**
- * Motor de hipótesis y comparación de interpretaciones alternativas.
- * Combina:
- * - Política estricta MULTIPLE_VALID_INTERPRETATIONS_POLICY (nunca suprime alternativas válidas).
- * - Restricciones obligatorias R(H) = ∏ ri ANTES de puntuar.
- * - Puntuación matemática T(H) = wm*M + ws*S + wl*L + wc*C + we*E - wx*X (0–100).
- * - Separación D = T(H1) - T(H2) y entropía interna U (NO probabilidades calibradas).
+ * Motor interno de hipótesis y comparación de interpretaciones alternativas.
+ *
+ * Representa cada hipótesis internamente mediante:
+ *   Hᵢ = (Mᵢ, Sᵢ, Lᵢ, Cᵢ, Rᵢ, Eᵢ)  con valores en [0, 1]
+ *   Q*(Hᵢ) = R(Hᵢ) × Q(Hᵢ)
+ *   Δ = Q*(H₁) − Q*(H₂)
+ *
+ * Las explicaciones visibles para el usuario se redactan en lenguaje natural,
+ * sin exponer fórmulas, pesos ni puntuaciones numéricas internas.
  */
 export function createHypothesis({
   id,
-  scope = 'VERSE', // 'WORD' | 'PHRASE' | 'CLAUSE' | 'VERSE'
-  category = 'SINTAXIS', // 'MORFOLOGIA' | 'SINTAXIS' | 'CONSTRUCCION' | 'SEMANTICA_COMPATIBLE' | 'TRADUCCION'
+  scope = 'VERSE',
+  category = 'SINTAXIS',
   topic,
   label,
   proposal,
@@ -34,8 +37,6 @@ export function createHypothesis({
   constraints = [],
   usedEvidenceKeys = new Set()
 }) {
-  // Si se proporcionan contradicciones verificables y no hay restricción explícita previa,
-  // traducirlas en una restricción obligatoria violada (R(H) = 0).
   const effectiveConstraints = Array.isArray(constraints) ? [...constraints] : [];
   if (contradictions.length > 0 && !effectiveConstraints.some((c) => c && c.passed === false)) {
     for (const contr of contradictions) {
@@ -51,33 +52,52 @@ export function createHypothesis({
     }
   }
 
-  // Evaluar matemáticamente (si no se pasan dimensiones explícitas, estimarlas sin inventar datos)
-  const defaultM = mathInputs?.M !== undefined ? mathInputs.M : (favorableEvidence.some((e) => e.type === 'ANALISIS_MORFOLOGICO') ? 76 : null);
-  const defaultS = mathInputs?.S !== undefined ? mathInputs.S : (favorableEvidence.some((e) => e.type === 'REGLA_APLICADA' || e.type === 'RELACION_SINTACTICA_INFERIDA') ? 74 : null);
-  const defaultL = mathInputs?.L !== undefined ? mathInputs.L : (favorableEvidence.some((e) => e.type === 'DATO_LEXICO') ? 72 : null);
-  const defaultC = mathInputs?.C !== undefined ? mathInputs.C : (favorableEvidence.some((e) => e.type === 'CONTEXTO_INMEDIATO') ? 68 : null);
+  // Normalizar si alguna entrada heredada viniera en escala > 1
+  const to01 = (v) => {
+    if (v === null || v === undefined || v === '') return null;
+    const n = Number(v);
+    if (!Number.isFinite(n)) return null;
+    return n > 1 ? n / 100 : n;
+  };
+
+  const defaultM = mathInputs?.M !== undefined ? to01(mathInputs.M) : (favorableEvidence.some((e) => e.type === 'ANALISIS_MORFOLOGICO') ? 0.78 : null);
+  const defaultS = mathInputs?.S !== undefined ? to01(mathInputs.S) : (favorableEvidence.some((e) => e.type === 'REGLA_APLICADA' || e.type === 'RELACION_SINTACTICA_INFERIDA') ? 0.74 : null);
+  const defaultL = mathInputs?.L !== undefined ? to01(mathInputs.L) : (favorableEvidence.some((e) => e.type === 'DATO_LEXICO') ? 0.72 : null);
+  const defaultC = mathInputs?.C !== undefined ? to01(mathInputs.C) : (favorableEvidence.some((e) => e.type === 'CONTEXTO_INMEDIATO') ? 0.68 : null);
+
   const additionalE = Array.isArray(mathInputs?.additionalEvidence)
     ? mathInputs.additionalEvidence
     : favorableEvidence.map((ev) => ({
+        id: ev.id,
         evidenceKey: ev.evidenceKey,
         type: ev.type,
         ruleId: ev.ruleId,
         wordIds: ev.wordIds,
+        hypothesisId: id,
         label: ev.label,
-        strength: ev.strength ?? 0.5
+        direction: 'FAVOR',
+        reliability: ev.reliability,
+        relevance: ev.relevance ?? ev.strength ?? 0.55,
+        dependence: ev.dependence,
+        dependsOn: ev.dependsOn
       }));
+
   const counterX = Array.isArray(mathInputs?.counterEvidence)
     ? mathInputs.counterEvidence
     : difficulties.map((d, idx) => ({
         evidenceKey: `diff|${id}|${idx}|${String(d).slice(0, 40).toLowerCase()}`,
+        type: 'CONTEXTO_INMEDIATO',
+        hypothesisId: id,
         label: String(d),
-        strength: 0.40
+        direction: 'CONTRA',
+        reliability: 0.72,
+        relevance: 0.42
       }));
 
   const mathEval = scoreHypothesis({
     constraints: effectiveConstraints,
     M: defaultM,
-    morphCoverage: mathInputs?.morphCoverage ?? (defaultM !== null ? 0.75 : 0.5),
+    morphCoverage: mathInputs?.morphCoverage ?? (defaultM !== null ? 0.75 : 0),
     S: defaultS,
     L: defaultL,
     C: defaultC,
@@ -124,26 +144,20 @@ export function createHypothesis({
     strengthNote,
     mathEval,
     constraintsApplied: mathEval.constraints,
-    score: mathEval.totalScore,
-    scoreExplanation: mathEval.explanation,
+    score: mathEval.QStar,
     rankingTier: status === HYPOTHESIS_STATUS.DISCARDED ? RANKING_TIERS.DISCARDED : mathEval.tier,
     evaluationSummary: {
       supportCount,
       difficultyCount,
       contradictionCount: contradictions.length,
-      missingInfoCount: missingInfo.length,
-      R: mathEval.R,
-      totalScore: mathEval.totalScore,
-      morphCoverage: mathEval.morphCoverage,
-      evidenceCoverage: mathEval.evidenceCoverage,
-      isCalibratedProbability: false
+      missingInfoCount: missingInfo.length
     }
   };
 }
 
 /**
- * Agrupa hipótesis por tema (`topic`), aplica comparación matemática T(H),
- * calcula D = T(H1) - T(H2) y entropía interna U, y detecta empates objetivos sin eliminar ninguna.
+ * Agrupa hipótesis por tema, evalúa Δ = Q*(H1) - Q*(H2) internamente y redacta
+ * explicaciones naturales de ambigüedad sin filtrar maquinaria matemática.
  */
 export function compareHypothesisGroups(hypotheses = [], comparisonConfig = undefined) {
   const byTopic = new Map();
@@ -162,33 +176,27 @@ export function compareHypothesisGroups(hypotheses = [], comparisonConfig = unde
     const discarded = list.filter((h) => h.status === HYPOTHESIS_STATUS.DISCARDED);
 
     const mathComparison = compareScoredHypotheses(list, comparisonConfig);
-    // Sincronizar rankingTier tras comparar el grupo completo
     for (const h of list) {
       if (h.status === HYPOTHESIS_STATUS.DISCARDED) h.rankingTier = RANKING_TIERS.DISCARDED;
       else if (h.mathEval?.tier) h.rankingTier = h.mathEval.tier;
     }
 
-    const numWord = (n) => {
-      const words = ['cero', 'una', 'dos', 'tres', 'cuatro', 'cinco', 'seis', 'siete', 'ocho', 'nueve', 'diez'];
-      return words[n] || String(n);
-    };
-
     let hasTie = false;
     let tieExplanation = null;
     if (MULTIPLE_VALID_INTERPRETATIONS_POLICY.preserveTies && active.length >= 2) {
-      if (mathComparison.hasTie) {
+      if (mathComparison.isExactTie) {
         hasTie = true;
-        tieExplanation = `Aquí hay ${numWord(Math.min(active.length, mathComparison.distribution.filter((d) => Math.abs((mathComparison.distribution[0]?.score ?? 0) - d.score) < 4).length || 2))} lecturas para «${topic}» con separación matemática mínima (D = ${mathComparison.separationD} puntos). Ninguna se descarta: revisa el contexto del pasaje para valorar qué pista inclina la balanza.`;
-      } else if (supported.length >= 2 && mathComparison.separationD !== null && mathComparison.separationD < 4) {
+        tieExplanation = `La forma gramatical de «${topic}» permite ambas interpretaciones por igual. Los datos disponibles no bastan para distinguirlas con seguridad; conviene revisar el contexto amplio del pasaje.`;
+      } else if (mathComparison.isCompetitive) {
         hasTie = true;
-        tieExplanation = `Aquí hay ${numWord(supported.length)} formas distintas de entender «${topic}», y todas cuentan con un respaldo parecido en la gramática (D = ${mathComparison.separationD}). En lugar de forzar una sola respuesta ganadora, las dejamos todas abiertas para que puedas mirarlas junto con el resto del pasaje.`;
+        tieExplanation = `Existen varias lecturas gramaticalmente compatibles para «${topic}» con respaldo cercano. En lugar de forzar una sola respuesta, se mantienen abiertas para que puedan evaluarse junto con el contexto del pasaje.`;
       } else if (supported.length === 0 && possible.length >= 2) {
         const netScores = possible.map((h) => h.evaluationSummary.supportCount - h.evaluationSummary.difficultyCount);
         const top = Math.max(...netScores);
         const topCount = netScores.filter((s) => s === top).length;
-        if (topCount >= 2 && (mathComparison.separationD === null || mathComparison.separationD < 6)) {
+        if (topCount >= 2 && (mathComparison.delta === null || mathComparison.delta < 0.06)) {
           hasTie = true;
-          tieExplanation = `Aquí hay ${numWord(topCount)} lecturas posibles para «${topic}» que tienen una fuerza parecida (D = ${mathComparison.separationD ?? 0}). Ninguna gana por sí sola únicamente con esta frase, así que te mostramos todas lado a lado y qué información del resto del capítulo ayudaría a resolver la ambigüedad.`;
+          tieExplanation = `Varias lecturas posibles para «${topic}» mantienen un respaldo parecido. Los datos locales de esta frase por sí solos no obligan a descartar ninguna de ellas.`;
         }
       }
     }
@@ -208,8 +216,6 @@ export function compareHypothesisGroups(hypotheses = [], comparisonConfig = unde
       hasTie,
       tieExplanation,
       mathComparison,
-      separationD: mathComparison.separationD,
-      entropyU: mathComparison.entropyU,
       bestSupportedId: hasTie ? null : (bestSupportedHypothesis?.id || null),
       bestSupportedLabel: hasTie ? null : (bestSupportedHypothesis?.label || null),
       hypotheses: list

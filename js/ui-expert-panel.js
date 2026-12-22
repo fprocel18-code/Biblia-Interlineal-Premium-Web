@@ -3,6 +3,8 @@ import { EXPLANATION_LEVELS, HYPOTHESIS_STATUS } from './grammar-engine/core/con
 import { pickExplanationLevel } from './grammar-engine/core/explanation-builder.js';
 import { pickClauseSummary } from './grammar-engine/core/clause-analysis-builder.js';
 import { getLocalEngineReadiness } from './grammar-engine/offline/offline-manager.js';
+import { ensureUIResult, sanitizeNaturalText } from './grammar-engine/core/linguistic-presenter.js';
+import { selectVerseLibraryExplanations } from './grammar-engine/core/explanation-selector.js';
 import {
   buildWordLookup,
   enrichQuotedText,
@@ -74,21 +76,19 @@ Extensión: exactamente dos mil palabras.]`;
 const expertCopyCache = new Map();
 
 function formatHypothesisGroupText(g, lines) {
-  lines.push(`  • Tema: ${g.topic}${g.hasTie ? ' [EMPATE OBJETIVO]' : ''}${g.separationD !== null && g.separationD !== undefined ? ` · D=${g.separationD}` : ''}${g.entropyU !== undefined ? ` · U=${g.entropyU} bits` : ''}`);
-  if (g.hasTie && g.tieExplanation) {
-    lines.push(`    Nota de empate: ${g.tieExplanation}`);
+  lines.push(`  • Tema: ${g.topic}${g.hasTie ? ' [Alternativas compatibles]' : ''}`);
+  if (g.hasTie && (g.ambiguityNote || g.tieExplanation)) {
+    lines.push(`    Nota: ${sanitizeNaturalText(g.ambiguityNote || g.tieExplanation)}`);
+  } else if (g.uncertaintySummary) {
+    lines.push(`    Observación: ${sanitizeNaturalText(g.uncertaintySummary)}`);
   }
   for (const h of g.hypotheses || []) {
-    const m = h.mathEval;
-    const scoreTag = m
-      ? (m.disqualified ? ' [R=0 DESCARTADA]' : ` [T=${m.totalScore}/100 | M=${m.dimensions.M ?? '∅'} S=${m.dimensions.S ?? '∅'} L=${m.dimensions.L ?? '∅'} C=${m.dimensions.C ?? '∅'} | CM=${Math.round((m.morphCoverage ?? 0) * 100)}%]`)
-      : '';
-    lines.push(`    - [${h.status}] ${h.label}${scoreTag}: ${h.proposal}`);
-    if (m?.explanation) {
-      lines.push(`      Evaluación matemática (comparación interna, no probabilidad): ${m.explanation}`);
+    lines.push(`    - [${h.status}] ${h.label}: ${h.proposal}`);
+    if (h.linguisticAssessment) {
+      lines.push(`      Valoración lingüística: ${h.linguisticAssessment}`);
     }
     for (const ev of h.favorableEvidence || []) {
-      lines.push(`      Evidencia favorable [${ev.epistemicLayer || ev.type}]: ${ev.label} — ${ev.detail} (${ev.source})`);
+      lines.push(`      Evidencia favorable: ${ev.label} — ${ev.detail} (${ev.source})`);
     }
     for (const d of h.difficulties || []) {
       lines.push(`      Dificultad / límite: ${d}`);
@@ -100,13 +100,14 @@ function formatHypothesisGroupText(g, lines) {
 }
 
 export function buildExpertAnalysisCopyText({
-  expertReport,
+  expertReport: rawReport,
   words = [],
   refLabel = '',
   level = EXPLANATION_LEVELS.SIMPLE,
   libraryRuleTitles = [],
   prompt = EXPERT_AI_PROMPT
 }) {
+  const expertReport = ensureUIResult(rawReport);
   if (!expertReport) return '';
   const isHeb = expertReport.language === 'hebrew';
   const wordLookup = buildWordLookup(words, expertReport.wordAnalyses || []);
@@ -120,7 +121,6 @@ export function buildExpertAnalysisCopyText({
     lines.push(`Texto original: ${expertReport.originalText}`);
   }
   lines.push(`Fuente de sintaxis: ${expertReport.hasAnnotatedSyntaxCorpus ? expertReport.annotatedCorpusName : 'Inferencia por reglas locales'}`);
-  lines.push(`Motor: ${expertReport.engineVersion}`);
 
   const summaryText = pickExplanationLevel(expertReport.summaryExplanations, level);
   if (summaryText) {
@@ -206,12 +206,17 @@ export function buildExpertAnalysisCopyText({
     }
   }
 
-  const traceSteps = expertReport.trace?.steps || [];
-  if (traceSteps.length) {
+  const libGuide = selectVerseLibraryExplanations(expertReport, { refLabel, depth: 1 });
+  if (libGuide?.dynamicConclusion) {
     lines.push('');
-    lines.push('TRAZA DE RAZONAMIENTO DEL MOTOR');
-    for (const st of traceSteps) {
-      lines.push(`${st.step}. ${st.stage} — ${st.title}: ${st.detail}`);
+    lines.push('SÍNTESIS LINGÜÍSTICA DEL PASAJE');
+    lines.push(sanitizeNaturalText(libGuide.dynamicConclusion));
+  }
+  if (libGuide?.entries?.length) {
+    lines.push('');
+    lines.push('EXPLICACIONES DE REFERENCIA APLICABLES');
+    for (const entry of libGuide.entries) {
+      lines.push(`- ${entry.title}: ${sanitizeNaturalText(entry.brief)}`);
     }
   }
 
@@ -236,19 +241,14 @@ function statusBadgeClass(status) {
 
 function renderHypothesisCard(h, lookup = null) {
   const fmt = (txt) => (lookup ? enrichQuotedText(txt, lookup) : esc(txt));
-  const m = h.mathEval || null;
   return `
     <div class="expert-hyp-card">
       <div class="expert-hyp-head">
         <strong style="font-size:12px;flex:1">${fmt(h.label)}</strong>
         <span class="${statusBadgeClass(h.status)}">${esc(h.status)}</span>
       </div>
-      ${m ? `
-        <div class="mono-font muted" style="font-size:10px;line-height:15px" title="Métrica matemática interna de comparación; NO probabilidad estadística calibrada">
-          ${m.disqualified
-            ? `R(H)=0 · Descartada por restricción obligatoria`
-            : `T(H)=${esc(String(m.totalScore))}/100 · R=1 · M=${m.dimensions.M ?? '∅'} S=${m.dimensions.S ?? '∅'} L=${m.dimensions.L ?? '∅'} C=${m.dimensions.C ?? '∅'} · CM=${Math.round((m.morphCoverage ?? 0) * 100)}%`}
-        </div>
+      ${h.linguisticAssessment ? `
+        <div class="muted" style="font-size:11px;line-height:16px">${fmt(h.linguisticAssessment)}</div>
       ` : ''}
       <div style="font-size:12px;line-height:19px;color:var(--text-primary);white-space:pre-line">${fmt(h.proposal)}</div>
 
@@ -256,7 +256,7 @@ function renderHypothesisCard(h, lookup = null) {
         <div class="expert-sublist" style="line-height:18px">
           <span class="expert-sublabel">Por qué tiene respaldo:</span>
           ${h.favorableEvidence.map((ev) => `
-            <div style="white-space:pre-line">• <strong>${fmt(ev.label)}</strong>: ${fmt(ev.detail)} <span class="muted">(${esc(ev.source)}${ev.epistemicLayer ? ` · ${esc(ev.epistemicLayer)}` : ''})</span></div>
+            <div style="white-space:pre-line">• <strong>${fmt(ev.label)}</strong>: ${fmt(ev.detail)} <span class="muted">(${esc(ev.source)})</span></div>
           `).join('')}
         </div>
       ` : ''}
@@ -289,19 +289,19 @@ function renderHypothesisCard(h, lookup = null) {
 function renderHypothesisGroupCard(g, { isHeb, wordLookup, fmt }) {
   const groupTexts = [g.topic || '', ...(g.hypotheses || []).map((h) => h.proposal || '')];
   const groupEntries = collectQuotedWordEntries(groupTexts, wordLookup);
+  const ambiguityText = g.ambiguityNote || g.tieExplanation || '';
   return `
     <div class="expert-hyp-group">
       <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
         <strong style="font-size:12px;color:var(--text-primary)">${fmt(g.topic)}</strong>
-        <div style="display:flex;align-items:center;gap:5px;flex-wrap:wrap">
-          ${g.separationD !== null && g.separationD !== undefined ? `<span class="mono-font muted" style="font-size:10px" title="Separación T(H1) - T(H2) e incertidumbre interna U (no calibradas)">D=${esc(String(g.separationD))} · U=${esc(String(g.entropyU ?? 0))}</span>` : ''}
-          ${g.hasTie ? `<span class="expert-badge tie">Empate objetivo</span>` : ''}
-        </div>
+        ${g.hasTie ? `<span class="expert-badge tie">Alternativas compatibles</span>` : ''}
       </div>
       ${renderWordPronGlossChips(groupEntries, isHeb, { clickable: true })}
-      ${g.hasTie && g.tieExplanation ? `
-        <div class="alert-tertiary-box" style="padding:8px 10px;font-size:12px;line-height:18px;white-space:pre-line">${fmt(g.tieExplanation)}</div>
-      ` : ''}
+      ${g.hasTie && ambiguityText ? `
+        <div class="alert-tertiary-box" style="padding:8px 10px;font-size:12px;line-height:18px;white-space:pre-line">${fmt(ambiguityText)}</div>
+      ` : (!g.hasTie && g.uncertaintySummary ? `
+        <div class="muted" style="font-size:11px;line-height:16px">${fmt(g.uncertaintySummary)}</div>
+      ` : '')}
       <div class="expert-hyp-grid">
         ${g.hypotheses.map((h) => renderHypothesisCard(h, wordLookup)).join('')}
       </div>
@@ -443,18 +443,26 @@ function renderClauseCard(ca, {
  * 3. Interpretaciones gramaticales posibles (respaldadas, posibles, empatadas, descartadas)
  */
 export function renderExpertAnalysisSection({
-  expertReport,
+  expertReport: rawReport,
   words = [],
   refLabel = '',
   libraryRuleTitles = [],
   level = EXPLANATION_LEVELS.SIMPLE,
   showTrace = false,
   showAlternatives = true,
+  showGuide = false,
+  guideDepth = 1,
   appState = null,
   scopeId = 'corpus'
 }) {
+  const expertReport = ensureUIResult(rawReport);
   if (!expertReport) return '';
   const effectiveLevel = EXPLANATION_LEVELS.SIMPLE;
+  const activeDepth = guideDepth === 3 ? 3 : (guideDepth === 2 ? 2 : 1);
+  const libGuide = selectVerseLibraryExplanations(expertReport, {
+    refLabel,
+    depth: activeDepth
+  });
 
   expertCopyCache.set(scopeId, buildExpertAnalysisCopyText({
     expertReport,
@@ -475,7 +483,6 @@ export function renderExpertAnalysisSection({
   const totalActiveAlts = (expertReport.hypothesisGroups || []).reduce((acc, g) => acc + Math.max(0, g.activeCount - 1), 0);
   const missing = expertReport.missingDataNotices || [];
   const conflicts = expertReport.ruleConflicts || [];
-  const traceSteps = expertReport.trace?.steps || [];
   const readiness = appState ? getLocalEngineReadiness(appState) : null;
   const hasRefLiteral = Boolean(
     expertReport.translations?.literal?.label?.includes('referencia') &&
@@ -488,14 +495,12 @@ export function renderExpertAnalysisSection({
       <div class="expert-header-row">
         <div>
           <strong style="font-size:12px;color:var(--primary)">
-            Motor gramatical experto local · ${isHeb ? 'Hebreo Bíblico' : 'Griego Koiné'}
+            Análisis gramatical · ${isHeb ? 'Hebreo Bíblico' : 'Griego Koiné'}
           </strong>
           <div class="muted" style="font-size:10px">
-            ${clauseAnalyses.length} oración${clauseAnalyses.length === 1 ? '' : 'es'} · ${esc(expertReport.engineVersion)}
+            ${clauseAnalyses.length} oración${clauseAnalyses.length === 1 ? '' : 'es'}
             ${expertReport.hasAnnotatedSyntaxCorpus ? ` · ${esc(expertReport.annotatedCorpusName)}` : ' · Inferencia por reglas locales'}
-            ${expertReport.mathSummary ? ` · G=(${expertReport.mathSummary.graphVertices}V,${expertReport.mathSummary.graphEdges}E) · CM=${expertReport.mathSummary.averageMorphCoveragePct}%` : ''}
           </div>
-          ${expertReport.mathSummary ? `<div class="muted" style="font-size:9px">Puntuaciones T(H), D y U son métricas internas de comparación determinista, no probabilidades calibradas.</div>` : ''}
         </div>
         <div class="expert-level-switch" role="group" aria-label="Exportación">
           <button type="button" class="pill-btn" data-copy-expert="${esc(scopeId)}" title="Copiar el análisis y el prompt para IA al portapapeles" style="display:inline-flex;align-items:center;gap:4px">
@@ -573,13 +578,93 @@ export function renderExpertAnalysisSection({
         </div>
       ` : ''}
 
-      <!-- Reasoning Trace Accordion -->
+      <!-- Applied Master Linguistic Explanation Library Accordion -->
+      ${libGuide ? `
+        <div class="accordion-section">
+          <button type="button" class="accordion-trigger" data-toggle-expert-guide="${esc(scopeId)}">
+            <div style="min-width:0;flex:1">
+              <div class="accordion-title" style="font-size:12px">Guía lingüística aplicada</div>
+              <div class="accordion-subtitle">
+                ${libGuide.entries.length} explicación${libGuide.entries.length === 1 ? '' : 'es'} pertinente${libGuide.entries.length === 1 ? '' : 's'} para este versículo
+                ${libGuide.statusSummary ? ` · ${esc(libGuide.statusSummary.title.replace(/^Resultado:\s*/i, ''))}` : ''}
+              </div>
+            </div>
+            <span>${showGuide ? ICONS.expandLess : ICONS.expandMore}</span>
+          </button>
+
+          ${showGuide ? `
+            <div class="accordion-body">
+              <div class="flow-row" style="gap:4px;align-items:center" role="group" aria-label="Profundidad de explicación">
+                <span class="muted" style="font-size:11px;margin-right:2px">Profundidad:</span>
+                ${[[1, 'Breve'], [2, 'Detallada'], [3, 'Contextual']].map(([d, label]) => `
+                  <button type="button" class="pill-btn${activeDepth === d ? ' active' : ''}" data-expert-guide-depth="${d}" style="min-height:24px;padding:2px 8px;font-size:10px${activeDepth === d ? ';background:var(--primary);color:var(--on-primary)' : ''}">
+                    ${label}
+                  </button>
+                `).join('')}
+              </div>
+
+              ${libGuide.statusSummary ? `
+                <div class="subtle-box" style="font-size:11px;line-height:17px">
+                  <strong>${esc(libGuide.statusSummary.title.replace(/^Resultado:\s*/i, 'Estado del análisis: '))}</strong>
+                  <div style="margin-top:2px">${esc(sanitizeNaturalText(libGuide.statusSummary.text))}</div>
+                </div>
+              ` : ''}
+
+              ${libGuide.dynamicConclusion ? `
+                <div class="subtle-box" style="font-size:12px;line-height:18px">
+                  <strong>Síntesis de este versículo</strong>
+                  <div style="margin-top:2px">${fmt(sanitizeNaturalText(libGuide.dynamicConclusion))}</div>
+                </div>
+              ` : ''}
+
+              ${libGuide.dynamicAmbiguity ? `
+                <div class="alert-tertiary-box" style="font-size:11px;line-height:17px">
+                  <strong>Alternativas abiertas en el pasaje</strong>
+                  <div style="margin-top:2px">${fmt(sanitizeNaturalText(libGuide.dynamicAmbiguity))}</div>
+                </div>
+              ` : ''}
+
+              ${libGuide.entries.map((entry) => `
+                <div class="subtle-box" style="font-size:12px;line-height:18px">
+                  <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap">
+                    <strong style="font-size:12px;color:var(--primary)">${esc(entry.title)}</strong>
+                    ${entry.reason ? `<span class="muted" style="font-size:10px">${esc(entry.reason)}</span>` : ''}
+                  </div>
+                  <div style="margin-top:3px;color:var(--text-primary)">${fmt(sanitizeNaturalText(entry.text))}</div>
+                </div>
+              `).join('')}
+
+              ${libGuide.warnings?.length ? `
+                <div class="alert-tertiary-box" style="font-size:11px;line-height:17px">
+                  <strong style="font-size:11px">Advertencias lingüísticas relevantes</strong>
+                  ${libGuide.warnings.map((w) => `
+                    <div style="margin-top:4px">
+                      <strong>${esc(w.title)}:</strong> ${esc(sanitizeNaturalText(w.text))}
+                    </div>
+                  `).join('')}
+                </div>
+              ` : ''}
+
+              ${libGuide.glossary?.length ? `
+                <div class="subtle-box" style="font-size:11px;line-height:17px">
+                  <strong>Términos gramaticales usados aquí</strong>
+                  ${libGuide.glossary.map((g) => `
+                    <div style="margin-top:3px">• <strong>${esc(g.term)}:</strong> ${esc(g.definition)}</div>
+                  `).join('')}
+                </div>
+              ` : ''}
+            </div>
+          ` : ''}
+        </div>
+      ` : ''}
+
+      <!-- Linguistic Foundations Accordion (no internal math traces) -->
       <div class="accordion-section">
         <button type="button" class="accordion-trigger" data-toggle-expert-trace="${esc(scopeId)}">
           <div style="min-width:0;flex:1">
-            <div class="accordion-title" style="font-size:12px">¿Por qué llega el motor a esta conclusión?</div>
+            <div class="accordion-title" style="font-size:12px">Base lingüística y límites del análisis</div>
             <div class="accordion-subtitle">
-              ${traceSteps.length} paso(s) trazables · ${expertReport.rulesApplied?.length || 0} regla(s) aplicada(s) · ${conflicts.length} conflicto(s)
+              ${expertReport.observations?.corpusNotice ? esc(expertReport.observations.corpusNotice) : 'Análisis local basado en morfología y reglas gramaticales'}
             </div>
           </div>
           <span>${showTrace ? ICONS.expandLess : ICONS.expandMore}</span>
@@ -589,21 +674,15 @@ export function renderExpertAnalysisSection({
           <div class="accordion-body">
             ${conflicts.length ? `
               <div class="alert-tertiary-box">
-                <strong>Conflictos entre reglas detectados</strong>
+                <strong>Tensiones gramaticales detectadas</strong>
                 ${conflicts.map((c) => `<div style="font-size:11px;margin-top:3px">• ${fmt(c.explanation)}</div>`).join('')}
               </div>
             ` : ''}
 
-            <div class="expert-trace-list">
-              ${traceSteps.map((st) => `
-                <div class="expert-trace-step">
-                  <div class="expert-trace-num">${st.step}</div>
-                  <div style="flex:1;min-width:0">
-                    <div style="font-size:11px;font-weight:700">${fmt(st.stage)} — ${fmt(st.title)}</div>
-                    <div class="muted" style="font-size:11px;line-height:16px">${fmt(st.detail)}</div>
-                  </div>
-                </div>
-              `).join('')}
+            <div class="subtle-box" style="font-size:11px;line-height:17px">
+              <div><strong>Origen del análisis sintáctico:</strong> ${esc(expertReport.observations?.corpusNotice || 'Inferencia gramatical local.')}</div>
+              ${expertReport.observations?.hebrewParallelismDetected ? `<div style="margin-top:4px">Se observaron indicios de paralelismo estructural entre cláusulas contiguas del versículo.</div>` : ''}
+              ${expertReport.correlativePairs?.length ? `<div style="margin-top:4px">Construcciones correlativas reconocidas: ${expertReport.correlativePairs.map((p) => esc(p.label)).join('; ')}.</div>` : ''}
             </div>
 
             ${readiness ? `

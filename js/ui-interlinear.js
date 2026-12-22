@@ -490,6 +490,8 @@ function renderConstructionBreakdown(syntaxReport, words, isHeb, expertReport = 
         libraryRuleTitles: appliedRules.map((r) => r.title),
         showTrace: state.showExpertTrace,
         showAlternatives: state.showExpertAlternatives,
+        showGuide: state.showExpertGuide,
+        guideDepth: state.expertGuideDepth,
         appState: state,
         scopeId
       }) : (syntaxReport ? (() => {
@@ -1162,6 +1164,17 @@ export function renderInterlinearScreen(container) {
   });
   container.querySelectorAll('[data-toggle-expert-trace]').forEach((btn) => {
     btn.addEventListener('click', () => setState({ showExpertTrace: !state.showExpertTrace }));
+  });
+  container.querySelectorAll('[data-toggle-expert-guide]').forEach((btn) => {
+    btn.addEventListener('click', () => setState({ showExpertGuide: !state.showExpertGuide }));
+  });
+  container.querySelectorAll('[data-expert-guide-depth]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      const nextDepth = Number(btn.getAttribute('data-expert-guide-depth'));
+      if (nextDepth === 1 || nextDepth === 2 || nextDepth === 3) {
+        setState({ expertGuideDepth: nextDepth, showExpertGuide: true });
+      }
+    });
   });
   container.querySelectorAll('[data-scroll-expert-clause]').forEach((btn) => {
     btn.addEventListener('click', () => {

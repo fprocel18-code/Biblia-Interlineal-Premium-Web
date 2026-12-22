@@ -7,14 +7,15 @@ import {
 } from './math-config.js';
 
 /**
- * Evaluador matemático de morfología:
- *   M(H)  = Σ(wi × mi) / Σ(wi)   (escala 0–100)
- *   CM(H) = características evaluadas / características aplicables  (escala 0–1)
+ * Evaluador matemático de morfología normalizado al intervalo [0, 1]:
+ *   M(H)  = Σ(aj · wj · xj) / Σ(aj · wj)   ∈ [0, 1] (null si denominador = 0)
+ *   CM(H) = rasgos evaluados / rasgos aplicables  ∈ [0, 1]
  *
  * Principios obligatorios:
  * - Solo exige las características pertinentes a cada categoría gramatical.
- * - Un rasgo desconocido se marca como UNKNOWN: no suma como acierto ni resta como error;
- *   se refleja explícitamente reduciendo la cobertura CM(H).
+ * - Un rasgo desconocido se marca como UNKNOWN (aj = 0): se excluye del denominador,
+ *   no suma como acierto ni resta como error, y se refleja reduciendo CM(H).
+ * - Conserva intactos los valores originales y su procedencia.
  */
 
 const GREEK_APPLICABLE_FEATURES = {
@@ -56,16 +57,6 @@ export function getApplicableMorphFeatures(pos, language = 'greek') {
   return table[pos] || table.unknown;
 }
 
-/**
- * Evalúa la compatibilidad morfológica M(H) y la cobertura CM(H).
- * @param {Object} params
- * @param {'greek'|'hebrew'} params.language
- * @param {string} params.pos - Categoría gramatical del token principal o construcción.
- * @param {Object<string, number|null|undefined>} params.featureScores - Valores mi in [0, 1] o null/undefined si desconocido.
- * @param {Object<string, string>} [params.featureNotes] - Justificación por rasgo.
- * @param {Object<string, number>} [params.weights] - Pesos opcionales wi.
- * @param {string[]} [params.applicableOverride] - Lista explícita de rasgos aplicables si la hipótesis abarca varios tokens.
- */
 export function evaluateMorphologyScore({
   language = 'greek',
   pos = 'unknown',
@@ -89,14 +80,15 @@ export function evaluateMorphologyScore({
   for (const feat of applicable) {
     const w = Number.isFinite(wMap[feat]) && wMap[feat] >= 0 ? wMap[feat] : 1.0;
     const rawVal = featureScores[feat];
-    if (rawVal === null || rawVal === undefined || rawVal === 'UNKNOWN' || !Number.isFinite(Number(rawVal))) {
+    if (rawVal === null || rawVal === undefined || rawVal === '' || rawVal === 'UNKNOWN' || !Number.isFinite(Number(rawVal))) {
       unknownFeatures.push(feat);
       breakdown.push({
         feature: feat,
         weight: round2(w),
+        available: 0,
         compatibility: null,
         status: 'UNKNOWN',
-        note: featureNotes[feat] || 'Rasgo no disponible o no determinable en los datos locales; no penaliza ni bonifica.'
+        note: featureNotes[feat] || 'Rasgo no disponible en los datos locales; excluido del denominador.'
       });
       continue;
     }
@@ -107,6 +99,7 @@ export function evaluateMorphologyScore({
     breakdown.push({
       feature: feat,
       weight: round2(w),
+      available: 1,
       compatibility: round4(mi),
       contribution: round4(w * mi),
       status: mi >= 0.8 ? 'MATCH' : mi >= 0.4 ? 'PARTIAL' : 'MISMATCH',
@@ -116,17 +109,19 @@ export function evaluateMorphologyScore({
 
   const applicableCount = applicable.length;
   const coverage = applicableCount > 0 ? round4(evaluatedCount / applicableCount) : 0;
-  const score = weightTotal > 0 ? round2((weightedSum / weightTotal) * 100) : null;
+  const available = weightTotal > 0;
+  const score = available ? round4(clamp(weightedSum / weightTotal, 0, 1)) : null;
 
-  const explanation = weightTotal > 0
-    ? `M(H) = ${score}/100 (Σwi·mi=${round2(weightedSum)}, Σwi=${round2(weightTotal)}) con cobertura CM(H) = ${round2(coverage * 100)}% (${evaluatedCount}/${applicableCount} rasgos evaluados${unknownFeatures.length ? `; desconocidos: ${unknownFeatures.join(', ')}` : ''}).`
-    : `M(H) indeterminado: ninguno de los ${applicableCount} rasgos aplicables para «${pos}» tiene dato verificable (CM(H) = 0%).`;
+  const explanation = available
+    ? `M = ${score} [0,1] (Σaj·wj·xj=${round4(weightedSum)}, Σaj·wj=${round4(weightTotal)}), cobertura CM = ${round4(coverage)} (${evaluatedCount}/${applicableCount}${unknownFeatures.length ? `; no evaluables: ${unknownFeatures.join(', ')}` : ''}).`
+    : `M no evaluable: ninguno de los ${applicableCount} rasgos aplicables para «${pos}» dispone de dato verificable (CM = 0).`;
 
   return {
-    formula: 'M(H) = Σ(wi × mi) / Σ(wi)',
-    coverageFormula: 'CM(H) = características evaluadas / características aplicables',
+    formula: 'M(H) = Σ(aj × wj × xj) / Σ(aj × wj)',
+    coverageFormula: 'CM(H) = rasgos evaluados / rasgos aplicables',
     language,
     pos,
+    available,
     score,
     coverage,
     evaluatedCount,
@@ -139,12 +134,6 @@ export function evaluateMorphologyScore({
   };
 }
 
-/**
- * Extrae automáticamente un mapa featureScores [0, 1] desde un token ya parseado
- * por greek-morphology.js o hebrew-morphology.js.
- * Conserva explícitamente UNKNOWN cuando no hay dato, y reduce parcialmente
- * cuando existe ambigüedad morfológica real (p. ej. sincretismo M/P o neutro nom/acus).
- */
 export function buildTokenMorphFeatureScores(token, language = 'greek', context = {}) {
   if (!token) return { featureScores: {}, featureNotes: {} };
   const scores = {};
@@ -166,13 +155,13 @@ export function buildTokenMorphFeatureScores(token, language = 'greek', context 
     scores.gender = token.gender ? 1 : null;
     scores.number = token.isElohimLikePlural ? 0.75 : (token.number ? 1 : null);
     if (token.isElohimLikePlural) {
-      notes.number = 'Plural morfológico (-ִים) cuya concordancia con verbo singular admite lectura de majestad/intensidad.';
+      notes.number = 'Plural morfológico cuya concordancia con verbo singular admite lectura de intensidad o majestad.';
     }
     scores.state = token.state && token.state !== 'indeterminado'
       ? (token.features?.hasVocalization ? 1 : 0.65)
       : null;
     if (token.state && !token.features?.hasVocalization) {
-      notes.state = 'Sin niqqud: el estado absoluto/constructo requiere confirmación contextual.';
+      notes.state = 'Sin vocalización: el estado absoluto/constructo requiere confirmación contextual.';
     }
     scores.suffixPronoun = token.suffixPronoun ? 1 : null;
     scores.prefix = token.isInseparablePrefix ? 1 : (token.pos === 'preposition' || token.pos === 'conjunction' || token.pos === 'article' ? 0.8 : null);
@@ -182,7 +171,6 @@ export function buildTokenMorphFeatureScores(token, language = 'greek', context 
     return { featureScores: scores, featureNotes: notes };
   }
 
-  // Griego Koiné
   scores.lemma = token.lemma ? 1 : null;
   notes.lemma = token.lemma ? `Lema documentado: ${token.lemma}` : 'Lema ausente';
 
@@ -192,7 +180,7 @@ export function buildTokenMorphFeatureScores(token, language = 'greek', context 
     ? (isIndeclinable ? 0.4 : isNeutSyncretic ? 0.75 : 1)
     : null;
   if (isNeutSyncretic) {
-    notes.case = 'Sincretismo morfológico neutro (nom./acus. comparten forma); requiere confirmación sintáctica.';
+    notes.case = 'Sincretismo morfológico neutro (nominativo y acusativo comparten forma).';
   } else if (isIndeclinable) {
     notes.case = 'Forma indeclinable: el caso no se deduce de la terminación propia.';
   }
@@ -208,9 +196,9 @@ export function buildTokenMorphFeatureScores(token, language = 'greek', context 
     ? (voiceSyncretic ? 0.55 : token.voice === 'deponente' ? 0.75 : 1)
     : null;
   if (voiceSyncretic) {
-    notes.voice = 'Sincretismo morfológico medio/pasivo: la terminación es idéntica para voz media y pasiva.';
+    notes.voice = 'Sincretismo morfológico medio/pasivo: la misma terminación admite ambas voces.';
   } else if (token.voice === 'deponente') {
-    notes.voice = 'Forma catalogada como deponente; conviene contrastar matiz medio vs. activo.';
+    notes.voice = 'Forma catalogada como deponente; conviene contrastar matiz medio y activo.';
   }
 
   scores.mood = token.mood ? 1 : null;

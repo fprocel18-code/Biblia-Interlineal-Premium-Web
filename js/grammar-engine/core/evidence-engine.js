@@ -1,10 +1,16 @@
 import { EVIDENCE_TYPE } from './constants.js';
-import { deterministicHash, EPISTEMIC_LAYERS } from '../math/math-config.js';
+import {
+  deterministicHash,
+  EPISTEMIC_LAYERS,
+  DEFAULT_SOURCE_RELIABILITY,
+  clamp,
+  round4
+} from '../math/math-config.js';
 
 /**
- * Motor de evidencias y trazabilidad verificable (100% determinístico, sin Math.random).
- * Distingue datos registrados, morfología, reglas, inferencias, excepciones,
- * contradicciones e información insuficiente.
+ * Motor de evidencias y trazabilidad verificable (100% determinístico).
+ * Cada evidencia registra identificador único, tipo, fuente, regla relacionada,
+ * dirección del efecto, fiabilidad r(e), pertinencia q(e) y dependencias.
  */
 function inferEpistemicLayer(type) {
   switch (type) {
@@ -28,8 +34,13 @@ export function createEvidence({
   polarity = 'FAVOR', // 'FAVOR' | 'CONTRA' | 'NEUTRAL'
   ruleId = null,
   wordIds = [],
+  hypothesisId = null,
   evidenceKey = null,
   epistemicLayer = null,
+  reliability = null,
+  relevance = null,
+  dependence = null,
+  dependsOn = [],
   strength = null
 }) {
   const normLabel = String(label || '').trim();
@@ -37,6 +48,19 @@ export function createEvidence({
   const sortedIds = (wordIds || []).slice().sort().join(',');
   const canonicalKey = evidenceKey || `${type}|${ruleId || ''}|${sortedIds}|${normLabel.toLowerCase()}`;
   const id = `ev_${deterministicHash(`${canonicalKey}|${normDetail}`)}`;
+
+  const r = Number.isFinite(Number(reliability)) && Number(reliability) > 0
+    ? round4(clamp(Number(reliability), 0.05, 1.0))
+    : (DEFAULT_SOURCE_RELIABILITY[type] ?? DEFAULT_SOURCE_RELIABILITY.DEFAULT);
+
+  const q = Number.isFinite(Number(relevance))
+    ? round4(clamp(Number(relevance), 0, 1))
+    : (Number.isFinite(Number(strength)) ? round4(clamp(Number(strength), 0, 1)) : (polarity === 'CONTRA' ? 0.50 : 0.60));
+
+  const d = Number.isFinite(Number(dependence)) && Number(dependence) > 0
+    ? round4(clamp(Number(dependence), 0.1, 1.0))
+    : 1.0;
+
   return {
     id,
     evidenceKey: canonicalKey,
@@ -46,7 +70,13 @@ export function createEvidence({
     detail: normDetail,
     source: String(source || 'Regla interna del motor').trim(),
     polarity,
-    strength: Number.isFinite(Number(strength)) ? Number(strength) : (polarity === 'CONTRA' ? 0.45 : 0.55),
+    direction: polarity === 'CONTRA' ? 'CONTRA' : polarity === 'NEUTRAL' ? 'NEUTRAL' : 'FAVOR',
+    hypothesisId,
+    reliability: r,
+    relevance: q,
+    dependence: d,
+    dependsOn: Array.isArray(dependsOn) ? [...new Set(dependsOn)].sort() : [],
+    strength: q,
     ruleId,
     wordIds
   };
