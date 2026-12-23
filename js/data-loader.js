@@ -33,13 +33,13 @@ function lruSet(map, key, val, limit) {
   }
 }
 
-export async function fetchJsonOrGz(relPath) {
+export async function fetchJsonOrGz(relPath, fetchInit = undefined) {
   const isNativeCapacitor = typeof window !== 'undefined' && Boolean(window.Capacitor?.isNativePlatform?.());
   const effectivePath = isNativeCapacitor && relPath.endsWith('.json.gz')
     ? `${relPath.slice(0, -3)}.bin`
     : relPath;
   const url = DATA_BASE + effectivePath;
-  const res = await fetch(url);
+  const res = await fetch(url, fetchInit);
   if (!res.ok) {
     throw new Error(`No se pudo cargar ${effectivePath} (${res.status})`);
   }
@@ -58,10 +58,10 @@ export async function fetchJsonOrGz(relPath) {
   return JSON.parse(text);
 }
 
-function loadSingleton(key, relPath) {
+function loadSingleton(key, relPath, fetchInit = undefined) {
   if (singletons.has(key)) return Promise.resolve(singletons.get(key));
   if (inFlight.has(key)) return inFlight.get(key);
-  const p = fetchJsonOrGz(relPath)
+  const p = fetchJsonOrGz(relPath, fetchInit)
     .then((data) => {
       singletons.set(key, data);
       inFlight.delete(key);
@@ -83,7 +83,7 @@ export const loadLemmaIndex = () => loadSingleton('lemmaIndex', 'lemma_index.jso
 export const loadHebrewLemmaIndex = () => loadSingleton('hebrewLemmaIndex', 'hebrew_lemma_index.json.gz');
 export const loadGrammarRules = () => loadSingleton('grammarRules', 'greek_grammar_rules.json');
 export const loadTegmcMap = () => loadSingleton('tegmcMap', 'stepbible_tegmc.json');
-export const loadMaculaIndex = () => loadSingleton('maculaIndex', 'macula/index.json');
+export const loadMaculaIndex = () => loadSingleton('maculaIndex', 'macula/index.json?v=66', { cache: 'no-store' });
 
 export async function lookupTegmc(morphCode) {
   const code = String(morphCode || '').trim();

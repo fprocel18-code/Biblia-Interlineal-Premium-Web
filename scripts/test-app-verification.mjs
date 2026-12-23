@@ -281,8 +281,10 @@ await check('9. Corpus MACULA WLC (HEB), Nestle 1904 (GRC), respaldo SBLGNT y or
     for (const v of raw.verses || []) n1904Tokens += (v.words || []).length;
   }
 
-  assert.ok(wlcFiles.length >= 21, `WLC presentes=${wlcFiles.length}`);
-  assert.ok(n1904Files.length >= 23, `Nestle 1904 presentes=${n1904Files.length}`);
+  assert.equal(wlcFiles.length, 39, `WLC presentes=${wlcFiles.length}/39`);
+  assert.equal(n1904Files.length, 27, `Nestle 1904 presentes=${n1904Files.length}/27`);
+  assert.equal(idx.corpora?.hebrew?.missingCount ?? -1, 0, 'No deben faltar libros hebreos WLC');
+  assert.equal(idx.corpora?.greek?.missingCount ?? -1, 0, 'No deben faltar libros griegos Nestle 1904');
 
   // All 27 NT books remain intact in SBLGNT fallback
   const catalog = await dataLoader.loadCatalog();
@@ -293,14 +295,44 @@ await check('9. Corpus MACULA WLC (HEB), Nestle 1904 (GRC), respaldo SBLGNT y or
   }
 
   const hasBook = (dir, base) => fs.existsSync(path.join(dir, `${base}.json`)) || fs.existsSync(path.join(dir, `${base}.json.gz`));
-  const hasGenWlc = hasBook(wlcDir, 'gen');
-  const hasJhnN1904 = hasBook(n1904Dir, 'jhn');
+  assert.equal(hasBook(wlcDir, 'gen'), true, 'Debe existir gen.json.gz en WLC');
+  assert.equal(hasBook(wlcDir, 'psa'), true, 'Debe existir psa.json.gz en WLC');
+  assert.equal(hasBook(n1904Dir, 'jhn'), true, 'Debe existir jhn.json.gz en Nestle 1904');
 
-  // Verify Génesis 1:1 and Salmo 23:1 still load in existing Hebrew interlinear corpus
+  // Verify Génesis 1:1 and Salmo 23:1 align against full MACULA WLC with syntax trees
   const hebGen = await dataLoader.loadBook('lxx_gen', 'HGIB', 'HEBREW');
   const hebPsa = await dataLoader.loadBook('lxx_ps', 'HGIB', 'HEBREW');
   assert.ok(hebGen.chapters[0].vs[0].w.length >= 6);
   assert.ok(hebPsa.chapters.find((c) => c.c === '23')?.vs.find((v) => v.v === '1')?.w.length >= 4);
+
+  const genData = await maculaRepo.loadMaculaBook('lxx_gen');
+  assert.equal(genData?.edition, 'WLC');
+  const genOcc = dataLoader.getOrBuildBookOccurrences(hebGen);
+  const genWords = ccat.buildVerseWordDataList({
+    verse: hebGen.chapters[0].vs[0],
+    book: hebGen,
+    chapterKey: '1',
+    verseKey: '1',
+    occurrenceIndex: genOcc
+  });
+  const genMatch = maculaRepo.matchMaculaVerse(genData, '1', '1', genWords);
+  assert.ok(genMatch.wordMap.size >= 6, `Génesis 1:1 tokens alineados=${genMatch.wordMap.size}`);
+  assert.equal(genMatch.verseSummary?.hasSyntaxTree, true, 'Génesis 1:1 debe exponer árbol sintáctico wg');
+
+  const psaData = await maculaRepo.loadMaculaBook('lxx_ps');
+  assert.equal(psaData?.edition, 'WLC');
+  const psaOcc = dataLoader.getOrBuildBookOccurrences(hebPsa);
+  const psa23Verse = hebPsa.chapters.find((c) => c.c === '23')?.vs.find((v) => v.v === '1');
+  const psaWords = ccat.buildVerseWordDataList({
+    verse: psa23Verse,
+    book: hebPsa,
+    chapterKey: '23',
+    verseKey: '1',
+    occurrenceIndex: psaOcc
+  });
+  const psaMatch = maculaRepo.matchMaculaVerse(psaData, '23', '1', psaWords);
+  assert.ok(psaMatch.wordMap.size >= 4, `Salmo 23:1 tokens alineados=${psaMatch.wordMap.size}`);
+  assert.equal(psaMatch.verseSummary?.hasSyntaxTree, true, 'Salmo 23:1 debe exponer árbol sintáctico wg');
 
   // Canonical surface ordering & dependency resolution on Romanos 1:20 (Nestle 1904)
   const romData = await maculaRepo.loadMaculaBook('nt_rom');
@@ -354,9 +386,9 @@ await check('9. Corpus MACULA WLC (HEB), Nestle 1904 (GRC), respaldo SBLGNT y or
   const withFrame = [...rutMatch.wordMap.values()].find((w) => w.frameEntries?.length > 0);
   assert.ok(withFrame && withFrame.frameEntries[0].targets.length > 0, 'Rut 1:1 debe resolver referencias frame hebreas sin prefijo o');
 
-  // Juan 1:1 & Juan 1:3 (Nestle 1904 if present, else SBLGNT fallback with canonical IDs!)
+  // Juan 1:1 & Juan 1:3 (full Nestle 1904 with syntax trees!)
   const jhnData = await maculaRepo.loadMaculaBook('nt_jhn');
-  assert.equal(jhnData?.edition, hasJhnN1904 ? 'Nestle1904' : 'SBLGNT');
+  assert.equal(jhnData?.edition, 'Nestle1904');
   const ntJhn = await dataLoader.loadBook('nt_jhn', 'HGIB', 'LXX');
   const jhnOcc = dataLoader.getOrBuildBookOccurrences(ntJhn);
   const jhnWords = ccat.buildVerseWordDataList({
@@ -367,6 +399,7 @@ await check('9. Corpus MACULA WLC (HEB), Nestle 1904 (GRC), respaldo SBLGNT y or
     occurrenceIndex: jhnOcc
   });
   const jhnMatch = maculaRepo.matchMaculaVerse(jhnData, '1', '1', jhnWords);
+  assert.equal(jhnMatch.verseSummary?.hasSyntaxTree, true, 'Jn 1:1 debe exponer árbol sintáctico wg en Nestle 1904');
   const theos = jhnWords.find((w) => w.greekForm.includes('θεὸς') || w.greekForm.includes('θεός'));
   assert.ok(theos, 'Palabra θεός en Jn 1:1');
   assert.equal(jhnMatch.wordMap.get(theos.id)?.role, 'p');
@@ -380,6 +413,7 @@ await check('9. Corpus MACULA WLC (HEB), Nestle 1904 (GRC), respaldo SBLGNT y or
     occurrenceIndex: jhnOcc
   });
   const jhnMatch3 = maculaRepo.matchMaculaVerse(jhnData, '1', '3', jhnWords3);
+  assert.equal(jhnMatch3.verseSummary?.hasSyntaxTree, true, 'Jn 1:3 debe exponer árbol sintáctico wg en Nestle 1904');
   const egeneto2 = jhnWords3[7]; // 8th word: second ἐγένετο in Jn 1:3 -> A0:n43001003010 (ἕν)
   const egMac = jhnMatch3.wordMap.get(egeneto2.id);
   assert.ok(egMac && egMac.frameEntries?.length > 0, 'Jn 1:3 ἐγένετο debe tener frame A0');
@@ -396,21 +430,23 @@ await check('9. Corpus MACULA WLC (HEB), Nestle 1904 (GRC), respaldo SBLGNT y or
   assert.ok(inspText.includes('D. Ocurrencias en'), 'Sección D ahora corresponde a Ocurrencias');
   assert.ok(inspText.includes('E. Variantes textuales'), 'Sección E ahora corresponde a Variantes textuales');
 
-  return `WLC ${wlcFiles.length}/39 (${wlcVerses} vers., ${wlcTokens} tokens) + Nestle 1904 ${n1904Files.length}/27 (${n1904Verses} vers., ${n1904Tokens} tokens) + SBLGNT 27/27; Jn 1:3 A0→${target10.text} («${target10.glossEs}»), Rom 1:20→1:19 «${autou.referentTargets[0].text}», Rut 1:1 (${rutMatch.wordMap.size})`;
+  return `WLC ${wlcFiles.length}/39 (${wlcVerses} vers., ${wlcTokens} tokens) + Nestle 1904 ${n1904Files.length}/27 (${n1904Verses} vers., ${n1904Tokens} tokens); Gén 1:1 (${genMatch.wordMap.size}), Sal 23:1 (${psaMatch.wordMap.size}), Jn 1:3 A0→${target10.text} («${target10.glossEs}»), Rom 1:20→1:19 «${autou.referentTargets[0].text}», Rut 1:1 (${rutMatch.wordMap.size})`;
 });
 
-// 10. Flujo de store selectWord (NT SBLGNT + NT Nestle 1904 + HEB WLC + HEB sin WLC) + notas locales
-await check('10. Store selectWord (SBLGNT / Nestle 1904 / WLC / HEB ausente) y CRUD notas', async () => {
+// 10. Flujo de store selectWord (NT Nestle 1904 + HEB WLC completo) + notas locales
+await check('10. Store selectWord (Nestle 1904 / WLC completo) y CRUD notas', async () => {
   store.setState({ interlinearMode: 'CORPUS' });
 
-  // Juan 1:1 (Nestle 1904 if synced, else SBLGNT fallback)
+  // Juan 1:1 (full Nestle 1904)
   await store.loadBookById('nt_jhn', { chapterKey: '1', verseKey: '1' });
   const jhnWords = store.state.activeCorpusWords;
   const theos = jhnWords.find((w) => w.greekForm.includes('θεὸς') || w.greekForm.includes('θεός'));
   assert.ok(theos, 'Debe encontrarse θεὸς/θεός en Jn 1:1');
   await store.selectWord(theos, 'Juan 1:1', jhnWords, false);
   assert.equal(store.state.activeWordMacula?.role, 'p');
-  assert.ok(['SBLGNT', 'Nestle1904'].includes(store.state.activeWordMacula?.edition));
+  assert.equal(store.state.activeWordMacula?.edition, 'Nestle1904');
+  assert.equal(store.state.activeVerseMaculaSyntax?.edition, 'Nestle1904');
+  assert.equal(store.state.activeVerseMaculaSyntax?.hasSyntaxTree, true);
   assert.ok(store.state.activeWordMorphDetail?.posLabel === 'Sustantivo');
 
   // Romanos 1:20 (Nestle 1904 direct)
@@ -424,16 +460,11 @@ await check('10. Store selectWord (SBLGNT / Nestle 1904 / WLC / HEB ausente) y C
   assert.equal(store.state.activeVerseMaculaSyntax?.edition, 'WLC');
   assert.equal(store.state.activeWordMacula?.edition, 'WLC');
 
-  // Génesis 1:1 (WLC if synced, else null while absent)
+  // Génesis 1:1 (full WLC Hebrew)
   await store.loadBookById('lxx_gen', { chapterKey: '1', verseKey: '1' });
-  const maculaRepo10 = await import('../js/macula-repo.js');
-  const genIdxEntry = (await maculaRepo10.loadMaculaIndex())?.books?.lxx_gen;
-  if (genIdxEntry?.available) {
-    assert.equal(store.state.activeWordMacula?.edition, 'WLC');
-  } else {
-    assert.equal(store.state.activeWordMacula, null);
-    assert.equal(store.state.activeVerseMaculaSyntax, null);
-  }
+  assert.equal(store.state.activeVerseMaculaSyntax?.edition, 'WLC');
+  assert.equal(store.state.activeVerseMaculaSyntax?.hasSyntaxTree, true);
+  assert.equal(store.state.activeWordMacula?.edition, 'WLC');
 
   const note = store.addStudyNote({
     title: 'Verificación MACULA',
@@ -447,7 +478,7 @@ await check('10. Store selectWord (SBLGNT / Nestle 1904 / WLC / HEB ausente) y C
   const parsed = store.parseNotesBackupJson(backup);
   assert.ok(parsed.some((n) => n.id === note.id));
   store.deleteStudyNote(note.id);
-  return 'selectWord NT SBLGNT / Nestle 1904 / HEB WLC / HEB sin WLC + notas CRUD OK';
+  return 'selectWord NT Nestle 1904 (Jn 1:1, Rom 1:20) / HEB WLC (Rut 1:1, Gén 1:1) + notas CRUD OK';
 });
 
 // 11. Sin dependencias de APIs externas de Google Translate

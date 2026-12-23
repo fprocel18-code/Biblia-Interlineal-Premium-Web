@@ -16,6 +16,8 @@ app.use(express.static(__dirname, {
     if (
       filePath.endsWith('sw.js') ||
       filePath.endsWith('offline_inventory.json') ||
+      filePath.endsWith(`macula${path.sep}index.json`) ||
+      filePath.endsWith('macula/index.json') ||
       filePath.endsWith('greek_grammar_rules.json') ||
       filePath.endsWith('.html') ||
       filePath.endsWith('.js') ||

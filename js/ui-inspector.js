@@ -101,7 +101,7 @@ export function renderWordInspector(container, { isSidebar = false } = {}) {
   const maculaMorphRows = macula ? [
     ['Código morph', macula.morph],
     ['Clase / POS', macula.classEs || macula.pos],
-    ['Tipo', macula.type],
+    ['Tipo', macula.typeEs || macula.type],
     ['Tema verbal (stem)', macula.stemEs],
     ['Estado', macula.stateEs],
     ['Tiempo', macula.tenseEs],
@@ -151,7 +151,7 @@ export function renderWordInspector(container, { isSidebar = false } = {}) {
           </div>
           <div class="muted" style="font-size:13px;font-style:italic">${esc(word.transliteration)}</div>
           <div style="font-size:13px;margin-top:2px">
-            Lema: <strong class="${isHeb ? 'hebrew-font' : 'greek-font'}" style="font-size:15px">${esc(word.lemma)}</strong>
+            Lema: <strong class="${isHeb ? 'hebrew-font' : 'greek-font'}" style="font-size:15px">${esc((!isHeb && macula?.lemma) ? macula.lemma : word.lemma)}</strong>
           </div>
         </div>
         <button type="button" class="icon-btn" id="inspCloseBtn" aria-label="Cerrar inspector">${ICONS.close}</button>
@@ -160,7 +160,12 @@ export function renderWordInspector(container, { isSidebar = false } = {}) {
       <div class="primary-box">
         <div style="font-size:12px;font-weight:700;color:var(--on-primary-container)">Significado contextual</div>
         <div style="font-size:16px;font-weight:600;color:var(--text-primary)">«${esc(word.glossEs || 'sin dato')}»</div>
-        ${morphDetail ? `<div class="muted" style="font-size:12px">${esc(morphDetail.posLabel)} · ${esc(word.morphAnalysisEs)}</div>` : ''}
+        ${morphDetail ? (() => {
+          const analysis = String(word.morphAnalysisEs || '').trim();
+          const pos = String(morphDetail.posLabel || '').trim();
+          const summary = analysis.toLowerCase().startsWith(pos.toLowerCase()) ? analysis : [pos, analysis].filter(Boolean).join(' · ');
+          return `<div class="muted" style="font-size:12px">${esc(summary)}</div>`;
+        })() : ''}
       </div>
 
 
@@ -288,11 +293,18 @@ export function renderWordInspector(container, { isSidebar = false } = {}) {
                   <span>Función anotada${macula.effectiveRoleSource === 'group' ? ' (heredada de grupo)' : ' (directa)'}</span>
                   <span>${esc(macula.effectiveRoleEs)} <span class="mono-font muted">(${esc(macula.effectiveRole)})</span></span>
                 </div>
+                ${macula.effectiveRoleDescEs ? `<div class="muted" style="font-size:11px;margin-top:-2px">${esc(macula.effectiveRoleDescEs)}</div>` : ''}
               ` : `<div class="muted" style="font-size:12px">Este token no tiene un atributo directo de rol sintáctico en el árbol.</div>`}
 
-              ${macula.junctionEs ? `<div class="kv-row"><span>Articulación (junction)</span><span>${esc(macula.junctionEs)}</span></div>` : ''}
-              ${macula.discontinuous ? `<div class="kv-row"><span>Discontinuidad</span><span>Sí (discontinuous=true)</span></div>` : ''}
-              ${macula.rule ? `<div class="kv-row"><span>Regla sintáctica</span><span class="mono-font">${esc(macula.rule)}</span></div>` : ''}
+              ${macula.junctionEs ? `<div class="kv-row"><span>Articulación</span><span>${esc(macula.junctionEs)}</span></div>` : ''}
+              ${macula.discontinuous ? `<div class="kv-row"><span>Discontinuidad</span><span>Sí (palabras separadas en el texto)</span></div>` : ''}
+              ${macula.rule ? `
+                <div class="kv-row">
+                  <span>Regla sintáctica</span>
+                  <span>${esc(macula.ruleLabelEs || macula.rule)} <span class="mono-font muted">(${esc(macula.rule)})</span></span>
+                </div>
+                ${macula.ruleExplainEs ? `<div class="muted" style="font-size:11px;margin-top:-2px">${esc(macula.ruleExplainEs)}</div>` : ''}
+              ` : ''}
 
               ${macula.frameEntries?.length ? `
                 <div class="divider-subtle"></div>
@@ -325,24 +337,69 @@ export function renderWordInspector(container, { isSidebar = false } = {}) {
                 <div class="flow-row">${renderTargetChipList(macula.participantTargets, isHeb)}</div>
               ` : ''}
 
-              ${macula.syntaxPath?.length ? `
-                <div class="divider-subtle"></div>
-                <div style="font-size:12px;font-weight:700">Ruta en el árbol sintáctico (wg)</div>
-                <div class="flow-row">
-                  ${macula.syntaxPath.map((g) => {
-                    const details = [
-                      g.classEs || g.class,
-                      g.roleEs ? `[${g.roleEs}]` : '',
-                      g.clauseTypeEs ? `· ${g.clauseTypeEs}` : '',
-                      g.rule ? `· ${g.rule}` : '',
-                      g.articular ? '· articular' : '',
-                      g.junctionEs ? `· ${g.junctionEs}` : '',
-                      g.predicationEs ? `· ${g.predicationEs}` : ''
-                    ].filter(Boolean).join(' ');
-                    return `<span class="tag-badge">${esc(details)}</span>`;
-                  }).join('')}
-                </div>
-              ` : ''}
+              ${macula.syntaxPath?.length ? (() => {
+                // Show innermost (closest to this word) layers first so every box relates directly to the selected word
+                const layers = [...macula.syntaxPath].reverse();
+                const primaryLayers = layers.slice(0, 3);
+                const outerLayers = layers.slice(3);
+                const fontCls = isHeb ? 'hebrew-font' : 'greek-font';
+                const dirAttr = isHeb ? ' dir="rtl"' : '';
+                const renderLayerCard = (g, idx) => {
+                  const heading = [
+                    `${idx + 1}. ${g.ruleLabelEs || g.classEs || g.class}`,
+                    g.roleEs ? `· ${g.roleEs}` : ''
+                  ].filter(Boolean).join(' ');
+                  const meta = [
+                    g.clauseTypeEs || '',
+                    g.junctionEs || '',
+                    g.predicationEs || '',
+                    g.articular ? 'Con artículo definido' : ''
+                  ].filter(Boolean).join(' · ');
+                  const dirClass = isHeb ? ' rtl' : '';
+                  const miniHtml = Array.isArray(g.tokens) && g.tokens.length
+                    ? `
+                      <div class="macula-mini-flow${dirClass}">
+                        ${g.tokens.map((t) => `
+                          <span class="macula-mini-tile">
+                            <span class="${fontCls} macula-mini-form">${esc(t.form || '')}</span>
+                            ${t.translit ? `<span class="macula-mini-translit">${esc(t.translit)}</span>` : ''}
+                            ${t.gloss ? `<span class="macula-mini-gloss">${esc(t.gloss)}</span>` : ''}
+                          </span>
+                        `).join('')}
+                        ${g.truncated ? `<span class="muted" style="align-self:center;font-size:12px">…</span>` : ''}
+                      </div>
+                      ${g.glossSummary ? `<div class="macula-gloss-line">«${esc(g.glossSummary)}${g.truncated ? '…' : ''}»</div>` : ''}
+                    `
+                    : (g.preview ? `<div class="${fontCls}"${dirAttr} style="font-size:13px;line-height:1.45">${esc(g.preview)}</div>` : '');
+                  return `
+                    <div class="subtle-box" style="padding:7px 9px;display:flex;flex-direction:column;gap:3px">
+                      <div style="display:flex;justify-content:space-between;align-items:baseline;gap:6px;flex-wrap:wrap">
+                        <strong style="font-size:11px">${esc(heading)}</strong>
+                        ${g.rule ? `<span class="mono-font muted" style="font-size:10px">${esc(g.rule)}</span>` : ''}
+                      </div>
+                      ${miniHtml}
+                      ${g.ruleExplainEs ? `<div class="muted" style="font-size:11px;line-height:1.35">${esc(g.ruleExplainEs)}</div>` : ''}
+                      ${meta ? `<div class="muted" style="font-size:10px">${esc(meta)}</div>` : ''}
+                    </div>
+                  `;
+                };
+                return `
+                  <div class="divider-subtle"></div>
+                  <div style="font-size:12px;font-weight:700">Grupos gramaticales que contienen esta palabra</div>
+                  <div class="muted" style="font-size:11px">De la unidad más cercana hacia la oración completa.</div>
+                  <div style="display:flex;flex-direction:column;gap:5px;margin-top:4px">
+                    ${primaryLayers.map((g, i) => renderLayerCard(g, i)).join('')}
+                  </div>
+                  ${outerLayers.length ? `
+                    <details class="subtle-box" style="margin-top:6px;padding:6px 8px">
+                      <summary style="cursor:pointer;font-size:11px;font-weight:700">Ver ${outerLayers.length} capa${outerLayers.length === 1 ? '' : 's'} más amplia${outerLayers.length === 1 ? '' : 's'} del versículo</summary>
+                      <div style="display:flex;flex-direction:column;gap:5px;margin-top:6px">
+                        ${outerLayers.map((g, i) => renderLayerCard(g, i + primaryLayers.length)).join('')}
+                      </div>
+                    </details>
+                  ` : ''}
+                `;
+              })() : ''}
 
               ${maculaSemanticRows.length ? `
                 <div class="divider-subtle"></div>

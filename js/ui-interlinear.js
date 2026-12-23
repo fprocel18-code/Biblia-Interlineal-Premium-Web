@@ -20,6 +20,7 @@ import {
   clearVerseReturnStack
 } from './store.js';
 import { openBookPickerDialog, openNumberPickerDialog, openNoteEditorDialog } from './ui-dialogs.js';
+import { MACULA_ROLE_DESCRIPTIONS, getMaculaGlossaryEntries } from './macula-repo.js';
 
 function getFilteredCatalog() {
   if (state.testamentFilter === 'LXX') return state.catalog.filter((b) => b.testament === 'LXX');
@@ -118,6 +119,55 @@ function renderParallelVersionsAccordion({
   `;
 }
 
+function renderMaculaMiniInterlinear(tokens, isHebrew, truncated = false, fallbackText = '', fallbackTranslit = '', fallbackGloss = '') {
+  const fontClass = isHebrew ? 'hebrew-font' : 'greek-font';
+  const dirClass = isHebrew ? ' rtl' : '';
+  const dirAttr = isHebrew ? ' dir="rtl"' : '';
+
+  if (Array.isArray(tokens) && tokens.length > 0) {
+    return `
+      <div class="macula-mini-flow${dirClass}">
+        ${tokens.map((t) => `
+          <span class="macula-mini-tile">
+            <span class="${fontClass} macula-mini-form">${esc(t.form || '')}</span>
+            ${t.translit ? `<span class="macula-mini-translit">${esc(t.translit)}</span>` : ''}
+            ${t.gloss ? `<span class="macula-mini-gloss">${esc(t.gloss)}</span>` : ''}
+          </span>
+        `).join('')}
+        ${truncated ? `<span class="muted" style="align-self:center;font-size:12px">…</span>` : ''}
+      </div>
+      ${fallbackGloss ? `<div class="macula-gloss-line">«${esc(fallbackGloss)}${truncated ? '…' : ''}»</div>` : ''}
+    `;
+  }
+
+  return `
+    ${fallbackText ? `<div class="${fontClass}"${dirAttr} style="font-size:14px;line-height:1.5">${esc(fallbackText)}</div>` : ''}
+    ${fallbackTranslit ? `<div class="macula-mini-translit" style="font-size:11px">${esc(fallbackTranslit)}</div>` : ''}
+    ${fallbackGloss ? `<div class="macula-gloss-line">«${esc(fallbackGloss)}»</div>` : ''}
+  `;
+}
+
+function renderClauseConstituents(constituents, isHebrew, glossLine = '', truncated = false) {
+  const fontClass = isHebrew ? 'hebrew-font' : 'greek-font';
+  const dirClass = isHebrew ? ' rtl' : '';
+  return `
+    <div class="macula-constituents-row${dirClass}">
+      ${constituents.map((c) => {
+        const roleKey = String(c.role || 'other').toLowerCase().replace(/[^a-z0-9]/g, '');
+        return `
+          <div class="macula-constituent role-${esc(roleKey)}">
+            <span class="macula-role-label">${esc(c.roleEs)}</span>
+            <span class="${fontClass} macula-const-form">${esc(c.text)}${c.truncated ? '…' : ''}</span>
+            ${c.translit ? `<span class="macula-const-translit">${esc(c.translit)}</span>` : ''}
+            ${c.glossEs ? `<span class="macula-const-gloss">${esc(c.glossEs)}</span>` : ''}
+          </div>
+        `;
+      }).join('')}
+    </div>
+    ${glossLine ? `<div class="macula-gloss-line">«${esc(glossLine)}${truncated ? '…' : ''}»</div>` : ''}
+  `;
+}
+
 function renderVerseMaculaSyntaxAccordion(summary, isOpen) {
   if (!summary) return '';
   const roleOrder = [
@@ -132,10 +182,18 @@ function renderVerseMaculaSyntaxAccordion(summary, isOpen) {
     ['pp', 'Preposicional']
   ];
   const nonEmptyRoles = roleOrder
-    .map(([code, label]) => [code, label, summary.roleBuckets?.[code] || []])
-    .filter(([, , items]) => items.length > 0);
+    .map(([code, label]) => [code, label, MACULA_ROLE_DESCRIPTIONS[code] || '', summary.roleBuckets?.[code] || []])
+    .filter(([, , , items]) => items.length > 0);
   const posEntries = Object.entries(summary.posCounts || {}).sort((a, b) => b[1] - a[1]);
-  const fontClass = summary.isHebrew ? 'hebrew-font' : 'greek-font';
+  const posDescriptions = summary.posDescriptions || {};
+  const isHeb = Boolean(summary.isHebrew);
+  const allClauses = summary.clauses || [];
+  // Filter out pure multi-clause coordination containers (like Conj3CL) when their actual clauses are listed right below
+  const displayClauses = allClauses.some((c) => !c.isContainerOnly && c.hasAlignedConstituents)
+    ? allClauses.filter((c) => !c.isContainerOnly)
+    : allClauses;
+  const clauseCount = displayClauses.length;
+  const glossary = getMaculaGlossaryEntries();
 
   return `
     <div class="accordion-section">
@@ -143,10 +201,10 @@ function renderVerseMaculaSyntaxAccordion(summary, isOpen) {
         <div style="min-width:0;flex:1">
           <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
             <span class="accordion-title">Análisis sintáctico MACULA (datos directos del corpus)</span>
-            <span class="tag-badge">${esc(summary.edition)}</span>
+            <span class="tag-badge">${esc(summary.edition === 'Nestle1904' ? 'Nestle 1904' : summary.edition)}</span>
           </div>
           <div class="accordion-subtitle">
-            ${summary.wordCount} tokens${summary.hasSyntaxTree ? ` · ${summary.syntaxGroupCount} raíz(ces) wg · ${(summary.clauses || []).length} cláusula(s)` : ' · respaldo léxico-sintáctico'}
+            ${summary.wordCount} palabras${summary.hasSyntaxTree ? ` · ${clauseCount} cláusula${clauseCount === 1 ? '' : 's'} propia${clauseCount === 1 ? '' : 's'} del versículo` : ' · respaldo léxico-sintáctico'}
           </div>
         </div>
         <span>${isOpen ? ICONS.expandLess : ICONS.expandMore}</span>
@@ -155,27 +213,89 @@ function renderVerseMaculaSyntaxAccordion(summary, isOpen) {
       ${isOpen ? `
         <div class="accordion-body">
           <div class="muted" style="font-size:11px">
-            Datos directos de MACULA (sin inferencias heurísticas de la aplicación). Fuente: ${esc(summary.attribution || summary.edition)}.
+            Datos directos de MACULA con roles alineados, pronunciación y traducción palabra por palabra. Fuente: ${esc(summary.attribution || summary.edition)}.
           </div>
+
+          ${summary.versificationNote ? `
+            <div class="subtle-box" style="font-size:12px;line-height:1.4">
+              <strong>Numeración hebrea:</strong> ${esc(summary.versificationNote)}
+            </div>
+          ` : ''}
+
+          ${summary.parentContextNote ? `
+            <div class="subtle-box" style="font-size:12px;line-height:1.45">
+              <strong>Contexto del versículo:</strong> ${esc(summary.parentContextNote)}
+            </div>
+          ` : ''}
 
           ${posEntries.length ? `
             <div class="subtle-box">
-              <div style="font-size:11px;font-weight:700;margin-bottom:4px">Categorías gramaticales presentes en el versículo</div>
+              <div style="font-size:11px;font-weight:700;margin-bottom:4px">Categorías gramaticales presentes</div>
               <div class="flow-row">
-                ${posEntries.map(([label, cnt]) => `<span class="tag-badge">${esc(label)}: ${cnt}</span>`).join('')}
+                ${posEntries.map(([label, cnt]) => {
+                  const desc = posDescriptions[label] || '';
+                  return `<span class="tag-badge" title="${esc(desc)}">${esc(label)}: ${cnt}</span>`;
+                }).join('')}
               </div>
+            </div>
+          ` : ''}
+
+          ${displayClauses.length ? `
+            <div class="scholar-card compact">
+              <div style="font-size:12px;font-weight:700">Estructura de cláusulas (roles alineados)</div>
+              ${displayClauses.slice(0, 8).map((cl, idx) => {
+                const title = displayClauses.length > 1
+                  ? `${idx + 1}. ${cl.ruleLabelEs || cl.clauseTypeEs || 'Cláusula'}`
+                  : (cl.ruleLabelEs || cl.clauseTypeEs || 'Cláusula');
+                const extraParts = [
+                  cl.clauseTypeEs || '',
+                  cl.roleEs ? `Funciona como: ${cl.roleEs.toLowerCase()}` : '',
+                  cl.predicationEs || '',
+                  cl.junctionEs || ''
+                ].filter(Boolean);
+                return `
+                  <div class="subtle-box" style="display:flex;flex-direction:column;gap:4px">
+                    <div style="display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap">
+                      <strong style="font-size:12px">${esc(title)}</strong>
+                      ${cl.rule ? `<span class="mono-font muted" style="font-size:10px">${esc(cl.rule)}</span>` : ''}
+                    </div>
+                    ${cl.ruleExplainEs ? `<div class="muted" style="font-size:11px;line-height:1.4">${esc(cl.ruleExplainEs)}</div>` : ''}
+                    ${extraParts.length ? `<div class="muted" style="font-size:11px;line-height:1.35">${esc(extraParts.join(' · '))}</div>` : ''}
+                    ${cl.hasAlignedConstituents && cl.constituents?.length
+                      ? renderClauseConstituents(cl.constituents, isHeb, cl.glossEs || '', Boolean(cl.truncated))
+                      : renderMaculaMiniInterlinear(
+                          cl.tokens,
+                          isHeb,
+                          Boolean(cl.truncated),
+                          cl.preview,
+                          cl.translit || '',
+                          cl.glossEs || ''
+                        )}
+                  </div>
+                `;
+              }).join('')}
             </div>
           ` : ''}
 
           ${nonEmptyRoles.length ? `
             <div class="scholar-card compact">
-              <div style="font-size:12px;font-weight:700">Roles sintácticos anotados en el corpus</div>
-              ${nonEmptyRoles.map(([, label, items]) => `
+              <div style="font-size:12px;font-weight:700">Resumen por rol sintáctico</div>
+              ${nonEmptyRoles.map(([, label, desc, items]) => `
                 <div class="subtle-box">
-                  <div style="font-size:11px;font-weight:700">${esc(label)}</div>
-                  <div class="flow-row" style="margin-top:3px">
-                    ${items.slice(0, 8).map((item) => `
-                      <span class="tag-badge ${fontClass}" title="${esc(item.rule || item.ref || '')}">${esc(item.text)}</span>
+                  <div style="font-size:12px;font-weight:700">${esc(label)}</div>
+                  ${desc ? `<div class="muted" style="font-size:11px;margin-top:2px;line-height:1.35">${esc(desc)}</div>` : ''}
+                  <div style="display:flex;flex-direction:column;gap:6px;margin-top:5px">
+                    ${items.slice(0, 6).map((item) => `
+                      <div style="padding:4px 0${items.length > 1 ? ';border-top:1px solid var(--border)' : ''}">
+                        ${renderMaculaMiniInterlinear(
+                          item.tokens,
+                          isHeb,
+                          Boolean(item.truncated),
+                          item.text,
+                          item.translit || '',
+                          item.tokens?.length > 1 ? (item.glossEs || '') : ''
+                        )}
+                      </div>
                     `).join('')}
                   </div>
                 </div>
@@ -183,24 +303,14 @@ function renderVerseMaculaSyntaxAccordion(summary, isOpen) {
             </div>
           ` : ''}
 
-          ${summary.clauses?.length ? `
-            <div class="scholar-card compact">
-              <div style="font-size:12px;font-weight:700">Estructura de cláusulas (árbol wg)</div>
-              ${summary.clauses.slice(0, 10).map((cl) => {
-                const meta = [
-                  cl.clauseTypeEs || cl.clauseType || 'Cláusula',
-                  cl.rule ? `regla ${cl.rule}` : '',
-                  cl.predication ? `pred.: ${cl.predication}` : ''
-                ].filter(Boolean).join(' · ');
-                return `
-                  <div class="subtle-box">
-                    <div class="muted" style="font-size:11px;font-weight:600">${esc(meta)}</div>
-                    <div class="${fontClass}" style="font-size:13px">${esc(cl.preview)}</div>
-                  </div>
-                `;
-              }).join('')}
+          <details class="subtle-box" style="font-size:11px">
+            <summary style="cursor:pointer;font-weight:700;padding:2px 0">Guía rápida de etiquetas MACULA</summary>
+            <div style="display:flex;flex-direction:column;gap:5px;margin-top:6px;line-height:1.4">
+              ${glossary.map(([term, def]) => `
+                <div><strong>${esc(term)}:</strong> <span class="muted">${esc(def)}</span></div>
+              `).join('')}
             </div>
-          ` : ''}
+          </details>
         </div>
       ` : ''}
     </div>
@@ -342,6 +452,13 @@ function renderCorpusVerse(activeBook, currentChapterObj, currentVerseRaw) {
       })}
 
       ${renderVerseMaculaSyntaxAccordion(state.activeVerseMaculaSyntax, Boolean(state.showVerseMaculaSyntax))}
+
+      ${activeBook.testament === 'LXX' ? `
+        <div class="subtle-box" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px">
+          <span class="muted">El análisis sintáctico <strong>MACULA WLC</strong> del Antiguo Testamento se muestra en la edición <strong>Hebreo</strong> (no en la Septuaginta griega LXX).</span>
+          <button type="button" class="btn-text" id="btnSwitchOtHebrewForMacula" style="padding:2px 8px">Ver en Hebreo (WLC)</button>
+        </div>
+      ` : ''}
     </article>
   `;
 }
@@ -662,6 +779,7 @@ export function renderInterlinearScreen(container) {
   });
 
   container.querySelector('#btnSwitchBatch1')?.addEventListener('click', () => setInterlinearMode('BATCH1'));
+  container.querySelector('#btnSwitchOtHebrewForMacula')?.addEventListener('click', () => setOtEdition('HEBREW'));
 
   container.querySelector('#btnAddVerseNote')?.addEventListener('click', () => {
     const ref = computeActiveVerseDisplayRef();

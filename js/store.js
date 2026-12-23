@@ -382,7 +382,7 @@ export async function loadBookById(bookId, jumpTarget = null) {
     let macData = null;
     const usesMacula = book.testament === 'NT' || book.testament === 'HEB';
     if (usesMacula) {
-      if (activeMaculaBook.bookId === bookId && activeMaculaBook.testament === book.testament) {
+      if (activeMaculaBook.bookId === bookId && activeMaculaBook.testament === book.testament && activeMaculaBook.data) {
         macData = activeMaculaBook.data;
       } else {
         macData = await loadMaculaBook(bookId);

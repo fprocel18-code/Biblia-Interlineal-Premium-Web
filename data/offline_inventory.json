@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
   "app": "Biblia Interlineal Premium",
-  "version": "bip-975ceb0323c7",
-  "shellVersion": "shell-8c3c8cb2b012",
-  "generatedAt": "2026-12-23T01:03:24.491Z",
+  "version": "bip-0f77da3c0693",
+  "shellVersion": "shell-a8b6361757b9",
+  "generatedAt": "2026-12-23T01:57:26.708Z",
   "totalFiles": 332,
-  "totalBytes": 109202202,
+  "totalBytes": 109255198,
   "shellFilesCount": 37,
-  "shellBytes": 2784855,
+  "shellBytes": 2837851,
   "fullFilesCount": 295,
   "fullBytes": 106417347,
   "excludedCount": 86,
@@ -23,7 +23,7 @@
     },
     "styles": {
       "count": 1,
-      "bytes": 26190
+      "bytes": 29922
     },
     "core_data": {
       "count": 9,
@@ -67,7 +67,7 @@
     },
     "scripts": {
       "count": 18,
-      "bytes": 360698
+      "bytes": 409962
     }
   },
   "excluded": [
@@ -593,8 +593,8 @@
     },
     {
       "path": "css/style.css",
-      "size": 26190,
-      "sha256": "6671c17c0d9c57ce25ac58087159d97440412f0e146e3c5991b6c5f112dfd3bb",
+      "size": 29922,
+      "sha256": "5f43fb53a92075279a77048d370f31d04da6ae1e8dda2c85744e53f460e69edf",
       "tier": "shell",
       "category": "styles",
       "gzip": false
@@ -2066,7 +2066,7 @@
     {
       "path": "data/macula/index.json",
       "size": 36903,
-      "sha256": "669b538245461ac764a3f24e9a9fef190cacd7c2bf6cefdf6e0caf28a708f9a8",
+      "sha256": "6f01ccfd1395f24f87b2a9bfeba21d553df52a2b29f43e9ae57f7408f29248a5",
       "tier": "full",
       "category": "syntax_macula",
       "gzip": false
@@ -3017,8 +3017,8 @@
     },
     {
       "path": "js/data-loader.js",
-      "size": 13459,
-      "sha256": "3f7a4e26fc340b3c3231cc42152aad2f6e051d2d0451e9c6edd06f8bbbc4470d",
+      "size": 13555,
+      "sha256": "4e49ee06abdea7875adbaea3f12a756aa9d3f1be08d0f1f1f08b694d370d2dbd",
       "tier": "shell",
       "category": "scripts",
       "gzip": false
@@ -3033,8 +3033,8 @@
     },
     {
       "path": "js/macula-repo.js",
-      "size": 25321,
-      "sha256": "6e937664486356afe72509bba6873f2e737242a20608cb69c2a51d36f3704f1d",
+      "size": 63828,
+      "sha256": "ac6669c2a6c0f01f56b1a975497f976fe53905c7fbc1e3476fb032a84ec9d0aa",
       "tier": "shell",
       "category": "scripts",
       "gzip": false
@@ -3057,8 +3057,8 @@
     },
     {
       "path": "js/store.js",
-      "size": 32080,
-      "sha256": "f622738f6808b24f69a01007eb7bdc3af2ca42d6a17e79903385ab1633d7618f",
+      "size": 32105,
+      "sha256": "682e85ae4a473ce21dced78ab9fa4439781caa96ef3eb3610670152d282bd7c3",
       "tier": "shell",
       "category": "scripts",
       "gzip": false
@@ -3105,16 +3105,16 @@
     },
     {
       "path": "js/ui-inspector.js",
-      "size": 24655,
-      "sha256": "b9ede40edc572113d5b3e8a5ac5d0892bcee1d21ba632a798fcd627660e53f9f",
+      "size": 28707,
+      "sha256": "ea5a6c4a26d89fc1d0d9f4c62941d76038dbb7bc1fb6bb1737c1879450338e7c",
       "tier": "shell",
       "category": "scripts",
       "gzip": false
     },
     {
       "path": "js/ui-interlinear.js",
-      "size": 33669,
-      "sha256": "a3502316d7d164d089df76444fd61b6f52d4f4996727d3d50e74c51e9fc21fd5",
+      "size": 40253,
+      "sha256": "4bf2434efd5d76b033301a5624a0b35313fe6f33e873b98a9f6e730c297608ed",
       "tier": "shell",
       "category": "scripts",
       "gzip": false

@@ -2,7 +2,7 @@ const SHELL_CACHE_PREFIX = 'bip-shell-';
 const CORPUS_CACHE = 'bip-corpus-v1';
 
 // BEGIN_AUTO_OFFLINE_CONFIG
-const SHELL_VERSION = 'shell-8c3c8cb2b012';
+const SHELL_VERSION = 'shell-a8b6361757b9';
 const SHELL_ASSETS = [
   "./",
   "./assets/fonts/gentium_plus.ttf",
@@ -52,7 +52,10 @@ function toAbsoluteScopeUrl(relPath) {
 }
 
 function isInventoryRequest(pathname) {
-  return pathname.endsWith('/data/offline_inventory.json');
+  return (
+    pathname.endsWith('/data/offline_inventory.json') ||
+    pathname.endsWith('/data/macula/index.json')
+  );
 }
 
 function isStaticOrDataRequest(pathname) {
@@ -134,6 +137,17 @@ self.addEventListener('activate', (event) => {
         .filter((k) => k.startsWith(SHELL_CACHE_PREFIX) && k !== SHELL_CACHE)
         .map((k) => caches.delete(k))
     );
+    // Actualizar índice MACULA en caché cuando hay conexión para no quedar atascado en un índice antiguo
+    try {
+      const macIdxUrl = toAbsoluteScopeUrl('./data/macula/index.json');
+      const netRes = await fetch(macIdxUrl, { cache: 'no-store' });
+      if (netRes && netRes.ok && netRes.status === 200) {
+        const corpus = await caches.open(CORPUS_CACHE);
+        await corpus.put(macIdxUrl, netRes.clone());
+      }
+    } catch {
+      // Sin conexión: conservar índice MACULA ya guardado
+    }
     await self.clients.claim();
   })());
 });
@@ -164,22 +178,23 @@ self.addEventListener('fetch', (event) => {
   // Ignorar peticiones al propio script del Service Worker
   if (reqUrl.pathname.endsWith('/sw.js')) return;
 
-  // Inventario offline: network-first para detectar actualizaciones, con respaldo en caché para modo avión
+  // Inventario offline e índice MACULA: network-first para detectar actualizaciones, con respaldo en caché para modo avión
   if (isInventoryRequest(reqUrl.pathname)) {
     event.respondWith((async () => {
+      const cleanKey = new URL(reqUrl.pathname, reqUrl.origin).href;
       try {
         const netRes = await fetch(request, { cache: 'no-store' });
         if (netRes && netRes.ok && netRes.status === 200) {
           const corpus = await caches.open(CORPUS_CACHE);
-          await corpus.put(request, netRes.clone());
+          await corpus.put(cleanKey, netRes.clone());
           return netRes;
         }
       } catch {
         // Sin conexión: usar copia en caché
       }
-      const cached = await matchAnyCache(request, { ignoreSearch: true });
+      const cached = await matchAnyCache(cleanKey, { ignoreSearch: true });
       if (cached) return cached;
-      return new Response(JSON.stringify({ error: 'offline_inventory_unavailable' }), {
+      return new Response(JSON.stringify({ error: 'index_unavailable_offline' }), {
         status: 503,
         headers: { 'Content-Type': 'application/json; charset=utf-8' }
       });
