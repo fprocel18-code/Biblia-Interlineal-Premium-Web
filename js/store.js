@@ -27,6 +27,12 @@ import {
 import {
   buildWordMorphDetail
 } from './syntax-analyzer.js';
+import {
+  loadMaculaIndex,
+  loadMaculaBook,
+  matchMaculaVerse,
+  getMaculaBookMetaSync
+} from './macula-repo.js';
 import { showToast } from './utils.js';
 
 const THEME_STORAGE_KEY = 'bip-theme';
@@ -144,6 +150,7 @@ export const state = {
   showMorph: true,
   showOptionsPanel: false,
   showParallelVersions: true,
+  showVerseMaculaSyntax: false,
   parallelVersionsFilter: '',
   expandedBatchNotes: { 1: true },
   expandedBatchParallel: { 1: true },
@@ -168,6 +175,8 @@ export const state = {
   showInspectorSheet: false,
   inspectorHiddenOnDesktop: false,
   activeWordMacula: null,
+  activeWordMaculaMeta: null,
+  activeVerseMaculaSyntax: null,
   activeWordMorphDetail: null,
   activeWordLemmaConcordance: null,
   activeWordConcordance: null,
@@ -198,7 +207,7 @@ export const state = {
   notesSelectedTag: null
 };
 
-let activeMaculaBook = { bookId: null, map: new Map() };
+let activeMaculaBook = { bookId: null, testament: null, data: null };
 let activeMaculaVerseMap = new Map();
 
 export function subscribe(fn) {
@@ -370,17 +379,18 @@ export async function loadBookById(bookId, jumpTarget = null) {
     const book = await loadBook(bookId, state.ntTextFilterMode, state.otTextEdition);
     if (seq !== bookLoadSeq) return;
 
-    let macMap = new Map();
-    if (book.testament === 'NT') {
-      if (activeMaculaBook.bookId === bookId) {
-        macMap = activeMaculaBook.map;
+    let macData = null;
+    const usesMacula = book.testament === 'NT' || book.testament === 'HEB';
+    if (usesMacula) {
+      if (activeMaculaBook.bookId === bookId && activeMaculaBook.testament === book.testament) {
+        macData = activeMaculaBook.data;
       } else {
-        macMap = await loadMaculaBookAnnotations(bookId);
+        macData = await loadMaculaBook(bookId);
         if (seq !== bookLoadSeq) return;
-        activeMaculaBook = { bookId, map: macMap };
+        activeMaculaBook = { bookId, testament: book.testament, data: macData };
       }
     } else {
-      activeMaculaBook = { bookId: null, map: new Map() };
+      activeMaculaBook = { bookId: null, testament: null, data: null };
     }
 
     const reqCh = jumpTarget?.chapterKey || book.chapters?.[0]?.c || '1';
@@ -392,10 +402,16 @@ export async function loadBookById(bookId, jumpTarget = null) {
     state.activeVerseKey = built.verseKey;
     state.activeCorpusWords = built.words;
     state.loadingBook = false;
+    state.activeWordMaculaMeta = usesMacula ? getMaculaBookMetaSync(bookId) : null;
 
-    activeMaculaVerseMap = book.testament === 'NT'
-      ? matchMaculaForVerse(macMap, built.chapterKey, built.verseKey, built.words)
-      : new Map();
+    if (usesMacula && macData) {
+      const matched = matchMaculaVerse(macData, built.chapterKey, built.verseKey, built.words);
+      activeMaculaVerseMap = matched.wordMap;
+      state.activeVerseMaculaSyntax = matched.verseSummary;
+    } else {
+      activeMaculaVerseMap = new Map();
+      state.activeVerseMaculaSyntax = null;
+    }
 
     if (built.words.length) {
       const firstWord = built.words[0];
@@ -490,9 +506,15 @@ export function navigateInBook(chapterKey, verseKey) {
   state.activeVerseKey = built.verseKey;
   state.activeCorpusWords = built.words;
 
-  activeMaculaVerseMap = book.testament === 'NT'
-    ? matchMaculaForVerse(activeMaculaBook.map, built.chapterKey, built.verseKey, built.words)
-    : new Map();
+  const usesMacula = book.testament === 'NT' || book.testament === 'HEB';
+  if (usesMacula && activeMaculaBook.data && activeMaculaBook.bookId === book.id && activeMaculaBook.testament === book.testament) {
+    const matched = matchMaculaVerse(activeMaculaBook.data, built.chapterKey, built.verseKey, built.words);
+    activeMaculaVerseMap = matched.wordMap;
+    state.activeVerseMaculaSyntax = matched.verseSummary;
+  } else {
+    activeMaculaVerseMap = new Map();
+    state.activeVerseMaculaSyntax = null;
+  }
 
   const refStr = computeActiveVerseDisplayRef(book, built.chapterKey, built.verseKey);
   loadParallelVersionsForActiveVerse(book, built.chapterKey, built.verseKey);
@@ -620,6 +642,9 @@ export async function selectWord(word, verseRefDisplay = '', _verseWordsContext 
 
   state.activeWordMacula = !isBatch1Word && state.interlinearMode !== 'BATCH1'
     ? (activeMaculaVerseMap.get(normalizedWord.id) || null)
+    : null;
+  state.activeWordMaculaMeta = !isBatch1Word && state.interlinearMode !== 'BATCH1' && (normalizedWord.corpusSource === 'NT' || normalizedWord.corpusSource === 'HEB')
+    ? getMaculaBookMetaSync(state.activeBookId)
     : null;
   state.activeWordMorphDetail = buildWordMorphDetail(normalizedWord, null);
 
@@ -938,12 +963,13 @@ export async function initializeApp() {
     notify();
   }
 
-  // Phase 2: Background preload dictionaries, gloss maps, grammar rules, and Genesis corpus
+  // Phase 2: Background preload dictionaries, gloss maps, grammar rules, and MACULA index
   try {
     const [tbesg, ntGloss, grammarRules] = await Promise.all([
       loadTbesgAll().catch(() => null),
       loadNtGlossMap().catch(() => null),
-      loadGrammarRules().catch(() => [])
+      loadGrammarRules().catch(() => []),
+      loadMaculaIndex().catch(() => null)
     ]);
     if (tbesg) state.tbesgAll = tbesg;
     if (ntGloss) state.ntGlossMap = ntGloss;

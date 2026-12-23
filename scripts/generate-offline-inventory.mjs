@@ -81,7 +81,7 @@ function classifyCategory(relPath) {
   if (relPath.startsWith('data/books/')) return 'books_greek';
   if (relPath.startsWith('data/nt_hgib_books/')) return 'books_nt_hgib';
   if (relPath.startsWith('data/hebrew_books/')) return 'books_hebrew';
-  if (relPath.startsWith('data/macula_nt/')) return 'syntax_macula';
+  if (relPath.startsWith('data/macula_nt/') || relPath.startsWith('data/macula/')) return 'syntax_macula';
   if (relPath.startsWith('data/parallel_books/')) return 'parallel_bibles';
   if (relPath.startsWith('data/concordance_')) return 'concordances';
   if (relPath.startsWith('data/tflsj/')) return 'lexicon_tflsj';
@@ -144,6 +144,18 @@ for (const item of walkDir(dataDir)) {
       path: rel,
       size: fs.statSync(item.full).size,
       reason: 'precompilada_en_parallel_books_json_gz'
+    });
+    continue;
+  }
+
+  if (
+    rel.startsWith('data/macula/hebrew/wlc/') ||
+    rel.startsWith('data/macula/greek/nestle1904/')
+  ) {
+    excluded.push({
+      path: rel,
+      size: fs.statSync(item.full).size,
+      reason: 'carga_progresiva_bajo_demanda_sw_y_idb'
     });
     continue;
   }

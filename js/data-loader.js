@@ -83,6 +83,7 @@ export const loadLemmaIndex = () => loadSingleton('lemmaIndex', 'lemma_index.jso
 export const loadHebrewLemmaIndex = () => loadSingleton('hebrewLemmaIndex', 'hebrew_lemma_index.json.gz');
 export const loadGrammarRules = () => loadSingleton('grammarRules', 'greek_grammar_rules.json');
 export const loadTegmcMap = () => loadSingleton('tegmcMap', 'stepbible_tegmc.json');
+export const loadMaculaIndex = () => loadSingleton('maculaIndex', 'macula/index.json');
 
 export async function lookupTegmc(morphCode) {
   const code = String(morphCode || '').trim();

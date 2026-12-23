@@ -1,0 +1,69 @@
+name: Comprimir corpus MACULA a .json.gz
+
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - "data/macula/hebrew/wlc/*.json"
+      - "data/macula/greek/nestle1904/*.json"
+
+permissions:
+  contents: write
+
+jobs:
+  compress:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Descargar repositorio
+        uses: actions/checkout@v4
+
+      - name: Configurar Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+
+      - name: Comprimir libros MACULA (.json -> .json.gz) sin tocar manifest.json
+        shell: bash
+        run: |
+          set -euo pipefail
+          shopt -s nullglob
+
+          COMPRESSED=0
+          for DIR in data/macula/hebrew/wlc data/macula/greek/nestle1904; do
+            if [ ! -d "$DIR" ]; then
+              continue
+            fi
+            for FILE in "$DIR"/*.json; do
+              BASE=$(basename "$FILE")
+              if [ "$BASE" = "manifest.json" ]; then
+                continue
+              fi
+              echo "Comprimiendo: $FILE"
+              gzip -9 -f "$FILE"
+              COMPRESSED=$((COMPRESSED + 1))
+            done
+          done
+          echo "Total archivos comprimidos: $COMPRESSED"
+
+      - name: Regenerar índice MACULA e inventario offline
+        shell: bash
+        run: |
+          set -euo pipefail
+          node scripts/build-macula-index.mjs
+          if [ -f scripts/generate-offline-inventory.mjs ]; then
+            node scripts/generate-offline-inventory.mjs
+          fi
+
+      - name: Guardar cambios en GitHub
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/macula data/offline_inventory.json sw.js
+
+          if ! git diff --cached --quiet; then
+            git commit -m "chore(macula): comprimir corpus a .json.gz y actualizar índice"
+            git push
+          else
+            echo "No hubo cambios pendientes."
+          fi

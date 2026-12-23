@@ -15,6 +15,7 @@ const panelLocal = {
   wordId: null,
   expandLexicon: true,
   expandMorph: true,
+  expandMacula: true,
   expandOccurrences: false,
   expandVariants: false,
   showTegmcEn: false
@@ -25,6 +26,7 @@ function ensureWordPanelState(wordId) {
     panelLocal.wordId = wordId;
     panelLocal.expandLexicon = true;
     panelLocal.expandMorph = true;
+    panelLocal.expandMacula = true;
     panelLocal.expandOccurrences = false;
     panelLocal.expandVariants = false;
     panelLocal.showTegmcEn = false;
@@ -45,13 +47,38 @@ function renderAccordionHeader(id, title, subtitle, isOpen) {
   `;
 }
 
+function getMaculaSourceLabel(macula, meta) {
+  const ed = macula?.edition || meta?.edition || '';
+  if (ed === 'WLC') return 'MACULA WLC · AT';
+  if (ed === 'Nestle1904') return 'MACULA Nestle 1904 · NT';
+  if (ed === 'SBLGNT') return 'MACULA SBLGNT · NT';
+  return 'MACULA';
+}
+
+function renderTargetChipList(targets, isHeb) {
+  if (!targets || !targets.length) return '';
+  return targets.map((t) => {
+    const shortRef = t.ref ? t.ref.split(' ').pop() : '';
+    let label = '';
+    if (t.text) {
+      const glossPart = t.glossEs ? ` · «${t.glossEs}»` : '';
+      const suffix = shortRef ? ` (${shortRef}${t.inVerse ? '' : ' · vers. ant.'})` : '';
+      label = `${t.text}${glossPart}${suffix}`;
+    } else {
+      label = `${shortRef || t.id}${t.inVerse ? '' : ' (otro vers.)'}`;
+    }
+    const fontCls = t.text ? (isHeb ? 'hebrew-font' : 'greek-font') : 'mono-font';
+    return `<span class="tag-badge ${fontCls}">${esc(label)}</span>`;
+  }).join('');
+}
+
 export function renderWordInspector(container, { isSidebar = false } = {}) {
   const word = state.selectedWord;
   if (!word) {
     container.innerHTML = `
       <div class="scholar-card">
         <strong style="font-size:16px">Inspector filológico</strong>
-        <p class="muted" style="margin:0">Toca cualquier palabra en el texto interlineal para consultar (A) información léxica Strong y concordancia, (B) morfología (STEP Bible / CCAT / Hebreo), (C) ocurrencias en el libro y (D) variantes textuales.</p>
+        <p class="muted" style="margin:0">Toca cualquier palabra en el texto interlineal para consultar (A) información léxica Strong y concordancia, (B) morfología (STEP Bible / CCAT / Hebreo / MACULA), (C) sintaxis y dependencias MACULA, (D) ocurrencias en el libro y (E) variantes textuales.</p>
       </div>
     `;
     return;
@@ -64,10 +91,47 @@ export function renderWordInspector(container, { isSidebar = false } = {}) {
   const morphDetail = state.activeWordMorphDetail;
   const concReport = state.activeWordConcordance;
   const strongEntry = state.resolvedOpenStrongsKey === word.id ? state.resolvedOpenStrongsEntry : null;
+  const macula = state.activeWordMacula;
+  const macMeta = state.activeWordMaculaMeta;
 
   const occTotal = concReport
     ? concReport.otVerseCount + concReport.ntVerseCount
     : (state.activeWordLemmaConcordance ? state.activeWordLemmaConcordance.lxx + state.activeWordLemmaConcordance.nt : 0);
+
+  const maculaMorphRows = macula ? [
+    ['Código morph', macula.morph],
+    ['Clase / POS', macula.classEs || macula.pos],
+    ['Tipo', macula.type],
+    ['Tema verbal (stem)', macula.stemEs],
+    ['Estado', macula.stateEs],
+    ['Tiempo', macula.tenseEs],
+    ['Voz', macula.voiceEs],
+    ['Modo', macula.moodEs],
+    ['Persona', macula.personEs],
+    ['Género', macula.genderEs],
+    ['Número', macula.numberEs],
+    ['Caso', macula.caseEs],
+    ['Grado', macula.degreeEs],
+    ['Forma normalizada', macula.normalized && macula.normalized !== word.greekForm ? macula.normalized : '']
+  ].filter(([, val]) => Boolean(val)) : [];
+
+  const maculaSemanticRows = macula ? [
+    ['SDBH', macula.sdbh],
+    ['Dominio léxico', macula.lexdomain],
+    ['Dominio central', macula.coredomain],
+    ['Número de acepción', macula.sensenumber],
+    ['Dominio (LN)', macula.domain],
+    ['Louw-Nida', macula.louwNida],
+    ['Paralelo griego (LXX)', macula.greekParallel],
+    ['Strong griego paralelo', macula.greekStrongParallel]
+  ].filter(([, val]) => Boolean(val)) : [];
+
+  const maculaSourceLabel = getMaculaSourceLabel(macula, macMeta);
+  const maculaSubtitle = macula
+    ? `${maculaSourceLabel}${macula.effectiveRoleEs ? ` · ${macula.effectiveRoleEs}` : ''}`
+    : (word.corpusSource === 'HEB' || word.corpusSource === 'NT')
+      ? `${word.corpusSource === 'HEB' ? 'WLC' : 'Nestle 1904'} no disponible para este libro`
+      : 'Solo AT hebreo / NT griego';
 
   const html = `
     <div class="scholar-card" style="gap:10px">
@@ -79,7 +143,9 @@ export function renderWordInspector(container, { isSidebar = false } = {}) {
             <span>Palabra ${word.position}</span>
             <span>·</span>
             <span class="mono-font text-primary" style="font-weight:700">${esc(word.strongsId)}</span>
+            ${macula?.id ? `<span>·</span><span class="mono-font" style="font-size:11px" title="ID de token MACULA">${esc(macula.id)}</span>` : ''}
           </div>
+          ${macula?.reference ? `<div class="mono-font muted" style="font-size:11px;margin-top:2px">MACULA ref: ${esc(macula.reference)}</div>` : ''}
           <div class="${isHeb ? 'hebrew-font' : 'greek-font'}" style="font-size:28px;line-height:34px;font-weight:700;margin-top:2px">
             ${esc(word.greekForm)}
           </div>
@@ -191,11 +257,132 @@ export function renderWordInspector(container, { isSidebar = false } = {}) {
               ` : ''}
             </div>
           ` : ''}
+
+          ${macula?.sourceKind === 'FULL_MACULA' && maculaMorphRows.length ? `
+            <div class="scholar-card compact">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+                <strong style="font-size:12px">Atributos morfológicos directos (${esc(maculaSourceLabel)})</strong>
+                <span class="tag-badge">${esc(macula.language || '')}</span>
+              </div>
+              ${maculaMorphRows.map(([k, v]) => `
+                <div class="kv-row"><span>${esc(k)}</span><span>${esc(v)}</span></div>
+              `).join('')}
+            </div>
+          ` : ''}
         </div>
       ` : ''}
 
-      <!-- Section C: Book Occurrences -->
-      ${renderAccordionHeader('occurrences', `C. Ocurrencias en ${activeBookName}`, `${word.otherLxxUses?.totalInGenesis || 0} apariciones en este libro`, panelLocal.expandOccurrences)}
+      <!-- Section C: MACULA Syntax & Dependencies -->
+      ${renderAccordionHeader('macula', 'C. Sintaxis y dependencias (MACULA)', maculaSubtitle, panelLocal.expandMacula)}
+      ${panelLocal.expandMacula ? `
+        <div class="accordion-body">
+          ${macula ? `
+            <div class="scholar-card compact">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+                <strong style="font-size:12px">${esc(macula.attribution || maculaSourceLabel)}</strong>
+                <span class="tag-badge">${esc(macula.sourceKind === 'SBLGNT_FALLBACK' ? 'Respaldo SBLGNT' : macula.edition)}</span>
+              </div>
+
+              ${macula.effectiveRoleEs ? `
+                <div class="kv-row">
+                  <span>Función anotada${macula.effectiveRoleSource === 'group' ? ' (heredada de grupo)' : ' (directa)'}</span>
+                  <span>${esc(macula.effectiveRoleEs)} <span class="mono-font muted">(${esc(macula.effectiveRole)})</span></span>
+                </div>
+              ` : `<div class="muted" style="font-size:12px">Este token no tiene un atributo directo de rol sintáctico en el árbol.</div>`}
+
+              ${macula.junctionEs ? `<div class="kv-row"><span>Articulación (junction)</span><span>${esc(macula.junctionEs)}</span></div>` : ''}
+              ${macula.discontinuous ? `<div class="kv-row"><span>Discontinuidad</span><span>Sí (discontinuous=true)</span></div>` : ''}
+              ${macula.rule ? `<div class="kv-row"><span>Regla sintáctica</span><span class="mono-font">${esc(macula.rule)}</span></div>` : ''}
+
+              ${macula.frameEntries?.length ? `
+                <div class="divider-subtle"></div>
+                <div style="font-size:12px;font-weight:700">Marco argumental (frame)</div>
+                ${macula.frameEntries.map((fe) => `
+                  <div class="subtle-box">
+                    <div style="font-size:11px;font-weight:700">${esc(fe.label)}</div>
+                    <div class="flow-row" style="margin-top:3px">
+                      ${renderTargetChipList(fe.targets, isHeb)}
+                    </div>
+                  </div>
+                `).join('')}
+              ` : ''}
+
+              ${macula.subjTargets?.length ? `
+                <div class="divider-subtle"></div>
+                <div style="font-size:12px;font-weight:700">Referencia de sujeto (subjref)</div>
+                <div class="flow-row">${renderTargetChipList(macula.subjTargets, isHeb)}</div>
+              ` : ''}
+
+              ${macula.referentTargets?.length ? `
+                <div class="divider-subtle"></div>
+                <div style="font-size:12px;font-weight:700">Referente (referent)</div>
+                <div class="flow-row">${renderTargetChipList(macula.referentTargets, isHeb)}</div>
+              ` : ''}
+
+              ${macula.participantTargets?.length ? `
+                <div class="divider-subtle"></div>
+                <div style="font-size:12px;font-weight:700">Participante (participantref)</div>
+                <div class="flow-row">${renderTargetChipList(macula.participantTargets, isHeb)}</div>
+              ` : ''}
+
+              ${macula.syntaxPath?.length ? `
+                <div class="divider-subtle"></div>
+                <div style="font-size:12px;font-weight:700">Ruta en el árbol sintáctico (wg)</div>
+                <div class="flow-row">
+                  ${macula.syntaxPath.map((g) => {
+                    const details = [
+                      g.classEs || g.class,
+                      g.roleEs ? `[${g.roleEs}]` : '',
+                      g.clauseTypeEs ? `· ${g.clauseTypeEs}` : '',
+                      g.rule ? `· ${g.rule}` : '',
+                      g.articular ? '· articular' : '',
+                      g.junctionEs ? `· ${g.junctionEs}` : '',
+                      g.predicationEs ? `· ${g.predicationEs}` : ''
+                    ].filter(Boolean).join(' ');
+                    return `<span class="tag-badge">${esc(details)}</span>`;
+                  }).join('')}
+                </div>
+              ` : ''}
+
+              ${maculaSemanticRows.length ? `
+                <div class="divider-subtle"></div>
+                <div style="font-size:12px;font-weight:700">Códigos semánticos y paralelos</div>
+                ${maculaSemanticRows.map(([k, v]) => `
+                  <div class="kv-row"><span>${esc(k)}</span><span>${esc(v)}</span></div>
+                `).join('')}
+              ` : ''}
+
+              ${macula.sourceKind === 'SBLGNT_FALLBACK' ? `
+                <div class="subtle-box">
+                  <div class="muted" style="font-size:11px">
+                    Este libro aún no tiene el JSON completo de Nestle 1904 en <code>data/macula/greek/nestle1904/</code>; se muestran los roles, marcos argumentales y códigos Louw-Nida del respaldo compacto SBLGNT (sin árbol sintáctico <code>wg</code>).
+                  </div>
+                </div>
+              ` : ''}
+
+              <div class="muted" style="font-size:11px;margin-top:4px">
+                Los códigos y relaciones proceden directamente de MACULA; las etiquetas en español son únicamente descripciones técnicas de esos códigos.
+              </div>
+            </div>
+          ` : (word.corpusSource === 'HEB' || word.corpusSource === 'NT') ? `
+            <div class="subtle-box">
+              <div style="font-size:12px;font-weight:600">Datos MACULA no presentes para este libro</div>
+              <div class="muted" style="font-size:12px">
+                ${word.corpusSource === 'HEB'
+                  ? `El archivo de ${esc(activeBookName)} aún no está incluido en data/macula/hebrew/wlc/.`
+                  : `El archivo de ${esc(activeBookName)} aún no está incluido en data/macula/greek/nestle1904/ ni en el respaldo SBLGNT.`}
+              </div>
+            </div>
+          ` : `
+            <div class="muted" style="font-size:12px">
+              Los corpus sintácticos MACULA disponibles corresponden al Antiguo Testamento hebreo (WLC) y al Nuevo Testamento griego (Nestle 1904 / SBLGNT).
+            </div>
+          `}
+        </div>
+      ` : ''}
+
+      <!-- Section D: Book Occurrences -->
+      ${renderAccordionHeader('occurrences', `D. Ocurrencias en ${activeBookName}`, `${word.otherLxxUses?.totalInGenesis || 0} apariciones en este libro`, panelLocal.expandOccurrences)}
       ${panelLocal.expandOccurrences ? `
         <div class="accordion-body">
           <div class="muted" style="font-size:11px">${esc(word.otherLxxUses?.corpusNote || '')}</div>
@@ -214,8 +401,8 @@ export function renderWordInspector(container, { isSidebar = false } = {}) {
         </div>
       ` : ''}
 
-      <!-- Section D: Textual Variants -->
-      ${renderAccordionHeader('variants', 'D. Variantes textuales', word.variants ? `${word.variants.length} registro(s)` : word.variantStatus, panelLocal.expandVariants)}
+      <!-- Section E: Textual Variants -->
+      ${renderAccordionHeader('variants', 'E. Variantes textuales', word.variants ? `${word.variants.length} registro(s)` : word.variantStatus, panelLocal.expandVariants)}
       ${panelLocal.expandVariants ? `
         <div class="accordion-body">
           ${word.variants?.length ? word.variants.map((v) => `
@@ -256,6 +443,7 @@ export function renderWordInspector(container, { isSidebar = false } = {}) {
       const map = {
         lexicon: 'expandLexicon',
         morph: 'expandMorph',
+        macula: 'expandMacula',
         occurrences: 'expandOccurrences',
         variants: 'expandVariants'
       };

@@ -118,6 +118,95 @@ function renderParallelVersionsAccordion({
   `;
 }
 
+function renderVerseMaculaSyntaxAccordion(summary, isOpen) {
+  if (!summary) return '';
+  const roleOrder = [
+    ['s', 'Sujeto'],
+    ['v', 'Verbo principal'],
+    ['vc', 'Verbo copulativo'],
+    ['p', 'Predicado nominal'],
+    ['o', 'Objeto directo'],
+    ['o2', 'Segundo objeto'],
+    ['io', 'Objeto indirecto'],
+    ['adv', 'Adverbial'],
+    ['pp', 'Preposicional']
+  ];
+  const nonEmptyRoles = roleOrder
+    .map(([code, label]) => [code, label, summary.roleBuckets?.[code] || []])
+    .filter(([, , items]) => items.length > 0);
+  const posEntries = Object.entries(summary.posCounts || {}).sort((a, b) => b[1] - a[1]);
+  const fontClass = summary.isHebrew ? 'hebrew-font' : 'greek-font';
+
+  return `
+    <div class="accordion-section">
+      <button type="button" class="accordion-trigger" id="btnToggleVerseMaculaSyntax">
+        <div style="min-width:0;flex:1">
+          <div style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+            <span class="accordion-title">Análisis sintáctico MACULA (datos directos del corpus)</span>
+            <span class="tag-badge">${esc(summary.edition)}</span>
+          </div>
+          <div class="accordion-subtitle">
+            ${summary.wordCount} tokens${summary.hasSyntaxTree ? ` · ${summary.syntaxGroupCount} raíz(ces) wg · ${(summary.clauses || []).length} cláusula(s)` : ' · respaldo léxico-sintáctico'}
+          </div>
+        </div>
+        <span>${isOpen ? ICONS.expandLess : ICONS.expandMore}</span>
+      </button>
+
+      ${isOpen ? `
+        <div class="accordion-body">
+          <div class="muted" style="font-size:11px">
+            Datos directos de MACULA (sin inferencias heurísticas de la aplicación). Fuente: ${esc(summary.attribution || summary.edition)}.
+          </div>
+
+          ${posEntries.length ? `
+            <div class="subtle-box">
+              <div style="font-size:11px;font-weight:700;margin-bottom:4px">Categorías gramaticales presentes en el versículo</div>
+              <div class="flow-row">
+                ${posEntries.map(([label, cnt]) => `<span class="tag-badge">${esc(label)}: ${cnt}</span>`).join('')}
+              </div>
+            </div>
+          ` : ''}
+
+          ${nonEmptyRoles.length ? `
+            <div class="scholar-card compact">
+              <div style="font-size:12px;font-weight:700">Roles sintácticos anotados en el corpus</div>
+              ${nonEmptyRoles.map(([, label, items]) => `
+                <div class="subtle-box">
+                  <div style="font-size:11px;font-weight:700">${esc(label)}</div>
+                  <div class="flow-row" style="margin-top:3px">
+                    ${items.slice(0, 8).map((item) => `
+                      <span class="tag-badge ${fontClass}" title="${esc(item.rule || item.ref || '')}">${esc(item.text)}</span>
+                    `).join('')}
+                  </div>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+
+          ${summary.clauses?.length ? `
+            <div class="scholar-card compact">
+              <div style="font-size:12px;font-weight:700">Estructura de cláusulas (árbol wg)</div>
+              ${summary.clauses.slice(0, 10).map((cl) => {
+                const meta = [
+                  cl.clauseTypeEs || cl.clauseType || 'Cláusula',
+                  cl.rule ? `regla ${cl.rule}` : '',
+                  cl.predication ? `pred.: ${cl.predication}` : ''
+                ].filter(Boolean).join(' · ');
+                return `
+                  <div class="subtle-box">
+                    <div class="muted" style="font-size:11px;font-weight:600">${esc(meta)}</div>
+                    <div class="${fontClass}" style="font-size:13px">${esc(cl.preview)}</div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          ` : ''}
+        </div>
+      ` : ''}
+    </div>
+  `;
+}
+
 function renderBatch1Verses() {
   const verses = state.batch1?.verses || [];
   if (!verses.length) {
@@ -251,6 +340,8 @@ function renderCorpusVerse(activeBook, currentChapterObj, currentVerseRaw) {
         triggerAttr: 'id="btnToggleParallelVersions"',
         retryAttr: 'id="btnRetryParallelVersions"'
       })}
+
+      ${renderVerseMaculaSyntaxAccordion(state.activeVerseMaculaSyntax, Boolean(state.showVerseMaculaSyntax))}
     </article>
   `;
 }
@@ -552,6 +643,10 @@ export function renderInterlinearScreen(container) {
 
   container.querySelector('#btnRetryParallelVersions')?.addEventListener('click', () => {
     loadParallelVersionsForActiveVerse();
+  });
+
+  container.querySelector('#btnToggleVerseMaculaSyntax')?.addEventListener('click', () => {
+    setState({ showVerseMaculaSyntax: !state.showVerseMaculaSyntax });
   });
 
   // Batch1 expandable notes

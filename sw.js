@@ -2,7 +2,7 @@ const SHELL_CACHE_PREFIX = 'bip-shell-';
 const CORPUS_CACHE = 'bip-corpus-v1';
 
 // BEGIN_AUTO_OFFLINE_CONFIG
-const SHELL_VERSION = 'shell-1b794a137b08';
+const SHELL_VERSION = 'shell-8c3c8cb2b012';
 const SHELL_ASSETS = [
   "./",
   "./assets/fonts/gentium_plus.ttf",
@@ -26,6 +26,7 @@ const SHELL_ASSETS = [
   "./js/ccat-parser.js",
   "./js/data-loader.js",
   "./js/hebrew-morph.js",
+  "./js/macula-repo.js",
   "./js/main.js",
   "./js/offline-pwa.js",
   "./js/store.js",
