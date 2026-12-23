@@ -2,7 +2,7 @@ const SHELL_CACHE_PREFIX = 'bip-shell-';
 const CORPUS_CACHE = 'bip-corpus-v1';
 
 // BEGIN_AUTO_OFFLINE_CONFIG
-const SHELL_VERSION = 'shell-a8b6361757b9';
+const SHELL_VERSION = 'shell-a19b76248300';
 const SHELL_ASSETS = [
   "./",
   "./assets/fonts/gentium_plus.ttf",
@@ -21,10 +21,17 @@ const SHELL_ASSETS = [
   "./data/genesis_1_1_5.json",
   "./data/greek_grammar_rules.json",
   "./data/nt_gloss_map.json",
+  "./data/nt_lxx_bridge.json.gz",
   "./data/stepbible_tegmc.json",
   "./index.html",
   "./js/ccat-parser.js",
   "./js/data-loader.js",
+  "./js/grammar-engine/alignment-morph.js",
+  "./js/grammar-engine/constructions-syntax.js",
+  "./js/grammar-engine/evidence.js",
+  "./js/grammar-engine/index.js",
+  "./js/grammar-engine/pedagogy.js",
+  "./js/grammar-engine/translation-evaluator.js",
   "./js/hebrew-morph.js",
   "./js/macula-repo.js",
   "./js/main.js",

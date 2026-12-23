@@ -12,6 +12,7 @@ import {
   selectWord,
   computeActiveVerseDisplayRef,
   openGrammarLibrary,
+  openGrammarRuleById,
   addStudyNote,
   loadParallelVersionsForActiveVerse,
   loadBatch1ParallelForVerse,
@@ -28,7 +29,7 @@ function getFilteredCatalog() {
   return state.catalog;
 }
 
-function renderWordTile(word, isSelected) {
+function renderWordTile(word, isSelected, isRelated = false) {
   const isHeb = word.corpusSource === 'HEB';
   const mark = word.editionTag && !word.editionTag.includes('NKO') && !word.editionTag.includes('HGIB')
     ? (word.editionTag === 'NA28' ? ' *' : word.editionTag === 'TR' ? ' +' : ' †')
@@ -39,7 +40,7 @@ function renderWordTile(word, isSelected) {
     : `<span class="word-greek">${esc(word.greekForm)}</span>${mark ? `<span class="word-mark" style="color:${markColor}">${esc(mark)}</span>` : ''}`;
 
   return `
-    <button type="button" class="word-tile ${isSelected ? 'selected' : ''}" data-word-id="${esc(word.id)}">
+    <button type="button" class="word-tile ${isSelected ? 'selected' : (isRelated ? 'is-related' : '')}" data-word-id="${esc(word.id)}">
       <span class="word-form-row">${formHtml}</span>
       ${state.showTranslit && word.transliteration ? `<span class="word-translit">${esc(word.transliteration)}</span>` : ''}
       ${state.showGloss ? `<span class="word-gloss">${esc(word.glossEs || 'sin dato')}</span>` : ''}
@@ -165,6 +166,189 @@ function renderClauseConstituents(constituents, isHebrew, glossLine = '', trunca
       }).join('')}
     </div>
     ${glossLine ? `<div class="macula-gloss-line">«${esc(glossLine)}${truncated ? '…' : ''}»</div>` : ''}
+  `;
+}
+
+function renderEvidenceBadge(ev) {
+  if (!ev) return '';
+  const tone = ev.tone || 'undetermined';
+  const label = ev.label || 'NO DETERMINADO';
+  return `<span class="ev-badge ev-${esc(tone)}" title="${esc(ev.typeDescription || '')}">${esc(label)}</span>`;
+}
+
+function renderVerseGrammarContextPanel(analysis, isOpen) {
+  if (!analysis) return '';
+  const al = analysis.verseAlignment;
+  const constructions = analysis.constructions || [];
+  const evals = analysis.translationComparisons || [];
+  const graph = analysis.syntaxGraph;
+  const rules = analysis.verseRules || [];
+  const isHeb = Boolean(analysis.language === 'hebrew');
+  const fontCls = isHeb ? 'hebrew-font' : 'greek-font';
+
+  const summaryBits = [
+    al?.hasMacula ? `Alineación ${al.edition}: ${al.statusLabel}` : 'Análisis morfológico local',
+    constructions.length ? `${constructions.length} construcción(es)` : '',
+    evals.length ? `${evals.length} comparación(es) de traducción` : ''
+  ].filter(Boolean).join(' · ');
+
+  return `
+    <div class="grammar-context-shell">
+      <button type="button" class="grammar-context-strip" id="btnToggleGrammarContext">
+        <div style="min-width:0;flex:1">
+          <div class="grammar-context-strip-title">Análisis gramatical contextual y evaluación de traducciones</div>
+          <div class="grammar-context-strip-sub">${esc(summaryBits)}</div>
+        </div>
+        <span style="display:inline-flex;color:var(--on-secondary-container)">${isOpen ? ICONS.expandLess : ICONS.expandMore}</span>
+      </button>
+
+      ${isOpen ? `
+        <div class="grammar-context-body">
+          <!-- 1. Integridad y alineación -->
+          ${al ? `
+            <div class="subtle-box" style="display:flex;flex-direction:column;gap:4px">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+                <strong style="font-size:12px">Integridad y alineación del texto</strong>
+                <span class="align-chip ${esc(al.exact > 0 && al.unconfirmed === 0 ? 'exact' : (al.probable > 0 || al.exact > 0 ? 'probable' : 'unconfirmed'))}">${esc(al.statusLabel)}</span>
+              </div>
+              ${al.versificationNote ? `<div class="muted" style="font-size:11px;line-height:1.35">Numeración textual: ${esc(al.versificationNote)}</div>` : ''}
+              ${al.countMismatch ? `<div class="muted" style="font-size:11px;line-height:1.35">${esc(al.countMismatch)}</div>` : ''}
+              <div class="muted" style="font-size:10px">El color verde en la cabecera superior solo indica que hay análisis estructural disponible; nunca señala una interpretación doctrinal como «correcta».</div>
+            </div>
+          ` : ''}
+
+          <!-- 2. Diagrama sintáctico interactivo -->
+          ${graph?.diagramClauses?.length ? `
+            <details class="construction-card" open>
+              <summary>
+                <strong style="font-size:12px">Diagrama sintáctico interactivo (toca un bloque para resaltar)</strong>
+                <span class="ev-badge ev-direct">DATO DIRECTO</span>
+              </summary>
+              <div class="construction-body">
+                <div class="muted" style="font-size:11px">Reutiliza directamente el árbol sintáctico MACULA. Tocar cualquier bloque selecciona y resalta las palabras correspondientes arriba.</div>
+                <div class="diagram-scroll" style="display:flex;flex-direction:column;gap:8px;margin-top:2px">
+                  ${graph.diagramClauses.map((cl) => `
+                    <div class="subtle-box" style="display:flex;flex-direction:column;gap:4px">
+                      <div style="display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap">
+                        <strong style="font-size:11px">${cl.index}. ${esc(cl.label)}</strong>
+                        ${cl.rule ? `<span class="mono-font muted" style="font-size:10px">${esc(cl.rule)}</span>` : ''}
+                      </div>
+                      ${cl.hasAligned ? `
+                        <div class="macula-constituents-row${isHeb ? ' rtl' : ''}">
+                          ${cl.constituents.map((c) => {
+                            const roleKey = String(c.role || 'other').toLowerCase().replace(/[^a-z0-9]/g, '');
+                            const targetId = c.wordIds?.[0] || '';
+                            return `
+                              <button type="button" class="macula-constituent macula-constituent-btn role-${esc(roleKey)}${c.isActive ? ' is-active' : ''}" ${targetId ? `data-word-id="${esc(targetId)}"` : 'disabled'}>
+                                <span class="macula-role-label">${esc(c.roleEs)}</span>
+                                <span class="${fontCls} macula-const-form">${esc(c.text)}${c.truncated ? '…' : ''}</span>
+                                ${c.translit ? `<span class="macula-const-translit">${esc(c.translit)}</span>` : ''}
+                                ${c.glossEs ? `<span class="macula-const-gloss">${esc(c.glossEs)}</span>` : ''}
+                              </button>
+                            `;
+                          }).join('')}
+                        </div>
+                      ` : `<div class="muted" style="font-size:11px">${esc(cl.explain || '')}</div>`}
+                    </div>
+                  `).join('')}
+                </div>
+              </div>
+            </details>
+          ` : ''}
+
+          <!-- 3. Construcciones gramaticales detectadas (9 dimensiones) -->
+          ${constructions.length ? `
+            <div class="scholar-card compact">
+              <div style="font-size:12px;font-weight:700">Construcciones gramaticales presentes (${constructions.length})</div>
+              ${constructions.map((c) => `
+                <details class="construction-card">
+                  <summary>
+                    <span style="font-size:12px;font-weight:700;min-width:0;flex:1">${esc(c.name)}</span>
+                    ${renderEvidenceBadge(c.evidence)}
+                  </summary>
+                  <div class="construction-body">
+                    ${c.snippet ? `<div class="${fontCls}"${isHeb ? ' dir="rtl"' : ''} style="font-size:14px;font-weight:600">${esc(c.snippet)}</div>` : ''}
+                    <div><strong>Explicación sencilla:</strong> ${esc(c.simpleDef)}</div>
+                    <div><strong>Definición técnica:</strong> ${esc(c.technicalDef)}</div>
+                    <div><strong>Condiciones:</strong> ${esc(c.conditions)}</div>
+                    <div><strong>Evidencia en este versículo:</strong> ${esc(c.textualEvidence)}</div>
+                    <div><strong>Ejemplo bíblico:</strong> <span class="${fontCls}">${esc(c.bibleExample)}</span></div>
+                    <div><strong>Posibles excepciones:</strong> ${esc(c.exceptions)}</div>
+                    <div><strong>Errores frecuentes:</strong> ${esc(c.commonMistakes)}</div>
+                    <div><strong>Qué puede demostrar:</strong> ${esc(c.canProve)}</div>
+                    <div><strong>Qué NO puede demostrar:</strong> ${esc(c.cannotProve)}</div>
+                    <div class="muted" style="font-size:11px">Fuente: ${esc(c.evidence?.source || '')}</div>
+                    ${c.relatedRuleId ? `
+                      <div>
+                        <button type="button" class="pill-btn" data-open-rule="${esc(c.relatedRuleId)}">Abrir regla completa en Biblioteca Gramatical</button>
+                      </div>
+                    ` : ''}
+                  </div>
+                </details>
+              `).join('')}
+            </div>
+          ` : ''}
+
+          <!-- 4. Comparación de posibilidades de traducción (neutral) -->
+          ${evals.length ? `
+            <div class="scholar-card compact">
+              <div style="font-size:12px;font-weight:700">Comparación de posibilidades de traducción</div>
+              <div class="muted" style="font-size:11px;line-height:1.35">
+                A = gramaticalmente posible · B = gramaticalmente favorecida · C = contextual y semánticamente mejor respaldada · D = incompatible o requiere supuestos adicionales. No favorece posturas doctrinales.
+              </div>
+              ${evals.map((ev) => `
+                <div class="tr-eval-card">
+                  <div style="display:flex;justify-content:space-between;align-items:flex-start;gap:8px;flex-wrap:wrap">
+                    <div>
+                      <div class="${fontCls}"${isHeb ? ' dir="rtl"' : ''} style="font-size:16px;font-weight:700">${esc(ev.expression)}</div>
+                      ${ev.translit ? `<div class="muted" style="font-size:11px;font-style:italic">${esc(ev.translit)}</div>` : ''}
+                    </div>
+                    ${renderEvidenceBadge(ev.evidence)}
+                  </div>
+                  <div style="font-size:12px;line-height:1.45">${esc(ev.simpleIntro)}</div>
+                  <div style="display:flex;flex-direction:column;gap:6px">
+                    ${(ev.alternatives || []).map((alt) => `
+                      <details class="tr-alt-card grade-${esc(alt.grade)}" ${ev.alternatives.length <= 2 ? 'open' : ''}>
+                        <summary style="cursor:pointer;list-style:none">
+                          <div class="tr-grade-row">
+                            <strong style="font-size:13px">«${esc(alt.translation)}»</strong>
+                            <span class="tr-grade-pill grade-${esc(alt.grade)}">${esc(alt.grade)} · ${esc(alt.shortLabel)}</span>
+                          </div>
+                        </summary>
+                        <div style="display:flex;flex-direction:column;gap:4px;margin-top:6px;font-size:11px;line-height:1.4">
+                          <div><strong>Correspondencia:</strong> ${esc(alt.correspondence)}</div>
+                          <div><strong>Estructura sintáctica:</strong> ${esc(alt.syntaxStructure)}</div>
+                          <div><strong>Compatibilidad morfológica:</strong> ${esc(alt.morphCompat)}</div>
+                          <div><strong>Compatibilidad sintáctica:</strong> ${esc(alt.syntaxCompat)}</div>
+                          <div><strong>Compatibilidad semántica:</strong> ${esc(alt.semanticCompat)}</div>
+                          <div><strong>Coherencia contextual:</strong> ${esc(alt.contextCoherence)}</div>
+                          ${alt.pros?.length ? `<div><strong>Argumentos a favor:</strong> ${esc(alt.pros.join(' · '))}</div>` : ''}
+                          ${alt.objections?.length ? `<div><strong>Objeciones / límites:</strong> ${esc(alt.objections.join(' · '))}</div>` : ''}
+                          ${alt.unexplained?.length ? `<div class="muted"><strong>Sin explicar / pendiente:</strong> ${esc(alt.unexplained.join(' · '))}</div>` : ''}
+                        </div>
+                      </details>
+                    `).join('')}
+                  </div>
+                  <div class="muted" style="font-size:10px">Fuente: ${esc(ev.sourceNote)}</div>
+                </div>
+              `).join('')}
+            </div>
+          ` : ''}
+
+          <!-- 5. Reglas de la Biblioteca Gramatical aplicables -->
+          ${rules.length ? `
+            <div class="subtle-box">
+              <div style="font-size:11px;font-weight:700;margin-bottom:5px">Reglas gramaticales vinculadas a este versículo</div>
+              <div class="flow-row">
+                ${rules.map((r) => `
+                  <button type="button" class="pill-btn" data-open-rule="${esc(r.id)}">${esc(r.title)}</button>
+                `).join('')}
+              </div>
+            </div>
+          ` : ''}
+        </div>
+      ` : ''}
+    </div>
   `;
 }
 
@@ -440,7 +624,10 @@ function renderCorpusVerse(activeBook, currentChapterObj, currentVerseRaw) {
       ` : ''}
 
       <div class="word-flow ${isHeb ? 'rtl' : ''}">
-        ${words.map((w) => renderWordTile(w, state.selectedWord?.id === w.id)).join('')}
+        ${(() => {
+          const relatedSet = new Set(state.activeVerseGrammarAnalysis?.syntaxGraph?.relatedWordIds || []);
+          return words.map((w) => renderWordTile(w, state.selectedWord?.id === w.id, relatedSet.has(w.id))).join('');
+        })()}
       </div>
 
       ${renderParallelVersionsAccordion({
@@ -451,11 +638,13 @@ function renderCorpusVerse(activeBook, currentChapterObj, currentVerseRaw) {
         retryAttr: 'id="btnRetryParallelVersions"'
       })}
 
+      ${renderVerseGrammarContextPanel(state.activeVerseGrammarAnalysis, Boolean(state.showGrammarContextPanel))}
+
       ${renderVerseMaculaSyntaxAccordion(state.activeVerseMaculaSyntax, Boolean(state.showVerseMaculaSyntax))}
 
       ${activeBook.testament === 'LXX' ? `
         <div class="subtle-box" style="display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;font-size:12px">
-          <span class="muted">El análisis sintáctico <strong>MACULA WLC</strong> del Antiguo Testamento se muestra en la edición <strong>Hebreo</strong> (no en la Septuaginta griega LXX).</span>
+          <span class="muted"><strong>Septuaginta LXX:</strong> glosas, códigos Strong, morfología TEGMC y referencias semánticas integradas desde el NT griego en vocabulario compartido. El árbol sintáctico <strong>MACULA WLC</strong> del Antiguo Testamento está disponible en la edición <strong>Hebreo</strong>.</span>
           <button type="button" class="btn-text" id="btnSwitchOtHebrewForMacula" style="padding:2px 8px">Ver en Hebreo (WLC)</button>
         </div>
       ` : ''}
@@ -764,6 +953,16 @@ export function renderInterlinearScreen(container) {
 
   container.querySelector('#btnToggleVerseMaculaSyntax')?.addEventListener('click', () => {
     setState({ showVerseMaculaSyntax: !state.showVerseMaculaSyntax });
+  });
+
+  container.querySelector('#btnToggleGrammarContext')?.addEventListener('click', () => {
+    setState({ showGrammarContextPanel: !state.showGrammarContextPanel });
+  });
+
+  container.querySelectorAll('[data-open-rule]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      openGrammarRuleById(btn.getAttribute('data-open-rule'));
+    });
   });
 
   // Batch1 expandable notes

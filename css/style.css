@@ -1548,13 +1548,13 @@ button, input, textarea, select {
 .macula-constituent.role-adv .macula-role-label,
 .macula-constituent.role-pp .macula-role-label { color: var(--text-secondary); }
 
-[data-theme="dark"] .macula-constituent.role-p .macula-role-label { color: #fbbf24; }
-[data-theme="dark"] .macula-constituent.role-o .macula-role-label,
-[data-theme="dark"] .macula-constituent.role-o2 .macula-role-label,
-[data-theme="dark"] .macula-constituent.role-io .macula-role-label { color: #34d399; }
-[data-theme="dark"] .macula-constituent.role-s .macula-role-label { color: #60a5fa; }
-[data-theme="dark"] .macula-constituent.role-v .macula-role-label { color: #38bdf8; }
-[data-theme="dark"] .macula-constituent.role-vc .macula-role-label { color: #a78bfa; }
+body.dark .macula-constituent.role-p .macula-role-label { color: #fbbf24; }
+body.dark .macula-constituent.role-o .macula-role-label,
+body.dark .macula-constituent.role-o2 .macula-role-label,
+body.dark .macula-constituent.role-io .macula-role-label { color: #34d399; }
+body.dark .macula-constituent.role-s .macula-role-label { color: #60a5fa; }
+body.dark .macula-constituent.role-v .macula-role-label { color: #38bdf8; }
+body.dark .macula-constituent.role-vc .macula-role-label { color: #a78bfa; }
 
 .macula-const-form {
   font-size: 15px;
@@ -1574,4 +1574,323 @@ button, input, textarea, select {
   line-height: 1.35;
   font-weight: 600;
   color: var(--primary);
+}
+
+/* Highlight words syntactically related to the selected word */
+.word-tile.is-related {
+  border-color: var(--primary);
+  background: var(--primary-container);
+  box-shadow: 0 0 0 1px rgba(29, 78, 216, 0.2);
+}
+
+body.dark .word-tile.is-related {
+  box-shadow: 0 0 0 1px rgba(96, 165, 250, 0.35);
+}
+
+/* Contextual Grammar Analysis Strip (restored green visual band for availability/structure ONLY) */
+.grammar-context-shell {
+  border: 1px solid var(--border);
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--surface);
+}
+
+.grammar-context-strip {
+  width: 100%;
+  border: 0;
+  border-left: 4px solid var(--secondary);
+  background: var(--secondary-container);
+  color: var(--on-secondary-container);
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  text-align: left;
+  cursor: pointer;
+  font-family: inherit;
+}
+
+.grammar-context-strip:hover {
+  filter: brightness(0.97);
+}
+
+.grammar-context-strip-title {
+  font-size: 13px;
+  font-weight: 700;
+  color: var(--on-secondary-container);
+  line-height: 1.3;
+}
+
+.grammar-context-strip-sub {
+  font-size: 11px;
+  color: var(--text-secondary);
+  margin-top: 2px;
+  line-height: 1.35;
+}
+
+.grammar-context-body {
+  padding: 10px 12px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  border-top: 1px solid var(--border);
+}
+
+/* Neutral evidence & confidence badges (NO green for doctrinal conclusions) */
+.ev-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 7px;
+  border-radius: 6px;
+  font-size: 10px;
+  font-weight: 700;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+
+.ev-badge.ev-direct {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  border-color: var(--primary);
+}
+
+.ev-badge.ev-grounded {
+  background: var(--surface-variant);
+  color: var(--text-primary);
+  border-color: var(--text-muted);
+}
+
+.ev-badge.ev-possibility {
+  background: var(--tertiary-container);
+  color: var(--on-tertiary-container);
+  border-color: var(--tertiary);
+}
+
+.ev-badge.ev-undetermined {
+  background: var(--surface-variant);
+  color: var(--text-secondary);
+  border-color: var(--border);
+}
+
+/* Alignment chips */
+.align-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface-variant);
+  color: var(--text-primary);
+}
+
+.align-chip.exact {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  border-color: var(--primary);
+}
+
+.align-chip.probable {
+  background: var(--tertiary-container);
+  color: var(--on-tertiary-container);
+  border-color: var(--tertiary);
+}
+
+.align-chip.unconfirmed {
+  background: var(--surface-variant);
+  color: var(--text-secondary);
+}
+
+/* Interactive clickable syntax constituent blocks */
+button.macula-constituent-btn {
+  font-family: inherit;
+  text-align: left;
+  cursor: pointer;
+  transition: transform 0.1s ease, box-shadow 0.15s ease;
+}
+
+button.macula-constituent-btn:hover {
+  box-shadow: 0 0 0 1px var(--primary);
+}
+
+button.macula-constituent-btn.is-active {
+  background: var(--primary-container);
+  box-shadow: 0 0 0 2px var(--primary);
+}
+
+/* Progressive explanation accordions */
+.prog-step {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface);
+  overflow: hidden;
+}
+
+.prog-step > summary {
+  cursor: pointer;
+  padding: 7px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-primary);
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+  list-style: none;
+}
+
+.prog-step > summary::-webkit-details-marker {
+  display: none;
+}
+
+.prog-step[open] > summary {
+  background: var(--surface-variant);
+  border-bottom: 1px solid var(--border);
+}
+
+.prog-step-body {
+  padding: 8px 10px;
+  font-size: 12px;
+  line-height: 1.45;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+/* Translation evaluation cards */
+.tr-eval-card {
+  border: 1px solid var(--border);
+  border-radius: 10px;
+  padding: 10px;
+  background: var(--surface);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.tr-alt-card {
+  border: 1px solid var(--border);
+  border-left: 3px solid var(--text-muted);
+  border-radius: 8px;
+  padding: 8px 10px;
+  background: var(--surface-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+}
+
+.tr-alt-card.grade-C { border-left-color: var(--primary); }
+.tr-alt-card.grade-B { border-left-color: var(--text-primary); }
+.tr-alt-card.grade-A { border-left-color: var(--tertiary); }
+.tr-alt-card.grade-D { border-left-color: var(--error); }
+
+.tr-grade-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.tr-grade-pill {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 2px 7px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--surface-variant);
+  color: var(--text-primary);
+}
+
+.tr-grade-pill.grade-C {
+  background: var(--primary-container);
+  color: var(--on-primary-container);
+  border-color: var(--primary);
+}
+
+.tr-grade-pill.grade-A {
+  background: var(--tertiary-container);
+  color: var(--on-tertiary-container);
+  border-color: var(--tertiary);
+}
+
+.tr-grade-pill.grade-D {
+  background: var(--error-container);
+  color: var(--error);
+  border-color: var(--error);
+}
+
+/* Interactive feature chips in morphology */
+.morph-feature-details {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-subtle);
+  overflow: hidden;
+}
+
+.morph-feature-details > summary {
+  cursor: pointer;
+  padding: 6px 9px;
+  font-size: 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+}
+
+.morph-feature-details[open] > summary {
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-variant);
+}
+
+.morph-feature-body {
+  padding: 8px 9px;
+  font-size: 12px;
+  line-height: 1.4;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.construction-card {
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  background: var(--surface-subtle);
+  overflow: hidden;
+}
+
+.construction-card > summary {
+  cursor: pointer;
+  padding: 8px 10px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.construction-card[open] > summary {
+  border-bottom: 1px solid var(--border);
+  background: var(--surface-variant);
+}
+
+.construction-body {
+  padding: 8px 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+/* Horizontal scroll wrapper for compact mobile diagrams */
+.diagram-scroll {
+  overflow-x: auto;
+  -webkit-overflow-scrolling: touch;
+  padding-bottom: 4px;
 }

@@ -50,6 +50,7 @@ const CRITICAL_BOOT_DATA = new Set([
   'data/genesis_1_1_5.json',
   'data/greek_grammar_rules.json',
   'data/nt_gloss_map.json',
+  'data/nt_lxx_bridge.json.gz',
   'data/stepbible_tegmc.json'
 ]);
 

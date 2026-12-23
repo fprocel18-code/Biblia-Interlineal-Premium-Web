@@ -3,6 +3,7 @@ import {
   loadBatch1,
   loadTbesgAll,
   loadNtGlossMap,
+  loadNtLxxBridge,
   loadLemmaIndex,
   loadHebrewLemmaIndex,
   loadGrammarRules,
@@ -33,6 +34,10 @@ import {
   matchMaculaVerse,
   getMaculaBookMetaSync
 } from './macula-repo.js';
+import {
+  analyzeVerseComplete,
+  analyzeWordComplete
+} from './grammar-engine/index.js';
 import { showToast } from './utils.js';
 
 const THEME_STORAGE_KEY = 'bip-theme';
@@ -151,6 +156,7 @@ export const state = {
   showOptionsPanel: false,
   showParallelVersions: true,
   showVerseMaculaSyntax: false,
+  showGrammarContextPanel: true,
   parallelVersionsFilter: '',
   expandedBatchNotes: { 1: true },
   expandedBatchParallel: { 1: true },
@@ -165,6 +171,7 @@ export const state = {
   loadingBook: true,
   tbesgAll: null,
   ntGlossMap: null,
+  ntLxxBridge: null,
   lemmaIndex: null,
   hebrewLemmaIndex: null,
   corpusError: null,
@@ -177,6 +184,8 @@ export const state = {
   activeWordMacula: null,
   activeWordMaculaMeta: null,
   activeVerseMaculaSyntax: null,
+  activeVerseGrammarAnalysis: null,
+  activeWordGrammarAnalysis: null,
   activeWordMorphDetail: null,
   activeWordLemmaConcordance: null,
   activeWordConcordance: null,
@@ -209,6 +218,42 @@ export const state = {
 
 let activeMaculaBook = { bookId: null, testament: null, data: null };
 let activeMaculaVerseMap = new Map();
+
+function recomputeVerseGrammarAnalysis(selectedWordId = null) {
+  const book = state.activeBook;
+  if (!book || !state.activeCorpusWords?.length) {
+    state.activeVerseGrammarAnalysis = null;
+    return;
+  }
+  state.activeVerseGrammarAnalysis = analyzeVerseComplete({
+    bookId: book.id,
+    testament: book.testament,
+    chapterKey: state.activeChapterKey,
+    verseKey: state.activeVerseKey,
+    words: state.activeCorpusWords,
+    wordMap: activeMaculaVerseMap,
+    verseSummary: state.activeVerseMaculaSyntax,
+    selectedWordId,
+    allRules: state.grammarRules || []
+  });
+}
+
+function recomputeWordGrammarAnalysis() {
+  if (!state.selectedWord) {
+    state.activeWordGrammarAnalysis = null;
+    return;
+  }
+  state.activeWordGrammarAnalysis = analyzeWordComplete({
+    word: state.selectedWord,
+    macula: state.activeWordMacula,
+    morphDetail: state.activeWordMorphDetail,
+    strongEntry: state.resolvedOpenStrongsKey === state.selectedWord.id ? state.resolvedOpenStrongsEntry : null,
+    concReport: state.activeWordConcordance,
+    verseAnalysis: state.activeVerseGrammarAnalysis,
+    verseSummary: state.activeVerseMaculaSyntax,
+    allRules: state.grammarRules || []
+  });
+}
 
 export function subscribe(fn) {
   subscribers.add(fn);
@@ -363,9 +408,42 @@ function getVerseWordsList(book, chapterKey, verseKey) {
     occurrenceIndex: occ,
     ntGlossMap: state.ntGlossMap,
     greekStrongGlosses,
-    greekLemmaToStrongs
+    greekLemmaToStrongs,
+    ntLxxBridge: state.ntLxxBridge
   });
   return { chapterKey: ch.c, verseKey: vs.v, words };
+}
+
+async function ensureLexiconResourcesForGreek() {
+  const [tbesg, ntGloss, bridge] = await Promise.all([
+    state.tbesgAll ? Promise.resolve(state.tbesgAll) : loadTbesgAll().catch(() => null),
+    state.ntGlossMap ? Promise.resolve(state.ntGlossMap) : loadNtGlossMap().catch(() => null),
+    state.ntLxxBridge ? Promise.resolve(state.ntLxxBridge) : loadNtLxxBridge().catch(() => null),
+    ensureStrongsLoaded().catch(() => null)
+  ]);
+  if (tbesg && !state.tbesgAll) state.tbesgAll = tbesg;
+  if (ntGloss && !state.ntGlossMap) state.ntGlossMap = ntGloss;
+  if (bridge && !state.ntLxxBridge) state.ntLxxBridge = bridge;
+  state.openStrongsStatus = getStrongsStatus();
+}
+
+function refreshActiveVerseLexicon() {
+  if (!state.activeBook || state.interlinearMode === 'BATCH1') return;
+  const built = getVerseWordsList(state.activeBook, state.activeChapterKey, state.activeVerseKey);
+  state.activeCorpusWords = built.words;
+  if (state.activeWordMaculaMeta && activeMaculaBook.data && activeMaculaBook.bookId === state.activeBook.id) {
+    const matched = matchMaculaVerse(activeMaculaBook.data, built.chapterKey, built.verseKey, built.words);
+    activeMaculaVerseMap = matched.wordMap;
+    state.activeVerseMaculaSyntax = matched.verseSummary;
+  }
+  const prevId = state.selectedWord?.id;
+  const updatedSel = built.words.find((w) => w.id === prevId) || built.words[0] || null;
+  recomputeVerseGrammarAnalysis(updatedSel?.id || null);
+  if (updatedSel) {
+    selectWord(updatedSel, state.selectedVerseRef, built.words, false);
+  } else {
+    notify();
+  }
 }
 
 export async function loadBookById(bookId, jumpTarget = null) {
@@ -376,7 +454,11 @@ export async function loadBookById(bookId, jumpTarget = null) {
   notify();
 
   try {
-    const book = await loadBook(bookId, state.ntTextFilterMode, state.otTextEdition);
+    const isGreekBook = !bookId.startsWith('lxx_') || state.otTextEdition !== 'HEBREW';
+    const [book] = await Promise.all([
+      loadBook(bookId, state.ntTextFilterMode, state.otTextEdition),
+      isGreekBook ? ensureLexiconResourcesForGreek() : Promise.resolve()
+    ]);
     if (seq !== bookLoadSeq) return;
 
     let macData = null;
@@ -412,6 +494,7 @@ export async function loadBookById(bookId, jumpTarget = null) {
       activeMaculaVerseMap = new Map();
       state.activeVerseMaculaSyntax = null;
     }
+    recomputeVerseGrammarAnalysis(built.words[0]?.id || null);
 
     if (built.words.length) {
       const firstWord = built.words[0];
@@ -420,6 +503,7 @@ export async function loadBookById(bookId, jumpTarget = null) {
       await selectWord(firstWord, refStr, built.words, false);
     } else {
       state.selectedWord = null;
+      state.activeWordGrammarAnalysis = null;
       loadParallelVersionsForActiveVerse(book, built.chapterKey, built.verseKey);
       notify();
     }
@@ -515,6 +599,7 @@ export function navigateInBook(chapterKey, verseKey) {
     activeMaculaVerseMap = new Map();
     state.activeVerseMaculaSyntax = null;
   }
+  recomputeVerseGrammarAnalysis(built.words[0]?.id || null);
 
   const refStr = computeActiveVerseDisplayRef(book, built.chapterKey, built.verseKey);
   loadParallelVersionsForActiveVerse(book, built.chapterKey, built.verseKey);
@@ -654,6 +739,10 @@ export async function selectWord(word, verseRefDisplay = '', _verseWordsContext 
   state.loadingConcordance = true;
   state.resolvedOpenStrongsKey = null;
   state.resolvedOpenStrongsEntry = null;
+  if (!isBatch1Word && state.interlinearMode !== 'BATCH1') {
+    recomputeVerseGrammarAnalysis(normalizedWord.id);
+  }
+  recomputeWordGrammarAnalysis();
   notify();
 
   // Asynchronous enrichments in parallel: Strongs, Whole-Bible Concordance, TEGMC
@@ -668,6 +757,7 @@ export async function selectWord(word, verseRefDisplay = '', _verseWordsContext 
       lookupTegmc(normalizedWord.morphCode).then((tegmc) => {
         if (seq === wordSelectSeq && state.selectedWord?.id === targetWordId && tegmc) {
           state.activeWordMorphDetail = buildWordMorphDetail(normalizedWord, tegmc);
+          recomputeWordGrammarAnalysis();
           notify();
         }
       }).catch(() => {})
@@ -681,6 +771,7 @@ export async function selectWord(word, verseRefDisplay = '', _verseWordsContext 
         state.resolvedOpenStrongsKey = targetWordId;
         state.resolvedOpenStrongsEntry = entry;
         state.openStrongsStatus = getStrongsStatus();
+        recomputeWordGrammarAnalysis();
         notify();
       }
     }).catch(() => {
@@ -697,6 +788,7 @@ export async function selectWord(word, verseRefDisplay = '', _verseWordsContext 
       if (seq === wordSelectSeq && state.selectedWord?.id === targetWordId) {
         state.activeWordConcordance = report;
         state.loadingConcordance = false;
+        recomputeWordGrammarAnalysis();
         notify();
       }
     }).catch(() => {
@@ -760,6 +852,19 @@ export function openLemmaInBookSearch(lemmaQuery, bookId = state.activeBookId) {
 export function openGrammarLibrary(tab = 0) {
   state.showGrammarSheet = true;
   state.grammarSheetTab = tab;
+  notify();
+}
+
+export function openGrammarRuleById(ruleId) {
+  if (!ruleId) {
+    openGrammarLibrary(0);
+    return;
+  }
+  state.showGrammarSheet = true;
+  state.grammarSheetTab = 0;
+  state.grammarCategory = 'Todas';
+  state.grammarSearchQuery = '';
+  state.selectedGrammarRuleId = String(ruleId);
   notify();
 }
 
@@ -963,16 +1068,18 @@ export async function initializeApp() {
     notify();
   }
 
-  // Phase 2: Background preload dictionaries, gloss maps, grammar rules, and MACULA index
+  // Phase 2: Background preload dictionaries, gloss maps, NT→LXX bridge, grammar rules, and MACULA index
   try {
-    const [tbesg, ntGloss, grammarRules] = await Promise.all([
+    const [tbesg, ntGloss, ntLxxBridge, grammarRules] = await Promise.all([
       loadTbesgAll().catch(() => null),
       loadNtGlossMap().catch(() => null),
+      loadNtLxxBridge().catch(() => null),
       loadGrammarRules().catch(() => []),
       loadMaculaIndex().catch(() => null)
     ]);
     if (tbesg) state.tbesgAll = tbesg;
     if (ntGloss) state.ntGlossMap = ntGloss;
+    if (ntLxxBridge) state.ntLxxBridge = ntLxxBridge;
     if (grammarRules?.length) state.grammarRules = grammarRules;
     notify();
   } catch {
@@ -983,7 +1090,9 @@ export async function initializeApp() {
   ensureStrongsLoaded()
     .then((status) => {
       state.openStrongsStatus = status;
-      if (state.selectedWord) {
+      if (state.activeBook && state.interlinearMode !== 'BATCH1') {
+        refreshActiveVerseLexicon();
+      } else if (state.selectedWord) {
         selectWord(state.selectedWord, state.selectedVerseRef, null, false);
       } else {
         notify();

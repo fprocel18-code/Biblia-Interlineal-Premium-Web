@@ -55,42 +55,39 @@ const dataLoader = await import('../js/data-loader.js');
 const strongsRepo = await import('../js/strongs-repo.js');
 const store = await import('../js/store.js');
 
-// 1. Complete elimination of removed engine, extensions, green strips, and obsolete symbols
-await check('1. Eliminación total de motor gramatical, extensiones y franjas verdes', () => {
+// 1. Integración del nuevo motor gramatical modular y limpieza de legado obsoleto
+await check('1. Motor gramatical modular integrado y legado obsoleto ausente', () => {
   for (const deadPath of [
     'js/ui-expert-panel.js',
-    'js/grammar-engine',
-    'extensions',
-    'scripts/test-grammar-engine.mjs',
-    'scripts/test-math-reasoning-engine.mjs',
-    'scripts/test-explanation-library.mjs'
+    'extensions'
   ]) {
-    assert.equal(fs.existsSync(path.join(ROOT, deadPath)), false, `Aún existe: ${deadPath}`);
+    assert.equal(fs.existsSync(path.join(ROOT, deadPath)), false, `Aún existe legado: ${deadPath}`);
+  }
+
+  for (const modPath of [
+    'js/grammar-engine/evidence.js',
+    'js/grammar-engine/pedagogy.js',
+    'js/grammar-engine/alignment-morph.js',
+    'js/grammar-engine/constructions-syntax.js',
+    'js/grammar-engine/translation-evaluator.js',
+    'js/grammar-engine/index.js'
+  ]) {
+    assert.equal(fs.existsSync(path.join(ROOT, modPath)), true, `Falta módulo requerido: ${modPath}`);
   }
 
   const forbidden = [
-    'grammar-engine',
     'ui-expert-panel',
     'extensions/',
-    'buildPedagogicalGuide',
-    'analyzeVerseSyntax',
-    'buildWordSyntaxDetail',
-    'recommendRulesForWord',
-    'renderSameStructureSection',
-    'showBeginnerTags',
-    'showVerseSyntaxHelper',
-    'dummiesWordSummary',
-    'dummiesExplanation',
     'con peras y manzanas',
-    'expert-panel',
-    'word-pos-tag'
+    'expert-panel'
   ];
 
   const runtimeFiles = [
     'index.html',
     'css/style.css',
     'sw.js',
-    ...fs.readdirSync(path.join(ROOT, 'js')).map((f) => `js/${f}`)
+    ...fs.readdirSync(path.join(ROOT, 'js')).filter((f) => f.endsWith('.js')).map((f) => `js/${f}`),
+    ...fs.readdirSync(path.join(ROOT, 'js/grammar-engine')).filter((f) => f.endsWith('.js')).map((f) => `js/grammar-engine/${f}`)
   ];
 
   for (const rel of runtimeFiles) {
@@ -100,13 +97,15 @@ await check('1. Eliminación total de motor gramatical, extensiones y franjas ve
     }
   }
 
-  // Confirm no green grammar strips in inspector or grammar viewer
-  for (const uiRel of ['js/ui-inspector.js', 'js/ui-interlinear.js', 'js/ui-grammar.js']) {
-    const text = fs.readFileSync(path.join(ROOT, uiRel), 'utf8');
-    assert.equal(text.includes('var(--secondary-container)'), false, `Franja verde residual en ${uiRel}`);
-  }
+  // Confirm contextual grammar strip in interlinear and Grupos gramaticales preserved in inspector
+  const interlText = fs.readFileSync(path.join(ROOT, 'js/ui-interlinear.js'), 'utf8');
+  assert.ok(interlText.includes('grammar-context-strip'), 'Falta franja verde contextual en interlineal');
+  assert.ok(interlText.includes('Comparación de posibilidades de traducción'), 'Falta evaluador visual de traducciones');
+  const inspText = fs.readFileSync(path.join(ROOT, 'js/ui-inspector.js'), 'utf8');
+  assert.ok(inspText.includes('Grupos gramaticales que contienen esta palabra'), 'Debe preservarse Grupos gramaticales en el inspector');
+  assert.ok(inspText.includes('Explicación paso a paso para principiantes'), 'Falta guía progresiva de 7 pasos en el inspector');
 
-  return `${runtimeFiles.length} archivos runtime limpios sin motor gramatical, extensiones ni franjas verdes`;
+  return `${runtimeFiles.length} archivos runtime verificados con motor modular y franja contextual neutral`;
 });
 
 // 2. Clean exports on core parser/morphology modules
@@ -490,6 +489,72 @@ await check('11. Sin dependencias de APIs de Google Translate ni claves requerid
   assert.ok(!serverText.includes('translation.googleapis.com'), 'server.js no debe llamar a Google Translate API');
   assert.ok(!serverText.includes('/api/translate'), 'server.js no debe exponer rutas /api/translate');
   return 'Servidor y cliente 100% libres de APIs de Google Translate';
+});
+
+// 12. Adaptación Septuaginta (LXX) ← NT griego, Strong, TEGMC y Nestle 1904
+await check('12. Integración Septuaginta (LXX) desde NT griego, Strong y TEGMC', async () => {
+  const ntLxxBridge = await dataLoader.loadNtLxxBridge();
+  assert.ok(ntLxxBridge && ntLxxBridge.lm && ntLxxBridge.ls && ntLxxBridge.nd && ntLxxBridge.pn, 'Falta data/nt_lxx_bridge.json.gz');
+
+  const tegmcVerb = await dataLoader.lookupTegmc('VAI AAI3S');
+  assert.ok(tegmcVerb && tegmcVerb.d, 'CCAT VAI AAI3S debe mapear a STEPBible TEGMC');
+  const tegmcNoun = await dataLoader.lookupTegmc('N1  DSF');
+  assert.ok(tegmcNoun && tegmcNoun.d, 'CCAT N1  DSF debe mapear a STEPBible TEGMC');
+
+  // Verify classic Strong normalization and Attic/unassimilated lemmas in LXX
+  await strongsRepo.ensureStrongsLoaded();
+  const lxxGen = await dataLoader.loadBook('lxx_gen', 'HGIB', 'LXX');
+  const tbesgAll = await dataLoader.loadTbesgAll();
+  const ntGlossMap = await dataLoader.loadNtGlossMap();
+  const strongStatus = strongsRepo.getStrongsStatus();
+  const occGen = dataLoader.getOrBuildBookOccurrences(lxxGen);
+
+  // Génesis 1:1 LXX
+  const gen11 = ccat.buildVerseWordDataList({
+    verse: lxxGen.chapters[0].vs[0],
+    book: lxxGen,
+    chapterKey: '1',
+    verseKey: '1',
+    tbesgAll,
+    occurrenceIndex: occGen,
+    ntGlossMap,
+    greekStrongGlosses: strongStatus.greekStrongGlosses,
+    greekLemmaToStrongs: strongStatus.greekLemmaToStrongs,
+    ntLxxBridge
+  });
+  const epoiesen = gen11.find((w) => w.lemma === 'ποιέω');
+  assert.ok(epoiesen && epoiesen.strongsId === 'G4160', `ποιέω debe resolver G4160 (recibido: ${epoiesen?.strongsId})`);
+  assert.ok(!epoiesen.glossNeedsTranslation && /hiz|hac|cre/i.test(epoiesen.glossEs), `ἐποίησεν debe tener glosa ES desde NT: ${epoiesen?.glossEs}`);
+  assert.ok(epoiesen.ntBridge && epoiesen.ntBridge.louwNida && epoiesen.ntBridge.ntOccCount > 100, 'ἐποίησεν en LXX debe incluir Louw-Nida y conteo NT');
+
+  // Génesis 1:3 LXX (γίγνομαι -> G1096, φῶς -> G5457)
+  const gen13 = ccat.buildVerseWordDataList({
+    verse: lxxGen.chapters[0].vs[2],
+    book: lxxGen,
+    chapterKey: '1',
+    verseKey: '3',
+    tbesgAll,
+    occurrenceIndex: occGen,
+    ntGlossMap,
+    greekStrongGlosses: strongStatus.greekStrongGlosses,
+    greekLemmaToStrongs: strongStatus.greekLemmaToStrongs,
+    ntLxxBridge
+  });
+  const egeneto = gen13.find((w) => w.lemma === 'γίγνομαι');
+  assert.ok(egeneto && egeneto.strongsId === 'G1096', `γίγνομαι debe resolver Strong clásico G1096 (recibido: ${egeneto?.strongsId})`);
+  assert.ok(!egeneto.glossNeedsTranslation && egeneto.glossEs !== 'sin dato', `ἐγένετο debe tener glosa ES (recibido: ${egeneto?.glossEs})`);
+
+  // Store LXX selectWord flow
+  store.setOtEdition('LXX');
+  await store.loadBookById('lxx_gen', { chapterKey: '1', verseKey: '1' });
+  const activeGen = store.state.activeCorpusWords;
+  const activeTheos = activeGen.find((w) => w.strongsId === 'G2316');
+  assert.ok(activeTheos && activeTheos.ntBridge?.louwNida, 'El store en modo LXX debe poblar ntBridge en palabras compartidas');
+  await store.selectWord(activeTheos, 'Génesis 1:1', activeGen, false);
+  assert.ok(store.state.activeWordMorphDetail?.tegmcDescriptionEs, 'Inspector LXX debe incluir descripción TEGMC');
+  assert.ok(store.state.activeWordGrammarAnalysis?.semanticAnalysis?.semanticDomains?.length > 0, 'Semántica LXX debe incluir dominios compartidos del NT');
+
+  return `TEGMC CCAT OK · Gén 1:1 LXX ἐποίησεν (${epoiesen.strongsId} «${epoiesen.glossEs}» LN:${epoiesen.ntBridge.louwNida}) · Gén 1:3 γίγνομαι→${egeneto.strongsId} («${egeneto.glossEs}»)`;
 });
 
 let failed = 0;

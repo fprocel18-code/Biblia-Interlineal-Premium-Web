@@ -109,7 +109,7 @@ function computeBookHits(query) {
             const strongId = w.s || state.tbesgAll?.lemmaToStrongs?.[w.l] || greekLemmaToStrongs?.[w.l] || '';
             const cleanS = strongId.replace(/[A-Za-z]+$/, '');
             const tEntry = state.tbesgAll?.byStrongs?.[strongId] || state.tbesgAll?.byStrongs?.[cleanS];
-            const [g] = resolveWordGloss(w, tEntry, state.ntGlossMap, strongId, greekStrongGlosses);
+            const [g] = resolveWordGloss(w, tEntry, state.ntGlossMap, strongId, greekStrongGlosses, state.ntLxxBridge);
             glossDisplay = g;
           }
           matches.push({

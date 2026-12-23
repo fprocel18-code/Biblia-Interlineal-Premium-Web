@@ -6,7 +6,8 @@ import {
   jumpToBookVerse,
   jumpFromRefString,
   openLemmaInBookSearch,
-  retryStrongsLoad
+  retryStrongsLoad,
+  openGrammarRuleById
 } from './store.js';
 import { formatStrongEntrySpanish } from './strongs-repo.js';
 import { openFullConcordanceDialog, copyTextWithToast } from './ui-dialogs.js';
@@ -93,6 +94,11 @@ export function renderWordInspector(container, { isSidebar = false } = {}) {
   const strongEntry = state.resolvedOpenStrongsKey === word.id ? state.resolvedOpenStrongsEntry : null;
   const macula = state.activeWordMacula;
   const macMeta = state.activeWordMaculaMeta;
+  const wordAnalysis = state.activeWordGrammarAnalysis;
+  const alignment = wordAnalysis?.alignment || null;
+  const morphAnalysis = wordAnalysis?.morphAnalysis || null;
+  const semanticAnalysis = wordAnalysis?.semanticAnalysis || null;
+  const progressiveSteps = wordAnalysis?.progressiveSteps || [];
 
   const occTotal = concReport
     ? concReport.otVerseCount + concReport.ntVerseCount
@@ -131,7 +137,9 @@ export function renderWordInspector(container, { isSidebar = false } = {}) {
     ? `${maculaSourceLabel}${macula.effectiveRoleEs ? ` · ${macula.effectiveRoleEs}` : ''}`
     : (word.corpusSource === 'HEB' || word.corpusSource === 'NT')
       ? `${word.corpusSource === 'HEB' ? 'WLC' : 'Nestle 1904'} no disponible para este libro`
-      : 'Solo AT hebreo / NT griego';
+      : word.ntBridge
+        ? 'LXX (CCAT) · respaldo léxico NT griego'
+        : 'Solo AT hebreo (WLC) / NT griego';
 
   const html = `
     <div class="scholar-card" style="gap:10px">
@@ -146,6 +154,13 @@ export function renderWordInspector(container, { isSidebar = false } = {}) {
             ${macula?.id ? `<span>·</span><span class="mono-font" style="font-size:11px" title="ID de token MACULA">${esc(macula.id)}</span>` : ''}
           </div>
           ${macula?.reference ? `<div class="mono-font muted" style="font-size:11px;margin-top:2px">MACULA ref: ${esc(macula.reference)}</div>` : ''}
+          ${alignment ? `
+            <div style="margin-top:4px;display:flex;align-items:center;gap:6px;flex-wrap:wrap">
+              <span class="align-chip ${esc(alignment.state)}" title="${esc(alignment.description)}">${esc(alignment.label)}</span>
+              ${alignment.evidence ? `<span class="ev-badge ev-${esc(alignment.evidence.tone)}">${esc(alignment.evidence.label)}</span>` : ''}
+            </div>
+            ${alignment.editionDiff ? `<div class="muted" style="font-size:11px;margin-top:2px">${esc(alignment.editionDiff)}</div>` : ''}
+          ` : ''}
           <div class="${isHeb ? 'hebrew-font' : 'greek-font'}" style="font-size:28px;line-height:34px;font-weight:700;margin-top:2px">
             ${esc(word.greekForm)}
           </div>
@@ -167,6 +182,36 @@ export function renderWordInspector(container, { isSidebar = false } = {}) {
           return `<div class="muted" style="font-size:12px">${esc(summary)}</div>`;
         })() : ''}
       </div>
+
+      ${progressiveSteps.length ? `
+        <details class="construction-card">
+          <summary>
+            <strong style="font-size:12px">Explicación paso a paso para principiantes (7 preguntas)</strong>
+            <span class="ev-badge ev-grounded">GUÍA</span>
+          </summary>
+          <div class="construction-body">
+            ${progressiveSteps.map((step) => `
+              <details class="prog-step">
+                <summary>
+                  <span>${esc(step.title)}</span>
+                  <span class="muted" style="font-size:10px;font-weight:500">${esc(step.summary)}</span>
+                </summary>
+                <div class="prog-step-body">
+                  <div>${esc(step.body)}</div>
+                  ${(step.extraItems || []).map((line) => `<div class="muted" style="font-size:11px">• ${esc(line)}</div>`).join('')}
+                  ${(step.ruleIds || []).length ? `
+                    <div class="flow-row" style="margin-top:3px">
+                      ${step.ruleIds.slice(0, 3).map((rid) => `
+                        <button type="button" class="pill-btn" data-insp-open-rule="${esc(rid)}">Ver regla</button>
+                      `).join('')}
+                    </div>
+                  ` : ''}
+                </div>
+              </details>
+            `).join('')}
+          </div>
+        </details>
+      ` : ''}
 
 
       <!-- Section A: Lexicon & Concordance -->
@@ -195,6 +240,51 @@ export function renderWordInspector(container, { isSidebar = false } = {}) {
               <div class="muted" style="font-size:12px">No se encontró entrada directa en el diccionario Strong para ${esc(word.strongsId)}.</div>
             `}
           </div>
+
+          ${word.ntBridge ? `
+            <div class="subtle-box" style="display:flex;flex-direction:column;gap:4px">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+                <strong style="font-size:12px">Puente léxico desde el NT griego</strong>
+                <span class="ev-badge ev-grounded">REFERENCIA NT</span>
+              </div>
+              ${word.ntBridge.ntOccCount > 0 ? `
+                <div style="font-size:12px">
+                  <strong>En el NT griego (Nestle 1904):</strong> ${formatIntEs(word.ntBridge.ntOccCount)} ocurrencia(s)
+                  ${word.ntBridge.ntSample?.ref ? ` · Ej. <strong>${esc(word.ntBridge.ntSample.ref)}</strong>: <span class="greek-font">${esc(word.ntBridge.ntSample.form)}</span> («${esc(word.ntBridge.ntSample.gloss)}»)` : ''}
+                </div>
+              ` : ''}
+              ${word.ntBridge.rootBridge ? `
+                <div style="font-size:12px">
+                  <strong>Raíz compartida en el NT/Strong:</strong>
+                  <span class="greek-font">${esc(word.ntBridge.rootBridge.root)}</span>
+                  (<span class="mono-font">${esc(word.ntBridge.rootBridge.strongsId)}</span>${word.ntBridge.rootBridge.glossEs ? ` · «${esc(word.ntBridge.rootBridge.glossEs)}»` : ''})
+                </div>
+              ` : ''}
+              ${word.ntBridge.hebrewProperStrong ? `
+                <div style="font-size:12px">
+                  <strong>Paralelo hebreo de nombre propio (AT):</strong>
+                  <span class="mono-font">${esc(word.ntBridge.hebrewProperStrong)}</span>
+                </div>
+              ` : ''}
+            </div>
+          ` : ''}
+
+          ${semanticAnalysis ? `
+            <div class="subtle-box" style="display:flex;flex-direction:column;gap:4px">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+                <strong style="font-size:12px">Semántica: diccionario vs contexto</strong>
+                <span class="ev-badge ev-${esc(semanticAnalysis.evidence.tone)}">${esc(semanticAnalysis.evidence.label)}</span>
+              </div>
+              <div style="font-size:12px"><strong>En este versículo:</strong> «${esc(semanticAnalysis.contextualGloss)}»</div>
+              ${semanticAnalysis.lexicalSummary ? `<div style="font-size:12px"><strong>En el diccionario (gama general):</strong> ${esc(semanticAnalysis.lexicalSummary)}</div>` : ''}
+              ${(semanticAnalysis.semanticDomains || []).length && !macula ? `
+                <div class="flow-row" style="margin-top:2px">
+                  ${semanticAnalysis.semanticDomains.map((d) => `<span class="tag-badge">${esc(d.label)}: ${esc(d.value)}</span>`).join('')}
+                </div>
+              ` : ''}
+              <div class="muted" style="font-size:11px">${esc(semanticAnalysis.warning)}</div>
+            </div>
+          ` : ''}
 
           <!-- Whole-Bible Concordance -->
           <div class="scholar-card compact">
@@ -260,6 +350,35 @@ export function renderWordInspector(container, { isSidebar = false } = {}) {
                   </div>
                 </div>
               ` : ''}
+            </div>
+          ` : ''}
+
+          ${morphAnalysis?.features?.some((f) => f.simple || f.technical) ? `
+            <div class="scholar-card compact">
+              <div style="font-size:12px;font-weight:700">¿Qué significa cada rasgo morfológico? (toca para explicar)</div>
+              <div style="display:flex;flex-direction:column;gap:5px">
+                ${morphAnalysis.features.filter((f) => f.simple || f.technical).map((f) => `
+                  <details class="morph-feature-details">
+                    <summary>
+                      <span><strong>${esc(f.label)}:</strong> ${esc(f.value)}</span>
+                      <span class="ev-badge ev-${esc(f.evidenceType === 'DATO_DIRECTO' ? 'direct' : 'grounded')}">${f.evidenceType === 'DATO_DIRECTO' ? 'Directo' : 'Regla'}</span>
+                    </summary>
+                    <div class="morph-feature-body">
+                      ${f.simple ? `<div><strong>Explicación sencilla:</strong> ${esc(f.simple)}</div>` : ''}
+                      ${f.technical ? `<div><strong>Explicación técnica:</strong> ${esc(f.technical)}</div>` : ''}
+                      ${f.whyItMatters ? `<div><strong>Por qué importa:</strong> ${esc(f.whyItMatters)}</div>` : ''}
+                      ${f.commonMistake ? `<div class="muted"><strong>Error frecuente:</strong> ${esc(f.commonMistake)}</div>` : ''}
+                      ${f.extraNote ? `<div class="muted" style="font-size:11px">${esc(f.extraNote)}</div>` : ''}
+                      ${f.example ? `<div class="muted" style="font-size:11px">Ejemplo bíblico: <span class="${isHeb ? 'hebrew-font' : 'greek-font'}">${esc(f.example.text)}</span> (${esc(f.example.ref)}) — ${esc(f.example.note)}</div>` : ''}
+                      ${(f.relatedRuleIds || []).length ? `
+                        <div class="flow-row">
+                          ${f.relatedRuleIds.slice(0, 2).map((rid) => `<button type="button" class="pill-btn" data-insp-open-rule="${esc(rid)}">Ver regla completa</button>`).join('')}
+                        </div>
+                      ` : ''}
+                    </div>
+                  </details>
+                `).join('')}
+              </div>
             </div>
           ` : ''}
 
@@ -431,8 +550,52 @@ export function renderWordInspector(container, { isSidebar = false } = {}) {
               </div>
             </div>
           ` : `
-            <div class="muted" style="font-size:12px">
-              Los corpus sintácticos MACULA disponibles corresponden al Antiguo Testamento hebreo (WLC) y al Nuevo Testamento griego (Nestle 1904 / SBLGNT).
+            <div class="scholar-card compact">
+              <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;flex-wrap:wrap">
+                <strong style="font-size:12px">Respaldo léxico y semántico del NT griego (Nestle 1904 / Strong)</strong>
+                <span class="ev-badge ev-grounded">REFERENCIA NT</span>
+              </div>
+              ${word.ccatPrefix ? `
+                <div class="kv-row">
+                  <span>Descomposición morfológica (CCAT)</span>
+                  <span>${esc(word.decomposition)}</span>
+                </div>
+              ` : ''}
+              ${word.ntBridge?.domain ? `
+                <div class="kv-row">
+                  <span>Dominio semántico (LN · compartido con NT)</span>
+                  <span>${esc(word.ntBridge.domain)}</span>
+                </div>
+              ` : ''}
+              ${word.ntBridge?.louwNida ? `
+                <div class="kv-row">
+                  <span>Código Louw-Nida (compartido con NT)</span>
+                  <span class="mono-font">${esc(word.ntBridge.louwNida)}</span>
+                </div>
+              ` : ''}
+              ${word.ntBridge?.ntOccCount > 0 ? `
+                <div class="kv-row">
+                  <span>Uso en el NT griego (Nestle 1904)</span>
+                  <span>${formatIntEs(word.ntBridge.ntOccCount)} ocurrencia(s)</span>
+                </div>
+              ` : ''}
+              ${word.ntBridge?.ntSample?.ref ? `
+                <div class="subtle-box" style="font-size:12px">
+                  <strong>Muestra en el NT (${esc(word.ntBridge.ntSample.ref)}):</strong>
+                  <span class="greek-font">${esc(word.ntBridge.ntSample.form)}</span>
+                  ${word.ntBridge.ntSample.gloss ? ` · «${esc(word.ntBridge.ntSample.gloss)}»` : ''}
+                </div>
+              ` : ''}
+              ${word.ntBridge?.rootBridge ? `
+                <div class="subtle-box" style="font-size:12px">
+                  <strong>Raíz griega documentada en el NT/Strong:</strong>
+                  <span class="greek-font">${esc(word.ntBridge.rootBridge.root)}</span>
+                  (<span class="mono-font">${esc(word.ntBridge.rootBridge.strongsId)}</span>${word.ntBridge.rootBridge.glossEs ? ` · «${esc(word.ntBridge.rootBridge.glossEs)}»` : ''})
+                </div>
+              ` : ''}
+              <div class="muted" style="font-size:11px;line-height:1.4">
+                La Septuaginta LXX usa morfología griega CCAT enlazada con STEPBible TEGMC y el léxico del NT griego (Strong + Nestle 1904). El árbol sintáctico completo del Antiguo Testamento corresponde a <strong>MACULA WLC</strong> en la edición <strong>AT: Hebreo</strong>.
+              </div>
             </div>
           `}
         </div>
@@ -538,6 +701,12 @@ export function renderWordInspector(container, { isSidebar = false } = {}) {
   });
   container.querySelector('#inspSearchAllBook')?.addEventListener('click', () => {
     openLemmaInBookSearch(word.lemma, state.activeBookId);
+  });
+  container.querySelectorAll('[data-insp-open-rule]').forEach((btn) => {
+    btn.addEventListener('click', () => {
+      setState({ showInspectorSheet: false });
+      openGrammarRuleById(btn.getAttribute('data-insp-open-rule'));
+    });
   });
   container.querySelector('#inspCopyWord')?.addEventListener('click', () => {
     copyTextWithToast(`${word.greekForm} · ${word.lemma} (${word.strongsId}) — ${word.glossEs}`, 'Copiado');

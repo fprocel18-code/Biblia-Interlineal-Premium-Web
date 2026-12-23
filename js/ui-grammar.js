@@ -96,6 +96,16 @@ function renderRulesTab(body) {
           </div>
           <div style="font-size:13px;font-weight:600;color:var(--primary)">${esc(rule.simpleSummary)}</div>
 
+          ${rule.dummiesExplanation ? `
+            <details class="prog-step">
+              <summary>
+                <span>Explicación sencilla (para principiantes)</span>
+                <span class="ev-badge ev-grounded">Nivel 1</span>
+              </summary>
+              <div class="prog-step-body" style="white-space:pre-line">${esc(rule.dummiesExplanation)}</div>
+            </details>
+          ` : ''}
+
           <div style="font-size:13px;line-height:20px">${esc(rule.detailedExplanation)}</div>
 
           ${rule.rigorNote ? `

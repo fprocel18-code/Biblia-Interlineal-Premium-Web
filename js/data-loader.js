@@ -1,6 +1,7 @@
 import {
   buildBookOccurrenceIndex,
-  stripGreekDiacritics
+  stripGreekDiacritics,
+  ccatMorphToTagntCandidates
 } from './ccat-parser.js';
 
 const DATA_BASE = 'data/';
@@ -79,6 +80,7 @@ export const loadCatalog = () => loadSingleton('catalog', 'bible_catalog.json');
 export const loadBatch1 = () => loadSingleton('batch1', 'genesis_1_1_5.json');
 export const loadTbesgAll = () => loadSingleton('tbesg', 'tbesg_all.json');
 export const loadNtGlossMap = () => loadSingleton('ntGloss', 'nt_gloss_map.json');
+export const loadNtLxxBridge = () => loadSingleton('ntLxxBridge', 'nt_lxx_bridge.json.gz');
 export const loadLemmaIndex = () => loadSingleton('lemmaIndex', 'lemma_index.json');
 export const loadHebrewLemmaIndex = () => loadSingleton('hebrewLemmaIndex', 'hebrew_lemma_index.json.gz');
 export const loadGrammarRules = () => loadSingleton('grammarRules', 'greek_grammar_rules.json');
@@ -93,6 +95,9 @@ export async function lookupTegmc(morphCode) {
   if (code.includes('=')) {
     const rightPart = code.slice(code.lastIndexOf('=') + 1).trim();
     if (map[rightPart]) return map[rightPart];
+  }
+  for (const cand of ccatMorphToTagntCandidates(code)) {
+    if (map[cand]) return map[cand];
   }
   return null;
 }

@@ -1,5 +1,10 @@
 import { fetchJsonOrGz } from './data-loader.js';
-import { normalizeStrongCode, stripGreekDiacritics } from './ccat-parser.js';
+import {
+  normalizeStrongCode,
+  stripGreekDiacritics,
+  normalizeGreekKey,
+  expandGreekCandidates
+} from './ccat-parser.js';
 import { stripHebrewMarks } from './hebrew-morph.js';
 
 let greekEntries = [];
@@ -117,7 +122,10 @@ export async function ensureStrongsLoaded() {
           if (!nextGrLemma.has(entry.lemma)) nextGrLemma.set(entry.lemma, entry);
           const stripped = stripGreekDiacritics(entry.lemma);
           if (stripped && !nextGrLemma.has(stripped)) nextGrLemma.set(stripped, entry);
+          const normK = normalizeGreekKey(entry.lemma);
+          if (normK && !nextGrLemma.has(normK)) nextGrLemma.set(normK, entry);
           if (!nextGrLemmaMap[entry.lemma]) nextGrLemmaMap[entry.lemma] = entry.code;
+          if (normK && !nextGrLemmaMap[normK]) nextGrLemmaMap[normK] = entry.code;
         }
         const concise = extractConciseSpanishGloss(entry.strongsDef, entry.kjvDef);
         if (concise) nextGrGlosses[entry.code] = concise;
@@ -194,7 +202,12 @@ export async function lookupStrong(strongCode, fallbackLemma = '', isHebrew = fa
     if (isHebrew) {
       return byHebrewLemma.get(cleanLemma) || byHebrewLemma.get(stripHebrewMarks(cleanLemma)) || null;
     }
-    return byGreekLemma.get(cleanLemma) || byGreekLemma.get(stripGreekDiacritics(cleanLemma)) || null;
+    const direct = byGreekLemma.get(cleanLemma) || byGreekLemma.get(stripGreekDiacritics(cleanLemma));
+    if (direct) return direct;
+    for (const cand of expandGreekCandidates(cleanLemma, { includeVoicePairs: true })) {
+      if (byGreekLemma.has(cand)) return byGreekLemma.get(cand);
+    }
+    return null;
   }
   return null;
 }

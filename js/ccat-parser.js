@@ -65,10 +65,74 @@ const LEMMA_ALIASES = {
   ειπον: 'λεγω',
   γιγνομαι: 'γινομαι',
   γιγνωσκω: 'γινωσκω',
+  επιγιγνωσκω: 'επιγινωσκω',
+  παραγιγνομαι: 'παραγινομαι',
+  αναγιγνωσκω: 'αναγινωσκω',
+  προγιγνωσκω: 'προγινωσκω',
+  συγγιγνωσκω: 'συγγινωσκω',
   ουτωσ: 'ουτω',
   οιδα: 'ειδω',
-  δαυιδ: 'δαυειδ'
+  δαυιδ: 'δαυειδ',
+  εξολεθρευω: 'εξολοθρευω',
+  ολεθρευω: 'ολοθρευω',
+  διαρηγνυμι: 'διαρρηγνυμι',
+  αποριπτω: 'απορριπτω',
+  αποανιζω: 'αφανιζω',
+  περαιρεω: 'περιαιρεω',
+  καιεγω: 'καγω',
+  χειμαρρουσ: 'χειμαρροσ',
+  βορεασ: 'βορρασ',
+  χερουβιν: 'χερουβιμ',
+  χερουβειμ: 'χερουβιμ',
+  λευειτησ: 'λευιτησ',
+  σαλωμων: 'σολομων',
+  μωσησ: 'μωσησ',
+  μωυσησ: 'μωσησ',
+  μωυσηι: 'μωσησ',
+  ηλιου: 'ηλιασ',
+  αβραμ: 'αβρααμ',
+  πιμπλημι: 'πληθω',
+  κρεμαζω: 'κρεμαννυμι',
+  θυμιαζω: 'θυμιαω',
+  ακροσ: 'ακρον',
+  κυκλοσ: 'κυκλω',
+  επισκεπτω: 'επισκεπτομαι',
+  βδελυσσω: 'βδελυσσομαι',
+  αυλιζω: 'αυλιζομαι',
+  ψευδω: 'ψευδομαι',
+  αγαλλιαομαι: 'αγαλλιαω',
+  ευαγγελιζω: 'ευαγγελιζομαι',
+  μανασση: 'μανασσησ',
+  ερευναω: 'εραυναω',
+  τεσσαρακοντα: 'τεσσερακοντα'
 };
+
+const CCAT_COMPOUND_RULES = [
+  [/εκ([αεηιοωυ])/g, 'εξ$1'],
+  [/εν([κγχξ])/g, 'εγ$1'],
+  [/εν([βπφψ])/g, 'εμ$1'],
+  [/εν([λμρ])/g, 'ε$1$1'],
+  [/συν([κγχξ])/g, 'συγ$1'],
+  [/συν([βπφψ])/g, 'συμ$1'],
+  [/συν([λμρ])/g, 'συ$1$1'],
+  [/συνσ/g, 'συσ'],
+  [/παρα([αεηιοωυ])/g, 'παρ$1'],
+  [/απο([αεηιοωυ])/g, 'απ$1'],
+  [/επι([αεηιοωυ])/g, 'επ$1'],
+  [/κατα([αεηιοωυ])/g, 'κατ$1'],
+  [/μετα([αεηιοωυ])/g, 'μετ$1'],
+  [/αντι([αεηιοωυ])/g, 'αντ$1'],
+  [/δια([αεηιοωυ])/g, 'δι$1'],
+  [/υπο([αεηιοωυ])/g, 'υπ$1'],
+  [/ανα([αεηιοωυ])/g, 'αν$1'],
+  [/περι([αεηιοωυ])/g, 'περ$1'],
+  [/γιγν/g, 'γιν'],
+  [/ττ/g, 'σσ'],
+  [/ρρ/g, 'ρσ'],
+  [/μωυσ/g, 'μωσ'],
+  [/ολεθρ/g, 'ολοθρ'],
+  [/([αεηιοωυ])ρ([αεηιοωυ])/g, '$1ρρ$2']
+];
 
 export function stripGreekDiacritics(input) {
   if (!input) return '';
@@ -79,6 +143,130 @@ export function normalizeGreekKey(raw) {
   return stripGreekDiacritics(raw)
     .replace(/ς/g, 'σ')
     .replace(/^[·.,;¶[\]()ʼ'" ]+|[·.,;¶[\]()ʼ'" ]+$/g, '');
+}
+
+export function expandGreekCandidates(raw, { includeVoicePairs = true } = {}) {
+  const base = normalizeGreekKey(raw);
+  if (!base) return [];
+  const out = new Set([base]);
+  if (LEMMA_ALIASES[base]) out.add(LEMMA_ALIASES[base]);
+
+  for (let pass = 0; pass < 2; pass++) {
+    for (const s of [...out]) {
+      for (const [re, sub] of CCAT_COMPOUND_RULES) {
+        const next = s.replace(re, sub);
+        if (next !== s) out.add(next);
+      }
+      if (LEMMA_ALIASES[s]) out.add(LEMMA_ALIASES[s]);
+      if (includeVoicePairs && s.length >= 5) {
+        if (s.endsWith('ω') && !s.endsWith('ομαι')) out.add(`${s.slice(0, -1)}ομαι`);
+        if (s.endsWith('ομαι')) out.add(`${s.slice(0, -4)}ω`);
+        if (s.endsWith('αομαι')) out.add(`${s.slice(0, -5)}αω`);
+        if (s.endsWith('εομαι')) out.add(`${s.slice(0, -5)}εω`);
+        if (s.endsWith('οομαι')) out.add(`${s.slice(0, -5)}οω`);
+      }
+    }
+  }
+  return [...out];
+}
+
+export function extractGreekMorphSig(morphRaw) {
+  const s = String(morphRaw || '').trim();
+  if (!s) return '';
+  if (s.includes('-')) {
+    const segs = s.split('-');
+    if (segs[0] === 'V' && segs[1]) {
+      const tvm = segs[1].replace(/^2/, '');
+      const extra = segs[2] || '';
+      if (tvm.includes('P') && extra.length >= 2) return `VP:${tvm[0]}${extra[0]}${extra[1]}`;
+      if (tvm.includes('N')) return `VN:${tvm[0]}`;
+      if (extra.length >= 2) return `VF:${tvm[0]}${tvm[2] || ''}${extra.slice(0, 2)}`;
+      return `V:${tvm}`;
+    }
+    if (segs[1] && segs[1].length >= 2) return `${segs[0]}:${segs[1].slice(0, 2)}`;
+    return segs[0];
+  }
+  const parts = s.split(/\s+/);
+  const type = parts[0] || '';
+  const parse = parts[1] || '';
+  if (type.startsWith('V') && parse.length >= 3) {
+    const t = parse[0] === 'X' ? 'R' : parse[0] === 'Y' ? 'L' : parse[0];
+    const m = parse[2] === 'D' ? 'M' : parse[2];
+    if (m === 'P' && parse.length >= 5) return `VP:${t}${parse[3]}${parse[4]}`;
+    if (m === 'N') return `VN:${t}`;
+    if (parse.length >= 5) return `VF:${t}${m}${parse[3]}${parse[4]}`;
+    return `V:${t}${parse[1]}${m}`;
+  }
+  if (type === 'RA' && parse.length >= 2) return `T:${parse.slice(0, 2)}`;
+  if (type.startsWith('N') && parse.length >= 2) return `N:${parse.slice(0, 2)}`;
+  if (type.startsWith('A') && parse.length >= 2) return `A:${parse.slice(0, 2)}`;
+  return '';
+}
+
+export function ccatMorphToTagntCandidates(morphRaw) {
+  const trimmed = String(morphRaw || '').trim();
+  if (!trimmed) return [];
+  if (trimmed.includes('-')) return [trimmed];
+  const parts = trimmed.split(/\s+/);
+  const type = parts[0] || '';
+  const parse = parts[1] || '';
+  const out = [];
+
+  if (type === 'P') out.push('PREP');
+  else if (type === 'C') out.push('CONJ');
+  else if (type === 'D') out.push('ADV');
+  else if (type === 'X') out.push('PRT');
+  else if (type === 'I') out.push('INJ');
+  else if (type === 'M') out.push('A-NUI');
+  else if (type.startsWith('C+RP')) out.push('CONJ', 'P-1NS');
+  else if (type === 'RA') {
+    if (parse.length >= 3) out.push(`T-${parse.slice(0, 3)}`);
+    else if (parse.length === 2) {
+      out.push(`T-${parse[0]}${parse[1]}M`, `T-${parse[0]}${parse[1]}F`, `T-${parse[0]}${parse[1]}N`);
+    }
+  } else if (type.startsWith('R')) {
+    const mapR = { RD: 'D', RI: 'I', RP: 'P', RR: 'R', RX: 'R' };
+    const prefix = mapR[type];
+    if (prefix) {
+      if (parse.length === 2) {
+        out.push(`${prefix}-1${parse}`, `${prefix}-2${parse}`);
+      } else if (parse.length >= 3) {
+        out.push(`${prefix}-${parse.slice(0, 3)}`);
+      }
+    }
+  } else if (type.startsWith('N')) {
+    if (parse.length >= 3) out.push(`N-${parse.slice(0, 3)}`, `N-${parse.slice(0, 3)}-P`);
+    else if (parse.length === 2 && 'NGDAV'.includes(parse[0]) && 'SPD'.includes(parse[1])) {
+      out.push(`N-${parse}M-P`, `N-${parse}M`, `N-${parse}F-P`);
+    } else {
+      out.push('N-PRI', 'N-OI');
+    }
+  } else if (type.startsWith('A')) {
+    if (parse.length >= 4) out.push(`A-${parse.slice(0, 3)}-${parse[3]}`);
+    if (parse.length >= 3) out.push(`A-${parse.slice(0, 3)}`);
+  } else if (type.startsWith('V')) {
+    if (parse.length >= 3) {
+      const t = parse[0] === 'X' ? 'R' : parse[0] === 'Y' ? 'L' : parse[0];
+      const v = parse[1];
+      const m = parse[2] === 'D' ? 'M' : parse[2];
+      const prefix2 = (type === 'VB' || type === 'VZ') ? '2' : '';
+      const voiceCands = (v === 'M' || v === 'P') ? [v, 'E', 'D', 'O', 'N', 'M', 'P'] : [v];
+      for (const vc of voiceCands) {
+        if (m === 'P' && parse.length >= 6) {
+          out.push(`V-${prefix2}${t}${vc}P-${parse.slice(3, 6)}`);
+          if (prefix2) out.push(`V-${t}${vc}P-${parse.slice(3, 6)}`);
+        } else if (m === 'N') {
+          out.push(`V-${prefix2}${t}${vc}N`);
+          if (prefix2) out.push(`V-${t}${vc}N`);
+        } else if (parse.length >= 5) {
+          out.push(`V-${prefix2}${t}${vc}${m}-${parse.slice(3, 5)}`);
+          if (prefix2) out.push(`V-${t}${vc}${m}-${parse.slice(3, 5)}`);
+        }
+      }
+    }
+  }
+
+  return [...new Set(out)];
 }
 
 export function normalizeStrongCode(raw, defaultPrefix = 'G') {
@@ -249,17 +437,33 @@ export function decodeCcatMorphToSpanish(morphRaw, preferHgibOrder = false) {
   if (type.startsWith('R') && POS_MAP[type]) {
     const base = POS_MAP[type];
     if (parse.length >= 3) {
+      if ('123'.includes(parse[0]) && CASE_MAP[parse[1]] && NUM_MAP[parse[2]]) {
+        return `${base}, ${parse[0]}.ª persona, ${CASE_MAP[parse[1]]} ${NUM_MAP[parse[2]]}`;
+      }
       const c = CASE_MAP[parse[0]] || parse[0];
       const n = NUM_MAP[parse[1]] || parse[1];
       const g = GEN_MAP[parse[2]] || parse[2];
       return `${base}, ${c} ${n} ${g}`;
     }
+    if (parse.length === 2 && CASE_MAP[parse[0]] && NUM_MAP[parse[1]]) {
+      return `${base}, ${CASE_MAP[parse[0]]} ${NUM_MAP[parse[1]]}`;
+    }
     return base;
   }
-  if (POS_MAP[type]) return POS_MAP[type];
 
   if (type.startsWith('N')) {
-    if (type === 'N') return 'Sustantivo propio indeclinable (transliterado)';
+    if (type === 'N') {
+      if (parse.length >= 3) {
+        const c = CASE_MAP[parse[0]] || parse[0];
+        const n = NUM_MAP[parse[1]] || parse[1];
+        const g = GEN_MAP[parse[2]] || parse[2];
+        return `Sustantivo propio indeclinable (transliterado), ${c} ${n} ${g}`;
+      }
+      if (parse.length === 2 && CASE_MAP[parse[0]] && NUM_MAP[parse[1]]) {
+        return `Sustantivo propio indeclinable (transliterado), ${CASE_MAP[parse[0]]} ${NUM_MAP[parse[1]]}`;
+      }
+      return 'Sustantivo propio indeclinable (transliterado)';
+    }
     const decl = type.startsWith('N1') ? '1.ª decl.'
       : type.startsWith('N2') ? '2.ª decl.'
       : type.startsWith('N3') ? '3.ª decl.' : '';
@@ -311,6 +515,12 @@ export function decodeCcatMorphToSpanish(morphRaw, preferHgibOrder = false) {
     return `Verbo${stemNote}`;
   }
 
+  if (POS_MAP[type]) {
+    if (type === 'D' && parse === 'C') return 'Adverbio, comparativo';
+    if (type === 'D' && parse === 'S') return 'Adverbio, superlativo';
+    return POS_MAP[type];
+  }
+
   return trimmed;
 }
 
@@ -335,34 +545,98 @@ export function cleanPrimaryTbesgGloss(rawGl) {
   return s.trim() || String(rawGl).trim();
 }
 
-export function resolveWordGloss(w, tbesgEntry, ntGlossMap, strongsId = '', greekStrongGlosses = null) {
+function isClassicGreekStrong(code) {
+  const norm = normalizeStrongCode(code, 'G');
+  if (!norm || !norm.startsWith('G')) return false;
+  const num = parseInt(norm.slice(1).replace(/[A-Z]+$/, ''), 10);
+  return num >= 1 && num <= 5624;
+}
+
+function lookupStrongSpanish(strongsId, greekStrongGlosses) {
+  if (!greekStrongGlosses || !strongsId || strongsId === 'sin dato') return '';
+  const normStrong = normalizeStrongCode(strongsId, 'G');
+  const baseStrong = normStrong ? normStrong.replace(/[A-Z]+$/, '') : '';
+  return greekStrongGlosses[strongsId] || (normStrong && greekStrongGlosses[normStrong]) || (baseStrong && greekStrongGlosses[baseStrong]) || '';
+}
+
+export function resolveWordGlossDetailed(w, tbesgEntry, ntGlossMap, strongsId = '', greekStrongGlosses = null, ntLxxBridge = null) {
   const rawNt = w.g ? cleanNtGlossText(w.g) : '';
-  if (rawNt) return [rawNt, false];
+  if (rawNt) return { glossEs: rawNt, needsTranslation: false, source: 'direct' };
+
+  const fCands = expandGreekCandidates(w.f, { includeVoicePairs: false });
+  const lCands = expandGreekCandidates(w.l, { includeVoicePairs: true });
+  const morphSig = extractGreekMorphSig(w.m);
+  const nlRaw = normalizeGreekKey(w.l);
 
   if (ntGlossMap) {
-    const nf = normalizeGreekKey(w.f);
-    const nlRaw = normalizeGreekKey(w.l);
-    const nl = LEMMA_ALIASES[nlRaw] || nlRaw;
-    if (nf && nl && ntGlossMap.fl?.[`${nf}|${nl}`]) {
-      return [ntGlossMap.fl[`${nf}|${nl}`], false];
-    }
-    if (!String(w.m || '').startsWith('V') && nl && ntGlossMap.l?.[nl]) {
-      return [ntGlossMap.l[nl], false];
+    // 1. Exact NT inflected form + lemma across CCAT/Koine orthographic variants
+    for (const fc of fCands) {
+      for (const lc of lCands) {
+        const hit = ntGlossMap.fl?.[`${fc}|${lc}`];
+        if (hit) return { glossEs: hit, needsTranslation: false, source: 'nt_form' };
+      }
     }
   }
 
-  if (greekStrongGlosses && strongsId && strongsId !== 'sin dato') {
-    const normStrong = normalizeStrongCode(strongsId);
-    const strongEs = greekStrongGlosses[strongsId] || (normStrong ? greekStrongGlosses[normStrong] : '');
-    if (strongEs) return [strongEs, false];
+  // 2. NT lemma + compatible grammatical signature (tense/mood/person or case/number)
+  if (ntLxxBridge?.lm && morphSig) {
+    for (const lc of lCands) {
+      const hit = ntLxxBridge.lm[`${lc}|${morphSig}`];
+      if (hit) return { glossEs: hit, needsTranslation: false, source: 'nt_morph' };
+    }
   }
 
+  // 3. NT surface form (catches crasis like κἀγώ lemmatized abnormally in CCAT)
+  if (ntGlossMap?.f) {
+    for (const fc of fCands) {
+      const hit = ntGlossMap.f[fc];
+      if (hit) return { glossEs: hit, needsTranslation: false, source: 'nt_surface' };
+    }
+  }
+
+  // 4. OT Biblical proper names verified against aligned Hebrew OT interlinear
+  const isProperIndec = String(w.m || '').trim() === 'N' || String(w.m || '').trim().startsWith('N ');
+  if (ntLxxBridge?.pn) {
+    const pnHit = ntLxxBridge.pn[nlRaw] || lCands.map((c) => ntLxxBridge.pn[c]).find(Boolean);
+    if (pnHit) {
+      const label = Array.isArray(pnHit) ? pnHit[0] : pnHit;
+      if (label) return { glossEs: label, needsTranslation: false, source: 'hebrew_pn' };
+    }
+  }
+
+  // 5. Classic Greek Strong Dictionary (Spanish) — prefer for non-finite / nominal / classic definitions
+  const strongEs = isProperIndec && !isClassicGreekStrong(strongsId)
+    ? ''
+    : lookupStrongSpanish(strongsId, greekStrongGlosses);
+  if (strongEs && (!String(w.m || '').startsWith('V') || !ntGlossMap?.l)) {
+    return { glossEs: strongEs, needsTranslation: false, source: 'strong_es' };
+  }
+
+  // 6. NT Greek Lemma Gloss (all parts of speech, including verbs!)
+  if (ntGlossMap?.l) {
+    for (const lc of lCands) {
+      const hit = ntGlossMap.l[lc];
+      if (hit) return { glossEs: hit, needsTranslation: false, source: 'nt_lemma' };
+    }
+  }
+
+  // 7. Classic Greek Strong Spanish (including verbs)
+  if (strongEs) {
+    return { glossEs: strongEs, needsTranslation: false, source: 'strong_es' };
+  }
+
+  // 8. English TBESG fallback only when no Spanish source exists
   if (tbesgEntry) {
     const primaryEn = cleanPrimaryTbesgGloss(tbesgEntry.gl);
-    if (primaryEn) return [primaryEn, true];
+    if (primaryEn) return { glossEs: primaryEn, needsTranslation: true, source: 'tbesg_en' };
   }
 
-  return ['sin dato', false];
+  return { glossEs: 'sin dato', needsTranslation: false, source: 'none' };
+}
+
+export function resolveWordGloss(w, tbesgEntry, ntGlossMap, strongsId = '', greekStrongGlosses = null, ntLxxBridge = null) {
+  const res = resolveWordGlossDetailed(w, tbesgEntry, ntGlossMap, strongsId, greekStrongGlosses, ntLxxBridge);
+  return [res.glossEs, res.needsTranslation];
 }
 
 export function buildBookOccurrenceIndex(book) {
@@ -403,9 +677,50 @@ export function buildBookOccurrenceIndex(book) {
   return result;
 }
 
+function resolveGreekStrongId({ w, tbesgAll, greekLemmaToStrongs, ntLxxBridge }) {
+  if (w.s && w.s.length) return w.s;
+
+  const isProperCapitalized = String(w.m || '').trim().startsWith('N ') || String(w.m || '').trim() === 'N'
+    ? /^[Α-ΩἈ-ἏἘ-ἝἨ-ἯἸ-ἿὈ-ὍὙ-ὟὨ-Ὧ]/.test(String(w.l || ''))
+    : false;
+  const lCands = expandGreekCandidates(w.l, { includeVoicePairs: true });
+
+  // 1. Classic Strong from NT/Strong canonical bridge & strongs-repo
+  for (const lc of lCands) {
+    const lsHit = ntLxxBridge?.ls?.[lc];
+    if (lsHit && isClassicGreekStrong(lsHit)) return lsHit;
+    const grHit = greekLemmaToStrongs?.[lc] || greekLemmaToStrongs?.[w.l];
+    if (grHit && isClassicGreekStrong(grHit)) return grHit;
+  }
+
+  // 2. Direct exact lemma in TBESG (classic Strong preferred over extended TBESG)
+  const exactTbesg = tbesgAll?.lemmaToStrongs?.[w.l] || '';
+  if (exactTbesg && isClassicGreekStrong(exactTbesg)) return exactTbesg;
+
+  // 3. Orthographic candidates in TBESG loose map (skip blind loose-stripping on capitalized proper nouns if absent from NT/Strong!)
+  if (!isProperCapitalized && tbesgAll?.looseToStrongs) {
+    for (const lc of lCands) {
+      const hit = tbesgAll.looseToStrongs[lc];
+      if (hit && isClassicGreekStrong(hit)) return hit;
+    }
+    const rawLoose = tbesgAll.looseToStrongs[stripGreekDiacritics(w.l)];
+    if (rawLoose && isClassicGreekStrong(rawLoose)) return rawLoose;
+  }
+
+  // 4. Non-classic extended TBESG fallback (only when classic Strong isn't available)
+  if (exactTbesg) return exactTbesg;
+  if (!isProperCapitalized && tbesgAll?.looseToStrongs) {
+    const rawLoose = tbesgAll.looseToStrongs[stripGreekDiacritics(w.l)];
+    if (rawLoose) return rawLoose;
+  }
+
+  // 5. Proper-name Strong Hebrew bridge note if available (preserve classic Greek Strong absence cleanly)
+  return '';
+}
+
 export function compactWordToWordData({
   w, book, chapterKey, verseKey, index,
-  tbesgAll, occurrenceIndex, ntGlossMap, greekStrongGlosses, greekLemmaToStrongs
+  tbesgAll, occurrenceIndex, ntGlossMap, greekStrongGlosses, greekLemmaToStrongs, ntLxxBridge
 }) {
   const isHebrew = book.testament === 'HEB';
   const isHgib = (book.source || '').toLowerCase().includes('hgib');
@@ -413,22 +728,21 @@ export function compactWordToWordData({
     ? decodeHebrewMorphToSpanish(w.m)
     : decodeCcatMorphToSpanish(w.m, isHgib);
 
-  let strongsId = w.s && w.s.length ? w.s : '';
-  if (!strongsId && !isHebrew) {
-    strongsId =
-      tbesgAll?.lemmaToStrongs?.[w.l] ||
-      tbesgAll?.looseToStrongs?.[stripGreekDiacritics(w.l)] ||
-      greekLemmaToStrongs?.[w.l] ||
-      '';
-  }
+  let strongsId = !isHebrew
+    ? resolveGreekStrongId({ w, tbesgAll, greekLemmaToStrongs, ntLxxBridge })
+    : (w.s && w.s.length ? w.s : '');
   if (!strongsId) strongsId = 'sin dato';
 
+  const normStrongs = strongsId !== 'sin dato' ? (normalizeStrongCode(strongsId, isHebrew ? 'H' : 'G') || strongsId) : '';
   const cleanStrongs = strongsId.replace(/[A-Za-z]+$/, '');
+  const cleanNormStrongs = normStrongs.replace(/[A-Z]+$/, '');
+
   let tbesgEntry = null;
   if (!isHebrew && tbesgAll) {
     tbesgEntry =
       tbesgAll.byStrongs?.[strongsId] ||
       tbesgAll.byStrongs?.[cleanStrongs] ||
+      tbesgAll.byStrongs?.[normStrongs] ||
       (tbesgAll.lemmaToStrongs?.[w.l] ? tbesgAll.byStrongs?.[tbesgAll.lemmaToStrongs[w.l]] : null) ||
       null;
   }
@@ -461,10 +775,45 @@ export function compactWordToWordData({
     ];
   }
 
-  const isLoaded = !isHebrew && (LOADED_LEMMAS.has(String(w.l || '').toLowerCase()) || LOADED_LEMMAS.has(stripGreekDiacritics(w.l)));
-  const [glossEs, glossNeedsTranslation] = resolveWordGloss(
-    w, tbesgEntry, ntGlossMap, strongsId, greekStrongGlosses
+  const glossInfo = resolveWordGlossDetailed(
+    w, tbesgEntry, ntGlossMap, strongsId, greekStrongGlosses, ntLxxBridge
   );
+  const glossEs = glossInfo.glossEs;
+  const glossNeedsTranslation = glossInfo.needsTranslation;
+
+  // Build NT Greek semantic & lexical bridge metadata for LXX words
+  let ntBridge = null;
+  if (!isHebrew && book.testament === 'LXX') {
+    const ndEntry = cleanNormStrongs ? ntLxxBridge?.nd?.[cleanNormStrongs] : null;
+    const nlRaw = normalizeGreekKey(w.l);
+    const pnEntry = ntLxxBridge?.pn?.[nlRaw];
+    let rootBridge = null;
+    if (w.r && w.r !== w.l) {
+      const rootCands = expandGreekCandidates(w.r, { includeVoicePairs: true });
+      for (const rc of rootCands) {
+        const rs = ntLxxBridge?.ls?.[rc] || greekLemmaToStrongs?.[rc];
+        if (rs && isClassicGreekStrong(rs) && rs !== cleanNormStrongs) {
+          const rg = ntGlossMap?.l?.[rc] || lookupStrongSpanish(rs, greekStrongGlosses) || '';
+          rootBridge = { root: w.r, strongsId: rs, glossEs: rg };
+          break;
+        }
+      }
+    }
+    if (ndEntry || rootBridge || pnEntry || ['nt_form', 'nt_morph', 'nt_surface', 'nt_lemma', 'strong_es'].includes(glossInfo.source)) {
+      ntBridge = {
+        glossSource: glossInfo.source,
+        sharedStrong: cleanNormStrongs && isClassicGreekStrong(cleanNormStrongs) ? cleanNormStrongs : '',
+        louwNida: ndEntry?.[0] || '',
+        domain: ndEntry?.[1] || '',
+        ntOccCount: ndEntry?.[2] || 0,
+        ntSample: ndEntry?.[3]
+          ? { ref: ndEntry[3], form: ndEntry[4] || '', gloss: ndEntry[5] || '' }
+          : null,
+        hebrewProperStrong: Array.isArray(pnEntry) ? (pnEntry[1] || '') : '',
+        rootBridge
+      };
+    }
+  }
 
   return {
     id: `${book.id}:${chapterKey}:${verseKey}:${index + 1}`,
@@ -485,9 +834,11 @@ export function compactWordToWordData({
       : `Lema base: ${w.l} · análisis: ${morphAnalysisEs}`,
     glossEs,
     glossNeedsTranslation,
+    glossSource: glossInfo.source,
     isLoadedTerm: false,
     loadedTermNote: null,
     strongsId,
+    ntBridge,
     lexiconTBESG: {
       entry: tbesgEntry?.d || 'sin dato',
       briefEnglishGloss: tbesgEntry?.gl || glossEs
