@@ -1,17 +1,17 @@
 {
   "schemaVersion": 1,
   "app": "Biblia Interlineal Premium",
-  "version": "bip-0801c507136a",
+  "version": "bip-975ceb0323c7",
   "shellVersion": "shell-8c3c8cb2b012",
-  "generatedAt": "2026-12-23T00:55:36.605Z",
+  "generatedAt": "2026-12-23T01:03:24.491Z",
   "totalFiles": 332,
-  "totalBytes": 109200901,
+  "totalBytes": 109202202,
   "shellFilesCount": 37,
   "shellBytes": 2784855,
   "fullFilesCount": 295,
-  "fullBytes": 106416046,
-  "excludedCount": 64,
-  "excludedBytes": 215073745,
+  "fullBytes": 106417347,
+  "excludedCount": 86,
+  "excludedBytes": 137506926,
   "categoryTotals": {
     "fonts": {
       "count": 4,
@@ -47,7 +47,7 @@
     },
     "syntax_macula": {
       "count": 28,
-      "bytes": 885506
+      "bytes": 886807
     },
     "books_nt_hgib": {
       "count": 27,
@@ -97,88 +97,103 @@
       "reason": "extension_no_runtime"
     },
     {
-      "path": "data/macula/greek/nestle1904/1co.json",
-      "size": 4833233,
+      "path": "data/macula/greek/nestle1904/1co.json.gz",
+      "size": 315728,
       "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
     },
     {
-      "path": "data/macula/greek/nestle1904/1jn.json",
-      "size": 1492820,
+      "path": "data/macula/greek/nestle1904/1jn.json.gz",
+      "size": 89268,
       "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
     },
     {
-      "path": "data/macula/greek/nestle1904/1pe.json",
-      "size": 1198376,
+      "path": "data/macula/greek/nestle1904/1pe.json.gz",
+      "size": 85983,
       "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
     },
     {
-      "path": "data/macula/greek/nestle1904/1th.json",
-      "size": 1046644,
+      "path": "data/macula/greek/nestle1904/1th.json.gz",
+      "size": 71354,
       "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
     },
     {
-      "path": "data/macula/greek/nestle1904/1ti.json",
-      "size": 1142628,
+      "path": "data/macula/greek/nestle1904/1ti.json.gz",
+      "size": 83283,
       "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
     },
     {
-      "path": "data/macula/greek/nestle1904/2co.json",
-      "size": 3174787,
+      "path": "data/macula/greek/nestle1904/2co.json.gz",
+      "size": 212003,
       "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
     },
     {
-      "path": "data/macula/greek/nestle1904/2jn.json",
-      "size": 171930,
+      "path": "data/macula/greek/nestle1904/2jn.json.gz",
+      "size": 12495,
       "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
     },
     {
-      "path": "data/macula/greek/nestle1904/2pe.json",
-      "size": 787923,
+      "path": "data/macula/greek/nestle1904/2pe.json.gz",
+      "size": 55642,
       "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
     },
     {
-      "path": "data/macula/greek/nestle1904/2th.json",
-      "size": 581511,
+      "path": "data/macula/greek/nestle1904/2th.json.gz",
+      "size": 40243,
       "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
     },
     {
-      "path": "data/macula/greek/nestle1904/2ti.json",
-      "size": 894956,
+      "path": "data/macula/greek/nestle1904/2ti.json.gz",
+      "size": 65131,
       "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
     },
     {
-      "path": "data/macula/greek/nestle1904/3jn.json",
-      "size": 156653,
+      "path": "data/macula/greek/nestle1904/3jn.json.gz",
+      "size": 12169,
       "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
     },
     {
-      "path": "data/macula/greek/nestle1904/col.json",
-      "size": 1142286,
+      "path": "data/macula/greek/nestle1904/act.json.gz",
+      "size": 928650,
       "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
     },
     {
-      "path": "data/macula/greek/nestle1904/eph.json",
-      "size": 1744310,
+      "path": "data/macula/greek/nestle1904/col.json.gz",
+      "size": 75792,
       "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
     },
     {
-      "path": "data/macula/greek/nestle1904/gal.json",
-      "size": 1597234,
+      "path": "data/macula/greek/nestle1904/eph.json.gz",
+      "size": 115109,
       "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
     },
     {
-      "path": "data/macula/greek/nestle1904/heb.json",
-      "size": 3574841,
+      "path": "data/macula/greek/nestle1904/gal.json.gz",
+      "size": 110584,
       "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
     },
     {
-      "path": "data/macula/greek/nestle1904/jas.json",
-      "size": 1236768,
+      "path": "data/macula/greek/nestle1904/heb.json.gz",
+      "size": 252619,
       "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
     },
     {
-      "path": "data/macula/greek/nestle1904/jud.json",
-      "size": 334004,
+      "path": "data/macula/greek/nestle1904/jas.json.gz",
+      "size": 86566,
+      "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
+    },
+    {
+      "path": "data/macula/greek/nestle1904/jhn.json.gz",
+      "size": 721750,
+      "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
+    },
+    {
+      "path": "data/macula/greek/nestle1904/jud.json.gz",
+      "size": 24344,
+      "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
+    },
+    {
+      "path": "data/macula/greek/nestle1904/luk.json.gz",
+      "size": 943022,
       "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
     },
     {
@@ -187,93 +202,178 @@
       "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
     },
     {
-      "path": "data/macula/greek/nestle1904/mrk.json",
-      "size": 8222554,
+      "path": "data/macula/greek/nestle1904/mat.json.gz",
+      "size": 862371,
       "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
     },
     {
-      "path": "data/macula/greek/nestle1904/phm.json",
-      "size": 238069,
+      "path": "data/macula/greek/nestle1904/mrk.json.gz",
+      "size": 537421,
       "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
     },
     {
-      "path": "data/macula/greek/nestle1904/php.json",
-      "size": 1160971,
+      "path": "data/macula/greek/nestle1904/phm.json.gz",
+      "size": 17232,
       "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
     },
     {
-      "path": "data/macula/greek/nestle1904/rev.json",
-      "size": 6798478,
+      "path": "data/macula/greek/nestle1904/php.json.gz",
+      "size": 80106,
       "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
     },
     {
-      "path": "data/macula/greek/nestle1904/rom.json",
-      "size": 5075218,
+      "path": "data/macula/greek/nestle1904/rev.json.gz",
+      "size": 423578,
       "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
     },
     {
-      "path": "data/macula/greek/nestle1904/tit.json",
-      "size": 484194,
+      "path": "data/macula/greek/nestle1904/rom.json.gz",
+      "size": 328610,
       "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
     },
     {
-      "path": "data/macula/hebrew/wlc/amo.json",
-      "size": 2849569,
+      "path": "data/macula/greek/nestle1904/tit.json.gz",
+      "size": 36250,
       "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
     },
     {
-      "path": "data/macula/hebrew/wlc/dan.json",
-      "size": 8684907,
+      "path": "data/macula/hebrew/wlc/1ch.json.gz",
+      "size": 961656,
       "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
     },
     {
-      "path": "data/macula/hebrew/wlc/ecc.json",
-      "size": 4209573,
+      "path": "data/macula/hebrew/wlc/1ki.json.gz",
+      "size": 1226239,
       "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
     },
     {
-      "path": "data/macula/hebrew/wlc/est.json",
-      "size": 4356138,
+      "path": "data/macula/hebrew/wlc/1sa.json.gz",
+      "size": 1256927,
       "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
     },
     {
-      "path": "data/macula/hebrew/wlc/ezr.json",
-      "size": 5422955,
+      "path": "data/macula/hebrew/wlc/2ch.json.gz",
+      "size": 1303057,
       "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
     },
     {
-      "path": "data/macula/hebrew/wlc/hab.json",
-      "size": 969695,
+      "path": "data/macula/hebrew/wlc/2ki.json.gz",
+      "size": 1156466,
       "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
     },
     {
-      "path": "data/macula/hebrew/wlc/hag.json",
-      "size": 846510,
+      "path": "data/macula/hebrew/wlc/2sa.json.gz",
+      "size": 1036779,
       "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
     },
     {
-      "path": "data/macula/hebrew/wlc/hos.json",
-      "size": 3406199,
+      "path": "data/macula/hebrew/wlc/amo.json.gz",
+      "size": 207928,
       "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
     },
     {
-      "path": "data/macula/hebrew/wlc/jol.json",
-      "size": 1378912,
+      "path": "data/macula/hebrew/wlc/dan.json.gz",
+      "size": 576189,
       "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
     },
     {
-      "path": "data/macula/hebrew/wlc/jon.json",
-      "size": 994885,
+      "path": "data/macula/hebrew/wlc/deu.json.gz",
+      "size": 1412110,
       "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
     },
     {
-      "path": "data/macula/hebrew/wlc/lam.json",
-      "size": 2222620,
+      "path": "data/macula/hebrew/wlc/ecc.json.gz",
+      "size": 290165,
       "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
     },
     {
-      "path": "data/macula/hebrew/wlc/mal.json",
-      "size": 1242670,
+      "path": "data/macula/hebrew/wlc/est.json.gz",
+      "size": 286296,
+      "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
+    },
+    {
+      "path": "data/macula/hebrew/wlc/exo.json.gz",
+      "size": 1530797,
+      "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
+    },
+    {
+      "path": "data/macula/hebrew/wlc/ezk.json.gz",
+      "size": 1803120,
+      "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
+    },
+    {
+      "path": "data/macula/hebrew/wlc/ezr.json.gz",
+      "size": 357078,
+      "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
+    },
+    {
+      "path": "data/macula/hebrew/wlc/gen.json.gz",
+      "size": 1930441,
+      "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
+    },
+    {
+      "path": "data/macula/hebrew/wlc/hab.json.gz",
+      "size": 74177,
+      "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
+    },
+    {
+      "path": "data/macula/hebrew/wlc/hag.json.gz",
+      "size": 58138,
+      "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
+    },
+    {
+      "path": "data/macula/hebrew/wlc/hos.json.gz",
+      "size": 248240,
+      "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
+    },
+    {
+      "path": "data/macula/hebrew/wlc/isa.json.gz",
+      "size": 1738282,
+      "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
+    },
+    {
+      "path": "data/macula/hebrew/wlc/jdg.json.gz",
+      "size": 934383,
+      "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
+    },
+    {
+      "path": "data/macula/hebrew/wlc/jer.json.gz",
+      "size": 2122217,
+      "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
+    },
+    {
+      "path": "data/macula/hebrew/wlc/job.json.gz",
+      "size": 886199,
+      "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
+    },
+    {
+      "path": "data/macula/hebrew/wlc/jol.json.gz",
+      "size": 99213,
+      "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
+    },
+    {
+      "path": "data/macula/hebrew/wlc/jon.json.gz",
+      "size": 68802,
+      "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
+    },
+    {
+      "path": "data/macula/hebrew/wlc/jos.json.gz",
+      "size": 919076,
+      "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
+    },
+    {
+      "path": "data/macula/hebrew/wlc/lam.json.gz",
+      "size": 162592,
+      "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
+    },
+    {
+      "path": "data/macula/hebrew/wlc/lev.json.gz",
+      "size": 1066737,
+      "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
+    },
+    {
+      "path": "data/macula/hebrew/wlc/mal.json.gz",
+      "size": 89215,
       "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
     },
     {
@@ -282,48 +382,58 @@
       "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
     },
     {
-      "path": "data/macula/hebrew/wlc/mic.json",
-      "size": 2001193,
+      "path": "data/macula/hebrew/wlc/mic.json.gz",
+      "size": 148360,
       "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
     },
     {
-      "path": "data/macula/hebrew/wlc/nam.json",
-      "size": 810316,
+      "path": "data/macula/hebrew/wlc/nam.json.gz",
+      "size": 60990,
       "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
     },
     {
-      "path": "data/macula/hebrew/wlc/neh.json",
-      "size": 7816341,
+      "path": "data/macula/hebrew/wlc/neh.json.gz",
+      "size": 514230,
       "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
     },
     {
-      "path": "data/macula/hebrew/wlc/oba.json",
-      "size": 409190,
+      "path": "data/macula/hebrew/wlc/num.json.gz",
+      "size": 1488792,
       "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
     },
     {
-      "path": "data/macula/hebrew/wlc/pro.json",
-      "size": 9614903,
+      "path": "data/macula/hebrew/wlc/oba.json.gz",
+      "size": 29525,
       "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
     },
     {
-      "path": "data/macula/hebrew/wlc/rut.json",
-      "size": 1856303,
+      "path": "data/macula/hebrew/wlc/pro.json.gz",
+      "size": 726518,
       "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
     },
     {
-      "path": "data/macula/hebrew/wlc/sng.json",
-      "size": 1940281,
+      "path": "data/macula/hebrew/wlc/psa.json.gz",
+      "size": 2141971,
       "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
     },
     {
-      "path": "data/macula/hebrew/wlc/zec.json",
-      "size": 4514104,
+      "path": "data/macula/hebrew/wlc/rut.json.gz",
+      "size": 125763,
       "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
     },
     {
-      "path": "data/macula/hebrew/wlc/zep.json",
-      "size": 1075899,
+      "path": "data/macula/hebrew/wlc/sng.json.gz",
+      "size": 136624,
+      "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
+    },
+    {
+      "path": "data/macula/hebrew/wlc/zec.json.gz",
+      "size": 306462,
+      "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
+    },
+    {
+      "path": "data/macula/hebrew/wlc/zep.json.gz",
+      "size": 77675,
       "reason": "carga_progresiva_bajo_demanda_sw_y_idb"
     },
     {
@@ -1955,8 +2065,8 @@
     },
     {
       "path": "data/macula/index.json",
-      "size": 35602,
-      "sha256": "9a5855f55c53bf359b1d1e2833a5a79561e66eac50d8e21b5f4ac0e1933e1c95",
+      "size": 36903,
+      "sha256": "669b538245461ac764a3f24e9a9fef190cacd7c2bf6cefdf6e0caf28a708f9a8",
       "tier": "full",
       "category": "syntax_macula",
       "gzip": false
