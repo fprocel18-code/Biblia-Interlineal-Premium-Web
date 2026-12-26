@@ -2,7 +2,7 @@ const SHELL_CACHE_PREFIX = 'bip-shell-';
 const CORPUS_CACHE = 'bip-corpus-v1';
 
 // BEGIN_AUTO_OFFLINE_CONFIG
-const SHELL_VERSION = 'shell-a19b76248300';
+const SHELL_VERSION = 'shell-7deeba01483d';
 const SHELL_ASSETS = [
   "./",
   "./assets/fonts/gentium_plus.ttf",

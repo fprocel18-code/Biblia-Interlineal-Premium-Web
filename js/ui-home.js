@@ -57,11 +57,11 @@ function renderCatalogGridView(container) {
       ${lxxBooks.length ? `
         <div class="section-kicker">ESCRITURAS HEBREOARAMEAS</div>
         <div class="edition-switcher-row">
-          <button type="button" class="edition-btn ${state.otTextEdition === 'LXX' ? 'active' : ''}" data-home-ot="LXX">
-            Septuaginta LXX (Griego)
-          </button>
           <button type="button" class="edition-btn ${state.otTextEdition === 'HEBREW' ? 'active' : ''}" data-home-ot="HEBREW">
             Hebreo Masorético (Interlineal)
+          </button>
+          <button type="button" class="edition-btn ${state.otTextEdition === 'LXX' ? 'active' : ''}" data-home-ot="LXX">
+            Septuaginta LXX (Griego)
           </button>
         </div>
         <div class="tile-grid">
@@ -158,11 +158,11 @@ function renderChaptersView(container, book) {
 
       ${book.testament === 'LXX' ? `
         <div class="edition-switcher-row">
-          <button type="button" class="edition-btn ${state.otTextEdition === 'LXX' ? 'active' : ''}" data-home-ot="LXX">
-            Septuaginta LXX (Griego)
-          </button>
           <button type="button" class="edition-btn ${state.otTextEdition === 'HEBREW' ? 'active' : ''}" data-home-ot="HEBREW">
             Hebreo Masorético (Interlineal)
+          </button>
+          <button type="button" class="edition-btn ${state.otTextEdition === 'LXX' ? 'active' : ''}" data-home-ot="LXX">
+            Septuaginta LXX (Griego)
           </button>
         </div>
       ` : ''}

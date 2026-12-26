@@ -44,6 +44,16 @@ function isGreekArticle(w, m) {
   return getWordPos(w, m) === 'art' || ['ο', 'η', 'το', 'του', 'της', 'τω', 'τη', 'τον', 'την', 'οι', 'αι', 'τα', 'των', 'τοις', 'ταις', 'τους', 'τας'].includes(form);
 }
 
+function isCopulaVerb(w, m) {
+  if (['ptcp', 'inf'].includes(getWordPos(w, m))) return false;
+  const baseStrong = String(w?.strongsId || '').replace(/[A-Za-z]+$/, '');
+  if (baseStrong === 'G1510' || baseStrong === 'G1096') return true;
+  const lem = normGr(w?.lemma || m?.lemma || '');
+  if (['ειμι', 'γινομαι', 'γιγνομαι'].includes(lem)) return true;
+  const form = normGr(w?.greekForm || '');
+  return ['ειμι', 'ει', 'εστι', 'εστιν', 'εσμεν', 'εστε', 'εισι', 'εισιν', 'ην', 'ης', 'ημεν', 'ητε', 'ησαν', 'εσται', 'εσονται', 'εγενετο', 'εγενοντο', 'εγενηθη', 'γεγονεν'].includes(form);
+}
+
 function hasPrecedingArticle(words, wordMap, idx) {
   if (idx <= 0) return false;
   const prev = words[idx - 1];
@@ -447,6 +457,202 @@ export function detectVerseConstructions({
       });
     }
 
+    // 7. Weqatal y formas volitivas (imperativo / yusivo / cohortativo)
+    const weqatal = words.filter((w) => /weqatal|CsP/i.test(`${w.morphCode} ${w.morphAnalysisEs}`));
+    if (weqatal.length) {
+      add({
+        id: 'heb_weqatal',
+        name: 'Weqatal (secuencia instructiva, habitual o futura)',
+        language: 'hebrew',
+        relatedRuleId: 'heb_qatal_yiqtol_wayyiqtol',
+        wordIds: weqatal.map((w) => w.id),
+        snippet: weqatal.slice(0, 3).map((w) => w.greekForm).join(' · '),
+        evidence: createEvidenceRecord({
+          type: EVIDENCE_TYPES.DIRECT,
+          source: 'Morfología hebrea AT',
+          summary: `${weqatal.length} forma(s) weqatal detectada(s).`,
+          factors: ['Etiqueta morfológica CsP / weqatal']
+        }),
+        technicalDef: 'Conjunción vav + conjugación sufijada (qatal) que hereda la proyección temporal o modal de un yiqtol o imperativo previo.',
+        simpleDef: 'Aunque parece un verbo «pasado», la «y» pegada delante lo proyecta hacia el futuro o una instrucción: «y harás…», «y sucederá…».',
+        conditions: 'Prefijo וְ seguido de qatal en secuencia futura, habitual o instructiva.',
+        bibleExample: 'וְאָהַבְתָּ אֵת יְהוָה אֱלֹהֶיךָ («y amarás a Yájweh tu Dios», Deuteronomio 6:5).',
+        textualEvidence: weqatal.map((w) => `${w.greekForm} («${w.glossEs}»)`).join(', '),
+        exceptions: 'No todo vav + qatal es weqatal; a veces es simplemente «y + pasado» (wěqatal copulativo).',
+        commonMistakes: 'Traducir el verbo en tiempo pasado dentro de una serie de mandatos o promesas proféticas.',
+        canProve: 'Continuidad sintáctica respecto a la instrucción o proyección futura previa.',
+        cannotProve: 'Un matiz temporal aislado sin revisar la cláusula que lo precede.'
+      });
+    }
+
+    const volitives = words.filter((w) => /imperativo|yusivo|cohortativo|-Imp|Juss|Coh/i.test(`${w.morphCode} ${w.morphAnalysisEs}`));
+    if (volitives.length) {
+      add({
+        id: 'heb_volitive',
+        name: 'Modo volitivo hebreo (imperativo / yusivo / cohortativo)',
+        language: 'hebrew',
+        relatedRuleId: 'heb_qatal_yiqtol_wayyiqtol',
+        wordIds: volitives.map((w) => w.id),
+        snippet: volitives.slice(0, 3).map((w) => w.greekForm).join(' · '),
+        evidence: createEvidenceRecord({
+          type: EVIDENCE_TYPES.DIRECT,
+          source: 'Morfología hebrea AT',
+          summary: `${volitives.length} forma(s) volitiva(s) (mandato, deseo o resolución).`,
+          factors: ['Etiqueta de imperativo / yusivo / cohortativo']
+        }),
+        technicalDef: 'Sistema volitivo hebreo: cohortativo (1.ª pers. «hagamos»), imperativo (2.ª pers. «haz/haced») y yusivo (3.ª pers. «sea/haga»).',
+        simpleDef: 'Expresa una orden directa, un deseo solemne («¡sea la luz!») o una invitación («hagamos»).',
+        conditions: 'Morfología imperativa, yusiva o cohortativa.',
+        bibleExample: 'יְהִי אוֹר («¡haya luz!», Génesis 1:3) · נַעֲשֶׂה אָדָם («hagamos al ser humano», Génesis 1:26).',
+        textualEvidence: volitives.map((w) => `${w.greekForm} («${w.glossEs}»)`).join(', '),
+        exceptions: 'En algunos contextos el yusivo coincide gráficamente con el yiqtol ordinario.',
+        commonMistakes: 'Traducir un yusivo de bendición o mandato como simple predicción futura neutra.',
+        canProve: 'Intención volitiva (mandato, deseo, invitación o prohibición con אַל).',
+        cannotProve: 'El grado exacto de autoridad o cortesía sin atender al contexto narrativo.'
+      });
+    }
+
+    // 8. Participio hebreo
+    const hebPtcps = words.filter((w) => /participio|-Prtc/i.test(`${w.morphCode} ${w.morphAnalysisEs}`));
+    if (hebPtcps.length) {
+      add({
+        id: 'heb_participle',
+        name: 'Participio hebreo (acción continua, oficio o descriptor)',
+        language: 'hebrew',
+        relatedRuleId: 'heb_orden_vso_nominal',
+        wordIds: hebPtcps.map((w) => w.id),
+        snippet: hebPtcps.slice(0, 3).map((w) => w.greekForm).join(' · '),
+        evidence: createEvidenceRecord({
+          type: EVIDENCE_TYPES.DIRECT,
+          source: 'Morfología hebrea AT',
+          summary: `${hebPtcps.length} participio(s) hebreo(s) en el versículo.`,
+          factors: ['Etiqueta morfológica de participio']
+        }),
+        technicalDef: 'Adjetivo verbal hebreo con género, número y estado; expresa acción en desarrollo (presente/pasado continuo), característica habitual o sustantivo de agente («el que… / creador / pastor»).',
+        simpleDef: 'Muestra una acción en marcha («estaba cerniéndose») o describe un rol estable («el que guarda», «mi pastor»).',
+        conditions: 'Participio activo o pasivo en morfología hebrea.',
+        bibleExample: 'מְרַחֶפֶת עַל־פְּנֵי הַמָּיִם («se movía / cernía sobre las aguas», Génesis 1:2).',
+        textualEvidence: hebPtcps.map((w) => `${w.greekForm} («${w.glossEs}»)`).join(', '),
+        exceptions: 'No codifica tiempo absoluto por sí solo; toma el marco temporal del contexto (pasado, presente o futuro inminente).',
+        commonMistakes: 'Asumir que todo participio hebreo indica exclusivamente tiempo presente.',
+        canProve: 'Aspecto durativo/descriptivo o función sustantivada/adjetival.',
+        cannotProve: 'Tiempo cronológico fijo sin mirar los verbos o marcadores vecinos.'
+      });
+    }
+
+    // 9. Prefijos inseparables y sufijos pronominales
+    const hebPrefixes = words.filter((w) => /^(Art|Prep-[blkm]|Cj-w)/i.test(w.morphCode || '') || /prefijo inseparable/i.test(w.morphAnalysisEs || ''));
+    if (hebPrefixes.length) {
+      add({
+        id: 'heb_inseparable_prefixes',
+        name: 'Prefijos inseparables hebreos (וְ, הַ, בְּ, לְ, כְּ, מִ)',
+        language: 'hebrew',
+        relatedRuleId: 'heb_prefijos_inseparables',
+        wordIds: hebPrefixes.map((w) => w.id),
+        snippet: hebPrefixes.slice(0, 5).map((w) => w.greekForm).join(' · '),
+        evidence: createEvidenceRecord({
+          type: EVIDENCE_TYPES.DIRECT,
+          source: 'Segmentación morfológica AT',
+          summary: `${hebPrefixes.length} prefijo(s) inseparable(s) segmentado(s) en este versículo.`,
+          factors: ['Segmentación de conjunción, artículo o preposición inseparable']
+        }),
+        technicalDef: 'Morfemas proclíticos unidos al inicio de la palabra hebrea: וְ («y/pero»), הַ («el/la»), בְּ («en/con»), לְ («a/para»), כְּ («como/según»), מִ («de/desde»).',
+        simpleDef: 'Son palabritas cortas pegadas al borde derecho de la palabra; separarlas deja ver la raíz real.',
+        conditions: 'Prefijos proclíticos segmentados en el texto hebreo.',
+        bibleExample: 'בְּרֵאשִׁית («en principio») · הַשָּׁמַיִם («los cielos»).',
+        textualEvidence: hebPrefixes.slice(0, 5).map((w) => `${w.greekForm} («${w.glossEs}»)`).join(', '),
+        exceptions: 'Cuando בְּ, לְ o כְּ llevan vocal «a» (pataj/qamets), suelen haber absorbido un artículo הַ oculto («en el…»).',
+        commonMistakes: 'Pasar por alto el artículo definido escondido en la vocalización de una preposición inseparable.',
+        canProve: 'La relación lógica o preposicional introducida delante de la palabra.',
+        cannotProve: 'Un único equivalente fijo en español (p. ej. בְּ puede ser «en», «con» o «por»).'
+      });
+    }
+
+    const hebSuffixes = words.filter((w) => /\|\s*[123][mfc][sp]|\bsufijo pronominal/i.test(`${w.morphCode} ${w.morphAnalysisEs}`));
+    if (hebSuffixes.length) {
+      add({
+        id: 'heb_pronominal_suffixes',
+        name: 'Sufijos pronominales enclíticos («mi, tu, su / lo, le»)',
+        language: 'hebrew',
+        relatedRuleId: 'heb_sufijos_pronominales',
+        wordIds: hebSuffixes.map((w) => w.id),
+        snippet: hebSuffixes.slice(0, 4).map((w) => w.greekForm).join(' · '),
+        evidence: createEvidenceRecord({
+          type: EVIDENCE_TYPES.DIRECT,
+          source: 'Morfología hebrea AT',
+          summary: `${hebSuffixes.length} palabra(s) con sufijo pronominal adherido.`,
+          factors: ['Etiqueta de sufijo pronominal']
+        }),
+        technicalDef: 'Pronombre adherido al final de sustantivo (posesivo/genitivo), preposición (complemento) o verbo (objeto directo).',
+        simpleDef: 'En lugar de escribir «mi», «tu», «su» o «lo» por separado, el hebreo pega esa colita al final izquierdo de la palabra.',
+        conditions: 'Sufijo pronominal de 1.ª, 2.ª o 3.ª persona registrado en la morfología.',
+        bibleExample: 'דְּבָרוֹ («su palabra») · שְׁמוֹ («su nombre»).',
+        textualEvidence: hebSuffixes.slice(0, 4).map((w) => `${w.greekForm} («${w.glossEs}»)`).join(', '),
+        exceptions: 'Con sustantivos de acción puede ser genitivo subjetivo («su amor [hacia otros]») u objetivo («el amor [hacia él]»).',
+        commonMistakes: 'No distinguir si el sufijo pegado a un nombre es posesivo o si el sufijo pegado a un verbo indica objeto directo.',
+        canProve: 'Persona, género y número del pronombre enclítico y definitud del sustantivo que lo porta.',
+        cannotProve: 'El antecedente fuera de la oración sin rastrear el contexto inmediato.'
+      });
+    }
+
+    // 10. אֱלֹהִים (forma plural con verbo/contexto singular)
+    const elohimWords = words.filter((w) => String(w.strongsId || '').toUpperCase() === 'H430');
+    if (elohimWords.length) {
+      add({
+        id: 'heb_elohim_plural',
+        name: 'Término אֱלֹהִים (morfología plural, concordancia contextual)',
+        language: 'hebrew',
+        relatedRuleId: 'heb_orden_vso_nominal',
+        wordIds: elohimWords.map((w) => w.id),
+        snippet: elohimWords.map((w) => w.greekForm).join(' · '),
+        evidence: createEvidenceRecord({
+          type: EVIDENCE_TYPES.GROUNDED,
+          source: 'Léxico H430 + concordancia verbal',
+          summary: 'אֱלֹהִים lleva terminación plural -îm; el verbo/adjetivo del contexto determina si designa al Dios único (singular) o plural numérico.',
+          factors: [`Strong H430 presente (${elohimWords.length} vez/veces)`]
+        }),
+        technicalDef: 'Plural morfológico de majestad/intensidad o abstracción (cuando rige verbo o adjetivo singular) frente a plural numérico («dioses», «jueces» o «seres divinos») cuando concuerda en plural.',
+        simpleDef: 'Aunque אֱלֹהִים termina en plural (-im), cuando habla del Dios de Israel los verbos que lo acompañan están en singular («creó», «dijo»).',
+        conditions: 'Aparición de אֱלֹהִים (H430) en el versículo.',
+        bibleExample: 'בָּרָא אֱלֹהִים («creó [sg.] Dios [forma pl.]», Génesis 1:1).',
+        textualEvidence: elohimWords.map((w) => `${w.greekForm} («${w.glossEs}»)`).join(', '),
+        exceptions: 'En algunos pasajes (como Gén 20:13; 35:7 o contextos politeístas/corte celestial como Sal 82) la concordancia o el contexto exigen evaluación cuidadosa.',
+        commonMistakes: 'Usar la terminación -îm por sí sola como prueba automática de pluralidad de personas o, a la inversa, olvidar pasajes donde sí significa «dioses / poderosos».',
+        canProve: 'Que la palabra posee morfología formal plural y exige revisar el número de su verbo y adjetivos.',
+        cannotProve: 'Por pura terminación morfológica un dogma posterior sobre la naturaleza interna de Dios.'
+      });
+    }
+
+    // 11. Adelantamiento preverbal en hebreo (S-V / O-V frente a VSO estándar)
+    const frontedClauses = (verseSummary?.clauses || []).filter((cl) =>
+      !cl.isContainerOnly && /^(S-V|O-V|S-.*-V|O-.*-V)/i.test(cl.rule || '')
+    );
+    if (frontedClauses.length) {
+      add({
+        id: 'heb_vso_fronting',
+        name: 'Adelantamiento preverbal en hebreo (foco, contraste o trasfondo)',
+        language: 'hebrew',
+        relatedRuleId: 'heb_orden_vso_nominal',
+        wordIds: [],
+        snippet: frontedClauses[0].preview || frontedClauses[0].rule,
+        evidence: createEvidenceRecord({
+          type: EVIDENCE_TYPES.GROUNDED,
+          source: 'MACULA WLC (orden de constituyentes)',
+          summary: `MACULA muestra orden preverbal (${frontedClauses.map((c) => c.rule).join(', ')}) distinto del VSO narrativo típico.`,
+          factors: [`Regla sintáctica MACULA: ${frontedClauses.map((c) => c.rule).join(', ')}`]
+        }),
+        technicalDef: 'Alteración del orden narrativo habitual VSO (Verbo-Sujeto-Objeto) colocando el sujeto u objeto antes del verbo finito (típicamente S-qatal o X-yiqtol) para marcar tópico nuevo, contraste, circunstancia previa o énfasis.',
+        simpleDef: 'En las historias hebreas suele ir primero el verbo («dijo Dios»); cuando el escritor pone primero al protagonista o al objeto, quiere resaltarlo, hacer un contraste o dar un dato de fondo.',
+        conditions: 'Cláusula MACULA WLC donde Sujeto (S) u Objeto (O) antecede al Verbo (V).',
+        bibleExample: 'וְהָאָרֶץ הָיְתָה תֹהוּ וָבֹהוּ («Y la tierra estaba desordenada y vacía», Génesis 1:2).',
+        textualEvidence: frontedClauses.map((c) => `${c.rule}: ${c.preview}`).join(' | '),
+        exceptions: 'En poesía y oraciones interrogativas o negativas, el orden distinto de VSO es muy común y no siempre implica contraste fuerte.',
+        commonMistakes: 'Ignorar el cambio de ritmo narrativo cuando se interrumpe la cadena wayyiqtol.',
+        canProve: 'Que el constituyente adelantado ocupa posición informativa prominente o de trasfondo.',
+        cannotProve: 'Por sí solo un énfasis teológico exclusivo si la cláusula es simplemente descriptiva o poética.'
+      });
+    }
+
     return out;
   }
 
@@ -511,9 +717,8 @@ export function detectVerseConstructions({
   if (!copulativeClauses.length && words[0]?.corpusSource === 'LXX') {
     for (let i = 0; i < words.length; i++) {
       const vWord = words[i];
-      const baseStrong = String(vWord.strongsId || '').replace(/[A-Za-z]+$/, '');
-      if (baseStrong !== 'G1510' && baseStrong !== 'G1096') continue;
-      if (['ptcp', 'inf'].includes(getWordPos(vWord, null))) continue;
+      if (!isCopulaVerb(vWord, null)) continue;
+      const baseStrong = String(vWord.strongsId || '').replace(/[A-Za-z]+$/, '') || (normGr(vWord.lemma).startsWith('γι') ? 'G1096' : 'G1510');
       const nearbyNom = words
         .slice(Math.max(0, i - 4), Math.min(words.length, i + 5))
         .filter((w) => w.id !== vWord.id && getWordCase(w, null) === 'nom' && ['noun', 'adj', 'pron', 'art'].includes(getWordPos(w, null)));
@@ -869,6 +1074,175 @@ export function detectVerseConstructions({
         commonMistakes: 'Aplicar lógica española/matemática pensando que dos negaciones afirman.',
         canProve: 'Énfasis retórico de negación.',
         cannotProve: 'Por sí sola un matiz dogmático ajeno al verbo negado.'
+      });
+    }
+  }
+
+  // 9. Construcción perifrástica (εἰμί + participio)
+  const copulaWords = words.filter((w) => isCopulaVerb(w, wordMap.get(w.id)));
+  if (copulaWords.length && ptcps.length) {
+    const nearbyPtcp = ptcps.find((pt) => copulaWords.some((cw) => Math.abs(words.indexOf(pt) - words.indexOf(cw)) <= 4));
+    if (nearbyPtcp) {
+      const cw = copulaWords.find((c) => Math.abs(words.indexOf(nearbyPtcp) - words.indexOf(c)) <= 4);
+      add({
+        id: 'gr_periphrastic',
+        name: 'Posible construcción perifrástica (εἰμί + participio)',
+        language: 'greek',
+        relatedRuleId: 'construccion_perifrastica',
+        wordIds: [cw.id, nearbyPtcp.id],
+        snippet: `${cw.greekForm} … ${nearbyPtcp.greekForm}`,
+        evidence: createEvidenceRecord({
+          type: EVIDENCE_TYPES.POSSIBILITY,
+          source: 'Morfología + proximidad léxica',
+          summary: 'Verbo εἰμί próximo a un participio en la misma cláusula.',
+          factors: [`Verbo: ${cw.greekForm}`, `Participio: ${nearbyPtcp.greekForm}`]
+        }),
+        technicalDef: 'Combinación de verbo copulativo εἰμί + participio (presente o perfecto) funcionando como una unidad predicativa para destacar acción continua o estado resultante.',
+        simpleDef: 'Dos palabras trabajan juntas como «estaba enseñando» o «ha quedado escrito», dando mayor relieve a la duración o al estado firme.',
+        conditions: 'Forma finita de εἰμί acompañada de participio concordante (habitualmente anartro).',
+        bibleExample: 'ἦν διδάσκων («estaba enseñando», Marcos 1:22) · ἐστὶν γεγραμμένον («está escrito»).',
+        textualEvidence: `${cw.greekForm} («${cw.glossEs}») + ${nearbyPtcp.greekForm} («${nearbyPtcp.glossEs}»)`,
+        exceptions: 'Si el participio lleva artículo o actúa como predicado adjetival independiente, no es una perífrasis verbal.',
+        commonMistakes: 'Traducir por separado «era» y luego el participio cuando juntos forman un solo verbo compuesto.',
+        canProve: 'Proximidad morfológica compatible con predicación perifrástica.',
+        cannotProve: 'Un énfasis místico especial si en ese autor la perífrasis es ya un giro estilístico habitual (como en Lucas/Hechos).'
+      });
+    }
+  }
+
+  // 10. Prohibición con μή + imperativo / subjuntivo
+  const meWords = words.filter((w) => normGr(w.greekForm) === 'μη');
+  if (meWords.length) {
+    const prohibTarget = words.find((w) => {
+      const m = wordMap.get(w.id);
+      const moodRaw = String(m?.moodEs || w.morphAnalysisEs || '').toLowerCase();
+      return moodRaw.includes('imperativ') || moodRaw.includes('subjuntiv');
+    });
+    if (prohibTarget) {
+      add({
+        id: 'gr_prohibition',
+        name: 'Prohibición o negación modal (μή + imperativo / subjuntivo)',
+        language: 'greek',
+        relatedRuleId: 'prohibiciones_imperativo_subjuntivo',
+        wordIds: [...meWords.map((w) => w.id), prohibTarget.id],
+        snippet: `${meWords[0].greekForm} … ${prohibTarget.greekForm}`,
+        evidence: createEvidenceRecord({
+          type: EVIDENCE_TYPES.GROUNDED,
+          source: 'Morfología + partícula μή',
+          summary: 'Partícula μή combinada con verbo en modo imperativo o subjuntivo.',
+          factors: [`Negación: ${meWords[0].greekForm}`, `Verbo modal: ${prohibTarget.greekForm}`]
+        }),
+        technicalDef: 'Las prohibiciones directas en griego suelen usar μή + imperativo presente (a menudo «deja de hacer» o norma general) o μή + subjuntivo aoristo («no comiences / no hagas»).',
+        simpleDef: 'Indica una orden negativa («no hagas»); el tiempo griego ayuda a distinguir entre frenar algo en marcha o evitar realizar el acto.',
+        conditions: 'Presencia de μή con verbo en imperativo o subjuntivo.',
+        bibleExample: 'μὴ φοβοῦ («no sigas teniendo miedo», Lucas 1:30) · μὴ εἰσενέγκῃς («no nos metas», Mateo 6:13).',
+        textualEvidence: `${meWords[0].greekForm} + ${prohibTarget.greekForm} («${prohibTarget.glossEs}»)`,
+        exceptions: 'No todo μή + imperativo presente exige «deja de…» si el destinatario aún no ha empezado la acción (prohibición general).',
+        commonMistakes: 'Aplicar rígidamente la regla de «deja de hacer» sin comprobar si la escena muestra que la acción ya estaba ocurriendo.',
+        canProve: 'Que se trata de una negación volitiva o modal (no una simple negación factual con οὐ).',
+        cannotProve: 'Por pura morfología que la persona ya estaba cometiendo la falta si el contexto indica prevención general.'
+      });
+    }
+  }
+
+  // 11. Voz pasiva
+  const passiveVerbs = words.filter((w) => {
+    const m = wordMap.get(w.id);
+    const vRaw = String(m?.voiceEs || w.morphAnalysisEs || '').toLowerCase();
+    return vRaw.includes('pasiv') && !vRaw.includes('media/pasiva');
+  });
+  if (passiveVerbs.length) {
+    add({
+      id: 'gr_passive_voice',
+      name: 'Voz pasiva (sujeto paciente y posible agente implícito)',
+      language: 'greek',
+      relatedRuleId: 'voces_verbales',
+      wordIds: passiveVerbs.map((w) => w.id),
+      snippet: passiveVerbs.slice(0, 3).map((w) => w.greekForm).join(' · '),
+      evidence: createEvidenceRecord({
+        type: EVIDENCE_TYPES.DIRECT,
+        source: 'Morfología verbal griega',
+        summary: `${passiveVerbs.length} forma(s) explícitamente marcada(s) en voz pasiva.`,
+        factors: ['Etiqueta morfológica de voz pasiva']
+      }),
+      technicalDef: 'Voz pasiva explícita (frecuente en aoristo y futuro pasivos en -θη-): el sujeto sintáctico recibe la acción. Si no hay agente expreso con ὑπό + genitivo, puede ser un «pasivo divino» o general.',
+      simpleDef: 'El protagonista recibe la acción («fue creado», «fueron perdonados»). Si no se nombra quién la hizo, el contexto sugiere al agente.',
+      conditions: 'Verbo o participio con morfología explícitamente pasiva.',
+      bibleExample: 'ἐν αὐτῷ ἐκτίσθη τὰ πάντα («en él fueron creadas todas las cosas», Colosenses 1:16).',
+      textualEvidence: passiveVerbs.map((w) => `${w.greekForm} («${w.glossEs}»)`).join(', '),
+      exceptions: 'Algunos verbos deponentes pasivos (como ἀπεκρίθη «respondió» o ἐπορεύθη «fue») tienen forma pasiva pero significado léxico activo.',
+      commonMistakes: 'Traducir un deponente pasivo como pasivo artificial o suponer agente divino cuando el contexto habla de otro agente humano.',
+      canProve: 'La forma flexiva pasiva (o deponente de forma pasiva) del verbo.',
+      cannotProve: 'La identidad del agente si este no aparece explícito en la cláusula.'
+    });
+  }
+
+  // 12. Cláusula relativa
+  const relProns = words.filter((w) => {
+    const m = wordMap.get(w.id);
+    const posRaw = String(m?.classEs || m?.typeEs || w.morphAnalysisEs || '').toLowerCase();
+    return posRaw.includes('relativo') || ['ος', 'η', 'ο', 'ου', 'ης', 'ω', 'ον', 'ην', 'οι', 'αι', 'α', 'ων', 'οις', 'αις', 'ους', 'ας', 'οστις', 'ητις', 'οτι'].includes(normGr(w.greekForm)) && posRaw.includes('pronom');
+  });
+  if (relProns.length) {
+    add({
+      id: 'gr_relative_clause',
+      name: 'Cláusula relativa (ὅς, ἥ, ὅ / ὅστις)',
+      language: 'greek',
+      relatedRuleId: 'pronombres_demostrativos_relativos',
+      wordIds: relProns.map((w) => w.id),
+      snippet: relProns.slice(0, 3).map((w) => w.greekForm).join(' · '),
+      evidence: createEvidenceRecord({
+        type: EVIDENCE_TYPES.DIRECT,
+        source: 'Morfología / MACULA',
+        summary: `${relProns.length} pronombre(s) relativo(s) en el versículo.`,
+        factors: ['Pronombre relativo detectado']
+      }),
+      technicalDef: 'El pronombre relativo toma género y número de su antecedente, pero su caso corresponde normalmente a su función dentro de la cláusula subordinada (salvo atracción de caso).',
+      simpleDef: 'Une una descripción adicional («quien», «el cual», «lo que») a un nombre ya mencionado antes.',
+      conditions: 'Presencia de pronombre relativo ὅς/ἥ/ὅ o ὅστις.',
+      bibleExample: 'ὅς ἐστιν εἰκὼν τοῦ θεοῦ («el cual es imagen de Dios», Colosenses 1:15).',
+      textualEvidence: relProns.map((w) => `${w.greekForm} («${w.glossEs}»)`).join(', '),
+      exceptions: 'A veces el pronombre relativo atrae el caso del antecedente (atracción del relativo), o carece de antecedente expreso («el que…»).',
+      commonMistakes: 'Confundir el relativo ὅ/ἥ (con espíritu áspero y acento) con el artículo ὁ/ἡ, o perder de vista su antecedente.',
+      canProve: 'Relación de subordinación descriptiva o definitoria respecto a un referente.',
+      cannotProve: 'Por sí sola cuál de dos antecedentes cercanos del mismo género es el aludido sin análisis discursivo.'
+    });
+  }
+
+  // 13. Hebraísmos en la Septuaginta (LXX)
+  if (words[0]?.corpusSource === 'LXX') {
+    const firstNorm = normGr(words[0]?.greekForm || '');
+    const secondNorm = normGr(words[1]?.greekForm || '');
+    const hasKaiEgeneto = firstNorm === 'και' && ['εγενετο', 'ειπεν', 'εποιησεν', 'εγενηθη'].includes(secondNorm);
+    const hasLegonQuote = words.some((w) => normGr(w.greekForm) === 'λεγων' || normGr(w.greekForm) === 'λεγοντες');
+    const hasEnCheiri = words.some((w, idx) => normGr(w.greekForm) === 'εν' && words[idx + 1] && normGr(words[idx + 1].greekForm).startsWith('χειρ'));
+    if (hasKaiEgeneto || hasLegonQuote || hasEnCheiri) {
+      add({
+        id: 'gr_lxx_hebraism',
+        name: 'Hebraísmo o calco sintáctico de la Septuaginta (LXX)',
+        language: 'greek',
+        relatedRuleId: 'orden_palabras_prominencia',
+        wordIds: hasKaiEgeneto ? [words[0].id, words[1].id] : [],
+        snippet: hasKaiEgeneto ? `${words[0].greekForm} ${words[1].greekForm}` : (hasEnCheiri ? 'ἐν χειρί' : 'λέγων (calco de לֵאמֹר)'),
+        evidence: createEvidenceRecord({
+          type: EVIDENCE_TYPES.GROUNDED,
+          source: 'Sintaxis comparada LXX ↔ Hebreo',
+          summary: 'Giro griego moldeado literalmente sobre la sintaxis hebrea subyacente.',
+          factors: [
+            hasKaiEgeneto ? 'Inicio narrativo καί + verbo (calco de wayyiqtol)' : '',
+            hasLegonQuote ? 'Participio λέγων citativo (calco de לֵאמֹר)' : '',
+            hasEnCheiri ? 'Locución ἐν χειρί («por medio de»)' : ''
+          ].filter(Boolean)
+        }),
+        technicalDef: 'Calco sintáctico o semántico en el griego de la LXX por traducción fiel palabra por palabra del original hebreo (parataxis con καί, verbos en posición inicial VSO, λέγων introduciendo cita directa tras לֵאמֹר).',
+        simpleDef: 'El traductor griego conservó el sabor del hebreo original, como empezar seguido con «y aconteció / y dijo» o usar «diciendo» para abrir comillas.',
+        conditions: 'Texto de la Septuaginta con marcadores sintácticos heredados del hebreo.',
+        bibleExample: 'καὶ εἶπεν ὁ θεός (Génesis 1:3 LXX) · λέγων (calco de לֵאמֹר).',
+        textualEvidence: 'Compárese directamente con la edición Hebreo Masorético (WLC) de este mismo versículo.',
+        exceptions: 'Con el tiempo varios de estos giros pasaron también al estilo bíblico del Nuevo Testamento (especialmente Lucas/Hechos y Apocalipsis).',
+        commonMistakes: 'Leer estos giros como griego clásico elegante sin notar el trasfondo hebreo.',
+        canProve: 'Influencia directa de la estructura hebrea en el estilo griego de la traducción.',
+        cannotProve: 'Un error gramatical, ya que era un recurso deliberado de fidelidad literal en la LXX.'
       });
     }
   }

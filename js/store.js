@@ -140,11 +140,11 @@ export const state = {
   homeLoadingBook: false,
 
   // Interlinear & Corpus
-  interlinearMode: 'BATCH1', // 'BATCH1' | 'CORPUS'
+  interlinearMode: 'CORPUS', // 'BATCH1' | 'CORPUS'
   activeBookId: 'lxx_gen',
   activeChapterKey: '1',
   activeVerseKey: '1',
-  otTextEdition: 'LXX', // 'LXX' | 'HEBREW'
+  otTextEdition: 'HEBREW', // 'HEBREW' | 'LXX'
   ntTextFilterMode: 'HGIB', // 'NA28' | 'TR' | 'TAGNT' | 'HGIB'
   testamentFilter: 'ALL', // 'ALL' | 'LXX' | 'NT'
   verseReturnStack: [], // Stack of origin verse snapshots for "Regresar" navigation

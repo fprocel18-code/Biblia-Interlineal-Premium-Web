@@ -726,11 +726,11 @@ export function renderInterlinearScreen(container) {
         <!-- Quick OT Edition Switcher -->
         ${isOtContext ? `
           <div class="edition-switcher-row">
-            <button type="button" class="edition-btn ${state.otTextEdition === 'LXX' ? 'active' : ''}" data-ot-ed="LXX">
-              AT: Septuaginta LXX
-            </button>
             <button type="button" class="edition-btn ${state.otTextEdition === 'HEBREW' ? 'active' : ''}" data-ot-ed="HEBREW">
               AT: Hebreo (Interlineal)
+            </button>
+            <button type="button" class="edition-btn ${state.otTextEdition === 'LXX' ? 'active' : ''}" data-ot-ed="LXX">
+              AT: Septuaginta LXX
             </button>
           </div>
         ` : ''}

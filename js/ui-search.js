@@ -293,8 +293,8 @@ export function renderSearchScreen(container) {
             </button>
             ${activeBookMeta?.testament === 'LXX' ? `
               <div class="flow-row">
-                <button type="button" class="control-chip ${state.otTextEdition === 'LXX' ? 'active-primary' : ''}" data-sr-ot="LXX">LXX Griego</button>
                 <button type="button" class="control-chip ${state.otTextEdition === 'HEBREW' ? 'active-primary' : ''}" data-sr-ot="HEBREW">Hebreo</button>
+                <button type="button" class="control-chip ${state.otTextEdition === 'LXX' ? 'active-primary' : ''}" data-sr-ot="LXX">LXX Griego</button>
               </div>
             ` : ''}
           </div>
